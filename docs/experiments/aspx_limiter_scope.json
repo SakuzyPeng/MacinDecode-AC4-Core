@@ -1,0 +1,1026 @@
+{
+  "schema": "macinac4.aspx-limiter-scope",
+  "version": 1,
+  "status": "observation_only",
+  "corpus_record_sha256": "cbf1f99507fa493d5bca8e0d8019483b81a1a69b253e66a1cab51a04b166fc2c",
+  "reserve_record_sha256": "fa2e6872ce8e985ad105082ff56868ac842873699b3ffdeecc5a2007060d6aff",
+  "sample_rate_hz": 48000,
+  "local_scale": 1.52587890625e-05,
+  "band_edges_hz": [
+    12000,
+    14000,
+    16000,
+    17500,
+    18000
+  ],
+  "reference_lag": 31,
+  "hann_size": 4096,
+  "census": {
+    "dense_prbs_l3_320K": {
+      "aus": 190,
+      "warmup_aus": 1,
+      "gain_on": 1323,
+      "gain_off": 0,
+      "syntax_on_aus": 190,
+      "crossover": [
+        28
+      ],
+      "limiter_log_sha256": "a8804cfa8a2d238976065e8c5cf4dcde410053ff02c8ef96c517ae090d124300"
+    },
+    "dense_prbs_l3_448K": {
+      "aus": 190,
+      "warmup_aus": 1,
+      "gain_on": 1323,
+      "gain_off": 0,
+      "syntax_on_aus": 190,
+      "crossover": [
+        32
+      ],
+      "limiter_log_sha256": "a8804cfa8a2d238976065e8c5cf4dcde410053ff02c8ef96c517ae090d124300"
+    },
+    "dense_prbs_l3_768K": {
+      "aus": 190,
+      "warmup_aus": 1,
+      "gain_on": 1323,
+      "gain_off": 0,
+      "syntax_on_aus": 190,
+      "crossover": [
+        42
+      ],
+      "limiter_log_sha256": "a8804cfa8a2d238976065e8c5cf4dcde410053ff02c8ef96c517ae090d124300"
+    },
+    "dense_prbs_l4_128K": {
+      "aus": 190,
+      "warmup_aus": 1,
+      "gain_on": 378,
+      "gain_off": 0,
+      "syntax_on_aus": 190,
+      "crossover": [
+        34
+      ],
+      "limiter_log_sha256": "8157fca133fd222039ba7158ddd89e3d9859dd1f844f9c7ef92db3a9c2336f15"
+    },
+    "dense_prbs_l4_256K": {
+      "aus": 190,
+      "warmup_aus": 1,
+      "gain_on": 945,
+      "gain_off": 0,
+      "syntax_on_aus": 190,
+      "crossover": [
+        30
+      ],
+      "limiter_log_sha256": "c59561c8ad5a319cb407fd34189183a5b87dba97e0ca90a80f5e98ea27465f4c"
+    },
+    "dense_prbs_l4_448K": {
+      "aus": 190,
+      "warmup_aus": 1,
+      "gain_on": 1323,
+      "gain_off": 0,
+      "syntax_on_aus": 190,
+      "crossover": [
+        32
+      ],
+      "limiter_log_sha256": "a8804cfa8a2d238976065e8c5cf4dcde410053ff02c8ef96c517ae090d124300"
+    },
+    "dense_prbs_l4_768K": {
+      "aus": 190,
+      "warmup_aus": 1,
+      "gain_on": 1701,
+      "gain_off": 0,
+      "syntax_on_aus": 190,
+      "crossover": [
+        36
+      ],
+      "limiter_log_sha256": "38068ae78bfcbbdbda0622d6b688868be0b3b0b20f9739178e7262c81275ce4e"
+    },
+    "dense_prbs_l4_1500K": {
+      "aus": 190,
+      "warmup_aus": 1,
+      "gain_on": 2079,
+      "gain_off": 0,
+      "syntax_on_aus": 190,
+      "crossover": [
+        50
+      ],
+      "limiter_log_sha256": "98db73e566e76947dce5ca41fdcfa2b812c2df293efbec643368caf9908d967a"
+    },
+    "transient_edges_l3_320K": {
+      "aus": 143,
+      "warmup_aus": 1,
+      "gain_on": 994,
+      "gain_off": 0,
+      "syntax_on_aus": 143,
+      "crossover": [
+        28
+      ],
+      "limiter_log_sha256": "96658c1a83b547ad6c04e39a9c6a0a35f7b77c62468e62a65a6cde791d5d48b1"
+    },
+    "transient_edges_l4_128K": {
+      "aus": 143,
+      "warmup_aus": 1,
+      "gain_on": 284,
+      "gain_off": 0,
+      "syntax_on_aus": 143,
+      "crossover": [
+        34
+      ],
+      "limiter_log_sha256": "a5ac24cbc82257d4d2897df1a02e28be7ec95ca028950a61b03ea3853be6e859"
+    },
+    "transient_edges_l4_256K": {
+      "aus": 143,
+      "warmup_aus": 1,
+      "gain_on": 710,
+      "gain_off": 0,
+      "syntax_on_aus": 143,
+      "crossover": [
+        30
+      ],
+      "limiter_log_sha256": "830d89be248720ba3a110e199cc07563200aa365600e53cdcb7a39f54b33445d"
+    },
+    "transient_edges_l4_768K": {
+      "aus": 143,
+      "warmup_aus": 1,
+      "gain_on": 1278,
+      "gain_off": 0,
+      "syntax_on_aus": 143,
+      "crossover": [
+        36
+      ],
+      "limiter_log_sha256": "c6c908ce6aec4a8f4d758b2f875ecc46cdbaa68f8d7bc72878099db39d9de35c"
+    },
+    "transient_edges_l4_1500K": {
+      "aus": 143,
+      "warmup_aus": 1,
+      "gain_on": 1562,
+      "gain_off": 0,
+      "syntax_on_aus": 143,
+      "crossover": [
+        50
+      ],
+      "limiter_log_sha256": "f6139775c340115e30428cb1e9ea1f20029fe1353fe82b2b2f38ffc16fe0156e"
+    },
+    "tone1": {
+      "aus": 143,
+      "warmup_aus": 1,
+      "gain_on": 1278,
+      "gain_off": 0,
+      "syntax_on_aus": 143,
+      "crossover": [
+        36
+      ],
+      "limiter_log_sha256": "c6c908ce6aec4a8f4d758b2f875ecc46cdbaa68f8d7bc72878099db39d9de35c"
+    },
+    "tone0": {
+      "aus": 143,
+      "warmup_aus": 1,
+      "gain_on": 0,
+      "gain_off": 1278,
+      "syntax_on_aus": 0,
+      "crossover": [
+        36
+      ],
+      "limiter_log_sha256": "b2eaff76c7ec323aaf09ce0829a0611a8c180e8f0c1d9e19474b66ed10cf51f8"
+    },
+    "music1": {
+      "aus": 400,
+      "warmup_aus": 1,
+      "gain_on": 3591,
+      "gain_off": 0,
+      "syntax_on_aus": 400,
+      "crossover": [
+        36
+      ],
+      "limiter_log_sha256": "2a358ecb3b8e8cc50b6f272f30dda1ce6a3b090f5cfb0a3b618e6b7faea28423"
+    },
+    "music0": {
+      "aus": 400,
+      "warmup_aus": 1,
+      "gain_on": 0,
+      "gain_off": 3591,
+      "syntax_on_aus": 0,
+      "crossover": [
+        36
+      ],
+      "limiter_log_sha256": "3c166e7b5d5de0edd8afd8fd34fc733b6a51c3da19b412e9ff2304b50f149acf"
+    },
+    "tone1281": {
+      "aus": 143,
+      "warmup_aus": 1,
+      "gain_on": 284,
+      "gain_off": 0,
+      "syntax_on_aus": 143,
+      "crossover": [
+        34
+      ],
+      "limiter_log_sha256": "a5ac24cbc82257d4d2897df1a02e28be7ec95ca028950a61b03ea3853be6e859"
+    },
+    "tone181871": {
+      "aus": 143,
+      "warmup_aus": 1,
+      "gain_on": 1278,
+      "gain_off": 0,
+      "syntax_on_aus": 143,
+      "crossover": [
+        36
+      ],
+      "limiter_log_sha256": "c6c908ce6aec4a8f4d758b2f875ecc46cdbaa68f8d7bc72878099db39d9de35c"
+    },
+    "tone_preflat0": {
+      "aus": 143,
+      "warmup_aus": 1,
+      "gain_on": 1278,
+      "gain_off": 0,
+      "syntax_on_aus": 143,
+      "crossover": [
+        36
+      ],
+      "limiter_log_sha256": "c6c908ce6aec4a8f4d758b2f875ecc46cdbaa68f8d7bc72878099db39d9de35c"
+    },
+    "music_preflat0": {
+      "aus": 400,
+      "warmup_aus": 1,
+      "gain_on": 3591,
+      "gain_off": 0,
+      "syntax_on_aus": 400,
+      "crossover": [
+        36
+      ],
+      "limiter_log_sha256": "2a358ecb3b8e8cc50b6f272f30dda1ce6a3b090f5cfb0a3b618e6b7faea28423"
+    }
+  },
+  "controlled_pairs": {
+    "tone": {
+      "changed_payload_bits": 8,
+      "off_vs_on_error_db": -1.518854396780558,
+      "response_difference_vs_on_error_db": -11.337182873370981,
+      "local_response_vs_on_error_db": -12.192968050780637,
+      "reference_response_vs_on_error_db": -17.495466613601238,
+      "cross_over_on": -0.36862006692079036
+    },
+    "music": {
+      "changed_payload_bits": 18,
+      "off_vs_on_error_db": 0.0519145538478849,
+      "response_difference_vs_on_error_db": -13.921858854432166,
+      "local_response_vs_on_error_db": -14.363944184227453,
+      "reference_response_vs_on_error_db": -13.262185453199692,
+      "cross_over_on": -0.028508001203091764
+    }
+  },
+  "reserve_band_energy": {
+    "dense_prbs_l3_320K": {
+      "reference_energy": [
+        0.0008219121117931045,
+        0.0008132241214518057,
+        0.0005857703230619651,
+        0.00018200077474587133
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            0.0006296303329495127,
+            0.0005511215133699567,
+            0.0004941064788123248,
+            0.00017526865497852694
+          ],
+          "edge_share": 0.09473331120660478,
+          "terminal48_sha256": "0011afd05d6ad46ca28e6202aba484bcba0c82eedf0ca19570aa2c1bd84d4da8",
+          "terminal48_error_energy": [
+            0.0006296306744214811,
+            0.0005511206273711846,
+            0.000494104242936129,
+            0.00016874793703732793
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            1.2998514649608815e-07,
+            1.3857199488667002e-07,
+            1.4739630423002315e-07,
+            4.310461895217304e-06
+          ],
+          "edge_share": 0.9119938863562235,
+          "terminal48_sha256": "67ed94399ff97805ebc36a1446240bfe2a68e4f59020a65a4ca3896af474c4d9",
+          "terminal48_error_energy": [
+            1.2998565228688963e-07,
+            1.3857163388149543e-07,
+            1.474029190436396e-07,
+            3.101171432732567e-08
+          ],
+          "edge_share_by_window": {
+            "2048": 0.8854731493526943,
+            "8192": 0.9123594726662575
+          }
+        }
+      },
+      "excluded_hann_tail": 4065
+    },
+    "dense_prbs_l3_448K": {
+      "reference_energy": [
+        0.0010010259639137151,
+        0.0009996840094579648,
+        0.0007217015561059006,
+        0.00022658949267374788
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            0.000698585574176683,
+            0.0006629923115390533,
+            0.0006279092664072837,
+            0.0002322681797664801
+          ],
+          "edge_share": 0.1045426453726328,
+          "terminal48_sha256": "d18ee00cc80335b1287282dc5c6733425b8d52764b636cfdda9cdd6fe06732c2",
+          "terminal48_error_energy": [
+            0.0006985857468170048,
+            0.0006629924006044453,
+            0.0006279097895503089,
+            0.0002256615585877235
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            1.428490685017389e-07,
+            1.3979285763920206e-07,
+            1.305715440675794e-07,
+            4.564958273496815e-06
+          ],
+          "edge_share": 0.9169949347908678,
+          "terminal48_sha256": "26bd310aa0dfc02c83cb5d1484c0ce763784372a327bfd1f8b1606121c9ab565",
+          "terminal48_error_energy": [
+            1.4284856997203355e-07,
+            1.3979085608591552e-07,
+            1.305650562564802e-07,
+            3.196887229743841e-08
+          ],
+          "edge_share_by_window": {
+            "2048": 0.9004476846921977,
+            "8192": 0.9148128649305542
+          }
+        }
+      },
+      "excluded_hann_tail": 4065
+    },
+    "dense_prbs_l3_768K": {
+      "reference_energy": [
+        0.0008965301092015694,
+        0.0008836432981553815,
+        0.0006503787486905583,
+        0.00019998373717538108
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            1.1540832135148557e-07,
+            8.20164901883043e-05,
+            0.00047097560033946916,
+            0.00015120654831013268
+          ],
+          "edge_share": 0.21468625951732903,
+          "terminal48_sha256": "2b6a61a496e94be990766356f35c0b9487c81da8b0f731ff60bb8e08e39e246b",
+          "terminal48_error_energy": [
+            1.1540891907319827e-07,
+            8.201645452891702e-05,
+            0.00047097567623990207,
+            0.0001471834400533517
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            1.1540977037768892e-07,
+            1.1619054186704144e-07,
+            8.029588959793254e-08,
+            4.0939897574838186e-06
+          ],
+          "edge_share": 0.9292091977137008,
+          "terminal48_sha256": "678515e9b504145d640b300b2d1c0fc9960307e0775ea02fee2be8ab1b09e2d4",
+          "terminal48_error_energy": [
+            1.1540969486607463e-07,
+            1.1619044510528006e-07,
+            8.029495812445415e-08,
+            2.644894815830763e-08
+          ],
+          "edge_share_by_window": {
+            "2048": 0.917923639418679,
+            "8192": 0.9242197783719444
+          }
+        }
+      },
+      "excluded_hann_tail": 4065
+    },
+    "dense_prbs_l4_128K": {
+      "reference_energy": [
+        0.0006401094221974852,
+        0.0006435432552262144,
+        0.0004465269991902447,
+        0.00014411917986030244
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            0.0003231095877501516,
+            0.000447888792373994,
+            0.00040655294467721034,
+            0.00014861828935055563
+          ],
+          "edge_share": 0.11206582307768932,
+          "terminal48_sha256": "e3462683f7a70b9010d66d89158dd0ba0bc8c114a3429a1884acfec05af04ffb",
+          "terminal48_error_energy": [
+            0.0003231096511016253,
+            0.0004478884662725999,
+            0.00040655228545203426,
+            0.00014356311367870285
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            5.244285044751173e-07,
+            5.179945251589981e-07,
+            3.6750311053641986e-07,
+            2.2396881486330895e-06
+          ],
+          "edge_share": 0.6136780414040078,
+          "terminal48_sha256": "5db883920f5d9576eebb8ab15097b06ac2683cf04f22f7e6b9ae465c92a9e2fa",
+          "terminal48_error_energy": [
+            5.24429205484588e-07,
+            5.179912857131684e-07,
+            3.675123476345404e-07,
+            1.1780664663599562e-07
+          ],
+          "edge_share_by_window": {
+            "2048": 0.5950036399515334,
+            "8192": 0.6773486965189682
+          }
+        }
+      },
+      "excluded_hann_tail": 4065
+    },
+    "dense_prbs_l4_256K": {
+      "reference_energy": [
+        0.0007560458955025598,
+        0.0007837871594110827,
+        0.0005442544054533181,
+        0.00016667243805943316
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            0.0005121041465072091,
+            0.0005395419170767282,
+            0.0004730492179379008,
+            0.00015609875479843816
+          ],
+          "edge_share": 0.09287203037689351,
+          "terminal48_sha256": "cdeff5d7457a568f223f000352417dce824ae21d131911706ef2ffa0be637212",
+          "terminal48_error_energy": [
+            0.0005121031468757643,
+            0.0005395416473839517,
+            0.0004730508822804942,
+            0.0001506505938110278
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            3.639449702027026e-07,
+            3.7532516307563564e-07,
+            2.6286095860953777e-07,
+            3.358081688652419e-06
+          ],
+          "edge_share": 0.7701646359185945,
+          "terminal48_sha256": "f9c80293c991f9f6c2074e6581e475842ecfb2ced7e30aac756b05354282df62",
+          "terminal48_error_energy": [
+            3.639436724732179e-07,
+            3.753245518955167e-07,
+            2.6285722235142036e-07,
+            7.823163851053063e-08
+          ],
+          "edge_share_by_window": {
+            "2048": 0.7342007569690661,
+            "8192": 0.7719136443138735
+          }
+        }
+      },
+      "excluded_hann_tail": 4065
+    },
+    "dense_prbs_l4_448K": {
+      "reference_energy": [
+        0.0009884761531052694,
+        0.000984578537138344,
+        0.0007158689678819307,
+        0.00022309748041843375
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            0.0006908456202606554,
+            0.0006571495588745002,
+            0.0006208348370985504,
+            0.00022892110105996136
+          ],
+          "edge_share": 0.10416152186597777,
+          "terminal48_sha256": "e62912853792b5f71e1e1e7d7f1ed98e1febdaaf1723e9ee28709c5f423fb4d3",
+          "terminal48_error_energy": [
+            0.0006908457513042681,
+            0.0006571496145474095,
+            0.0006208350458330836,
+            0.00022219653634963956
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            1.5428063734443069e-07,
+            1.4076700892422624e-07,
+            1.219287328572627e-07,
+            4.527556315396611e-06
+          ],
+          "edge_share": 0.9156692037676606,
+          "terminal48_sha256": "7185b05af7105cc4de12c072d76230809b065f469cf3f37c08ff6be2d2191537",
+          "terminal48_error_energy": [
+            1.5428044384830677e-07,
+            1.4076502781917694e-07,
+            1.2192649476421567e-07,
+            3.2254311160161406e-08
+          ],
+          "edge_share_by_window": {
+            "2048": 0.9084319193516008,
+            "8192": 0.9244465330850983
+          }
+        }
+      },
+      "excluded_hann_tail": 4065
+    },
+    "dense_prbs_l4_768K": {
+      "reference_energy": [
+        0.0007073665824754678,
+        0.0006339611949943035,
+        0.00044756199916988736,
+        0.00014223104839402743
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            6.753041601838379e-05,
+            0.0002717572797712545,
+            0.00027730090819870793,
+            0.0001063494981027655
+          ],
+          "edge_share": 0.14710733573890714,
+          "terminal48_sha256": "17364b5d6e60d5c7dd3de005dd478105d7e6180ffd742ac299910d4036aeb5b7",
+          "terminal48_error_energy": [
+            6.75304574785865e-05,
+            0.0002717566367306906,
+            0.0002773002036515904,
+            0.00010207604915672883
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            1.0770260228812272e-07,
+            1.0815128804086501e-07,
+            8.027844584506411e-08,
+            2.613896194014098e-06
+          ],
+          "edge_share": 0.8982373082937076,
+          "terminal48_sha256": "441e1a5d7756d85fa6fd9cb86af1a9c33290302cab95f3096bccb5add338bb75",
+          "terminal48_error_energy": [
+            1.0770298514725969e-07,
+            1.0815230241141617e-07,
+            8.027890983065128e-08,
+            2.400665636387921e-08
+          ],
+          "edge_share_by_window": {
+            "2048": 0.8778250911538232,
+            "8192": 0.9010144364351814
+          }
+        }
+      },
+      "excluded_hann_tail": 4065
+    },
+    "dense_prbs_l4_1500K": {
+      "reference_energy": [
+        0.0007428474224095005,
+        0.0007597433316512713,
+        0.0005609960455479704,
+        0.00017130067091708251
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            1.1829140382431647e-07,
+            1.2602927931475067e-07,
+            8.901288191701727e-08,
+            2.1345986470195467e-06
+          ],
+          "edge_share": 0.8649340677085545,
+          "terminal48_sha256": "b16b6464f1419a0d77857dce9044f6d2481fc93ac5b770935c574cb8071f7b0b",
+          "terminal48_error_energy": [
+            1.182922673080668e-07,
+            1.2602916521612087e-07,
+            8.901003386060038e-08,
+            2.7934412412830094e-08
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            1.1829321356546964e-07,
+            1.260337437190402e-07,
+            8.901916167038564e-08,
+            2.1345810512957143e-06
+          ],
+          "edge_share": 0.8649287049580782,
+          "terminal48_sha256": "55ace35d5ac3abc3eb92dc1473af63f3f003d20a6e2b8a2faed8df3af32dcdfa",
+          "terminal48_error_energy": [
+            1.1829384044806806e-07,
+            1.2603325096871355e-07,
+            8.901512629360403e-08,
+            2.7935272093328746e-08
+          ],
+          "edge_share_by_window": {
+            "2048": 0.8336195825594045,
+            "8192": 0.8614139390321174
+          }
+        }
+      },
+      "excluded_hann_tail": 4065
+    },
+    "transient_edges_l3_320K": {
+      "reference_energy": [
+        4.83726329741025e-06,
+        5.183396626982095e-06,
+        3.721033943490697e-06,
+        1.1777142215478545e-06
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            1.4703935740317903e-06,
+            1.2489132333695593e-06,
+            1.7005914270646242e-06,
+            8.151034144564616e-07
+          ],
+          "edge_share": 0.1557026089235791,
+          "terminal48_sha256": "b07bd69355f3e61b9eecc11735817e21ab25b3b98c819728c004ea563d838fd3",
+          "terminal48_error_energy": [
+            1.470392900049129e-06,
+            1.2489138817016297e-06,
+            1.700588046062056e-06,
+            7.694810783324229e-07
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            2.425926336362772e-09,
+            1.2298784878088763e-09,
+            7.189564773243031e-10,
+            2.958761513150009e-08
+          ],
+          "edge_share": 0.8711880097634845,
+          "terminal48_sha256": "f992c965f93eee4d31f863b36e4e2670f8c68b7207a95cfe695e5b4bd94a351f",
+          "terminal48_error_energy": [
+            2.4259200057305475e-09,
+            1.2298932652751657e-09,
+            7.191764975389455e-10,
+            1.2094335979475291e-10
+          ],
+          "edge_share_by_window": {
+            "2048": 0.8207542212482869,
+            "8192": 0.7542993036026395
+          }
+        }
+      },
+      "excluded_hann_tail": 2017
+    },
+    "transient_edges_l4_128K": {
+      "reference_energy": [
+        4.7303551205564705e-06,
+        5.692030713756421e-06,
+        3.6043379448419177e-06,
+        9.82144087635552e-07
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            8.195592118562436e-07,
+            1.19549591537798e-06,
+            1.756606604950252e-06,
+            7.446321042053956e-07
+          ],
+          "edge_share": 0.1648768063330047,
+          "terminal48_sha256": "aa173a29044d1111026ed0b6bb38cf4eaf940eb7a0233e30fe3a2b7573ffef55",
+          "terminal48_error_energy": [
+            8.19560032378735e-07,
+            1.1954980678083328e-06,
+            1.756607008351211e-06,
+            7.217852585068951e-07
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            1.767860561654321e-10,
+            2.3611276742550023e-10,
+            3.0092633507919057e-09,
+            1.2963122385593818e-08
+          ],
+          "edge_share": 0.7911441719637908,
+          "terminal48_sha256": "efca3c3207a0a44c23ff9f38b4a83d20e75a91ff23f23ac66345d84be6d0d545",
+          "terminal48_error_energy": [
+            1.767932376289798e-10,
+            2.3611150815743056e-10,
+            3.008737600532262e-09,
+            2.612154777672755e-10
+          ],
+          "edge_share_by_window": {
+            "2048": 0.8597918116253959,
+            "8192": 0.6595473260561796
+          }
+        }
+      },
+      "excluded_hann_tail": 2017
+    },
+    "transient_edges_l4_256K": {
+      "reference_energy": [
+        4.966100655480593e-06,
+        5.183325624056771e-06,
+        3.8177876921806644e-06,
+        1.1568073656414189e-06
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            1.7700618346737085e-06,
+            1.5162406317648446e-06,
+            2.2946934261284452e-06,
+            7.609054657092303e-07
+          ],
+          "edge_share": 0.11998065291826765,
+          "terminal48_sha256": "eab27b853da01d9f0c7dfb420d104cc40125c0947dd7ebc4ee8e71bcde7b71d9",
+          "terminal48_error_energy": [
+            1.7700586060627187e-06,
+            1.51624348814728e-06,
+            2.294713692779497e-06,
+            6.876494233673789e-07
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            7.954750354836351e-10,
+            2.6811805284764324e-10,
+            4.021044574808095e-09,
+            3.329531128472666e-08
+          ],
+          "edge_share": 0.8675183838820066,
+          "terminal48_sha256": "2ae61d084b4776fc568832a47a3e7a8656ff649a056a3d7eb2233c920c28af15",
+          "terminal48_error_energy": [
+            7.954370553695083e-10,
+            2.681283045559768e-10,
+            4.021241971546924e-09,
+            2.2524183070777936e-11
+          ],
+          "edge_share_by_window": {
+            "2048": 0.9286595425641085,
+            "8192": 0.7201276052811239
+          }
+        }
+      },
+      "excluded_hann_tail": 2017
+    },
+    "transient_edges_l4_768K": {
+      "reference_energy": [
+        4.634230705217801e-06,
+        5.646984265275342e-06,
+        3.493290792493156e-06,
+        1.2015910289943965e-06
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            1.7329813815090627e-07,
+            6.540311536826803e-07,
+            1.2446238736621634e-06,
+            5.915443305253992e-07
+          ],
+          "edge_share": 0.22209306800891476,
+          "terminal48_sha256": "57ef598feb2bc61853781265c7e46929bdbc77eb969ed9e8d555a5492f897f23",
+          "terminal48_error_energy": [
+            1.732986065474214e-07,
+            6.540297299982104e-07,
+            1.2446249445241416e-06,
+            5.819216307413511e-07
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            5.740494136412457e-10,
+            3.1841969037316385e-09,
+            2.3268761582628127e-08,
+            1.2154624454220657e-08
+          ],
+          "edge_share": 0.3102123041821417,
+          "terminal48_sha256": "bff865d7e5f07caf9b1a0f6e6dfa6a6335940fbbf20cba660f94a249f620fb3b",
+          "terminal48_error_energy": [
+            5.740806595582232e-10,
+            3.1842592523109727e-09,
+            2.326869655311709e-08,
+            5.662253049766479e-10
+          ],
+          "edge_share_by_window": {
+            "2048": 0.4769427919724861,
+            "8192": 0.3354252166747284
+          }
+        }
+      },
+      "excluded_hann_tail": 2017
+    },
+    "transient_edges_l4_1500K": {
+      "reference_energy": [
+        5.3019322783621e-06,
+        5.9073229792210695e-06,
+        3.8221990771660595e-06,
+        9.323944254099156e-07
+      ],
+      "modes": {
+        "baseline": {
+          "error_energy": [
+            6.276010637917926e-13,
+            1.6866592301740747e-12,
+            1.962566481380818e-12,
+            6.918894237070307e-09
+          ],
+          "edge_share": 0.9993822445327574,
+          "terminal48_sha256": "67a2bc1b9b1ee533f3e061c979dd84707de2d16b0a4e3f2f082ff4b953c1ba2e",
+          "terminal48_error_energy": [
+            6.277885690343105e-13,
+            1.686493686964371e-12,
+            1.947511649212034e-12,
+            3.7256244418806996e-13
+          ]
+        },
+        "noise_and_patch": {
+          "error_energy": [
+            6.289274730234908e-13,
+            1.6867495810819806e-12,
+            1.962089235638814e-12,
+            6.919272912371009e-09
+          ],
+          "edge_share": 0.999382142705631,
+          "terminal48_sha256": "67a2bc1b9b1ee533f3e061c979dd84707de2d16b0a4e3f2f082ff4b953c1ba2e",
+          "terminal48_error_energy": [
+            6.277885690343105e-13,
+            1.686493686964371e-12,
+            1.947511649212034e-12,
+            3.7256244418806996e-13
+          ],
+          "edge_share_by_window": {
+            "2048": 0.9997654479193211,
+            "8192": 0.9991688236075414
+          }
+        }
+      },
+      "excluded_hann_tail": 2017
+    }
+  },
+  "terminal": {
+    "dense_prbs_l3_320K": {
+      "windows": 5,
+      "upper_complex_values": 40960,
+      "upper_nonzero": 0,
+      "band47_nonzero": 1280,
+      "fir_channel_frames": 32,
+      "fir_snr_db": 141.02719821369377
+    },
+    "dense_prbs_l3_448K": {
+      "windows": 5,
+      "upper_complex_values": 40960,
+      "upper_nonzero": 0,
+      "band47_nonzero": 1280,
+      "fir_channel_frames": 32,
+      "fir_snr_db": 140.99160524818575
+    },
+    "dense_prbs_l3_768K": {
+      "windows": 5,
+      "upper_complex_values": 40960,
+      "upper_nonzero": 0,
+      "band47_nonzero": 1280,
+      "fir_channel_frames": 32,
+      "fir_snr_db": 141.1353819313963
+    },
+    "dense_prbs_l4_128K": {
+      "windows": 5,
+      "upper_complex_values": 53760,
+      "upper_nonzero": 0,
+      "band47_nonzero": 1280,
+      "fir_channel_frames": 42,
+      "fir_snr_db": 141.1835914320563
+    },
+    "dense_prbs_l4_256K": {
+      "windows": 5,
+      "upper_complex_values": 53760,
+      "upper_nonzero": 0,
+      "band47_nonzero": 1280,
+      "fir_channel_frames": 42,
+      "fir_snr_db": 141.10746740103184
+    },
+    "dense_prbs_l4_448K": {
+      "windows": 5,
+      "upper_complex_values": 53760,
+      "upper_nonzero": 0,
+      "band47_nonzero": 1280,
+      "fir_channel_frames": 42,
+      "fir_snr_db": 141.04565909033917,
+      "local_mask_fir_channel_frames": 63
+    },
+    "dense_prbs_l4_768K": {
+      "windows": 5,
+      "upper_complex_values": 53760,
+      "upper_nonzero": 0,
+      "band47_nonzero": 1280,
+      "fir_channel_frames": 42,
+      "fir_snr_db": 141.13259458561947
+    },
+    "dense_prbs_l4_1500K": {
+      "windows": 5,
+      "upper_complex_values": 53760,
+      "upper_nonzero": 0,
+      "band47_nonzero": 1280,
+      "fir_channel_frames": 42,
+      "fir_snr_db": 141.29633156421494,
+      "local_mask_fir_channel_frames": 63
+    },
+    "transient_edges_l3_320K": {
+      "windows": 5,
+      "upper_complex_values": 40960,
+      "upper_nonzero": 0,
+      "band47_nonzero": 256,
+      "fir_channel_frames": 32,
+      "fir_snr_db": 140.72790072487345
+    },
+    "transient_edges_l4_128K": {
+      "windows": 5,
+      "upper_complex_values": 53760,
+      "upper_nonzero": 0,
+      "band47_nonzero": 256,
+      "fir_channel_frames": 42,
+      "fir_snr_db": 140.36649413049787
+    },
+    "transient_edges_l4_256K": {
+      "windows": 5,
+      "upper_complex_values": 53760,
+      "upper_nonzero": 0,
+      "band47_nonzero": 256,
+      "fir_channel_frames": 42,
+      "fir_snr_db": 140.8243699145822,
+      "local_mask_fir_channel_frames": 63
+    },
+    "transient_edges_l4_768K": {
+      "windows": 5,
+      "upper_complex_values": 53760,
+      "upper_nonzero": 0,
+      "band47_nonzero": 256,
+      "fir_channel_frames": 42,
+      "fir_snr_db": 140.26508443477792
+    },
+    "transient_edges_l4_1500K": {
+      "windows": 5,
+      "upper_complex_values": 53760,
+      "upper_nonzero": 0,
+      "band47_nonzero": 544,
+      "fir_channel_frames": 42,
+      "fir_snr_db": 141.63859510390114,
+      "local_mask_fir_channel_frames": 63
+    }
+  },
+  "residual_focus": {
+    "id": "transient_edges_l4_768K",
+    "band_hz": [
+      16000,
+      17500
+    ],
+    "windows": [
+      {
+        "first_output_au": 49,
+        "last_output_au": 50,
+        "energy_share": 0.8640712278144598
+      },
+      {
+        "first_output_au": 25,
+        "last_output_au": 26,
+        "energy_share": 0.11298094553854046
+      },
+      {
+        "first_output_au": 73,
+        "last_output_au": 74,
+        "energy_share": 0.01397346765525665
+      }
+    ],
+    "tracks": [
+      {
+        "index": 1,
+        "energy_share": 0.810973926330322
+      },
+      {
+        "index": 2,
+        "energy_share": 0.1890260736696782
+      }
+    ]
+  }
+}

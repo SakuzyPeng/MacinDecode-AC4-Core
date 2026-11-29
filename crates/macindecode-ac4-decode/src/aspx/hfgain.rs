@@ -502,7 +502,47 @@ pub fn adjust(
     out.source_num_ts_in_ats = estimate.source_num_ts_in_ats();
     out.subbands = estimate.subbands();
     out.envelopes = estimate.envelopes();
+    #[cfg(test)]
+    limiter_probe::record(mode);
     Ok(())
+}
+
+/// 逐 AU 统计已成功提交的声道增益调用，供真实码流的限幅分支归因使用。
+#[cfg(test)]
+pub(crate) mod limiter_probe {
+    extern crate std;
+    use super::LimiterMode;
+    use core::cell::Cell;
+
+    #[derive(Clone, Copy, Default)]
+    pub(crate) struct Calls {
+        pub(crate) on: usize,
+        pub(crate) off: usize,
+    }
+
+    std::thread_local! {
+        static CALLS: Cell<Option<Calls>> = const { Cell::new(None) };
+    }
+
+    pub(crate) fn begin() {
+        CALLS.with(|cell| assert!(cell.replace(Some(Calls::default())).is_none()));
+    }
+
+    pub(super) fn record(mode: LimiterMode<'_>) {
+        CALLS.with(|cell| {
+            if let Some(mut count) = cell.get() {
+                match mode {
+                    LimiterMode::On { .. } => count.on += 1,
+                    LimiterMode::Off => count.off += 1,
+                }
+                cell.set(Some(count));
+            }
+        });
+    }
+
+    pub(crate) fn take() -> Calls {
+        CALLS.with(|cell| cell.take().expect("逐帧计数须已启用"))
+    }
 }
 
 #[cfg(test)]

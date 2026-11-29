@@ -43,6 +43,39 @@ fn save_qmf(path: &Path, frame: &[crate::aspx::qmf::QmfSlot]) {
     );
 }
 
+/// 从同一份终端输入另行合成。两个滤波器状态都从首 AU 连续推进。
+fn write_terminal_48(
+    terminal: &input_probe::TerminalObservation,
+    states: &mut Vec<(QmfSynthesisState, QmfSynthesisState)>,
+    file: &mut impl Write,
+) {
+    if states.is_empty() {
+        states.resize_with(terminal.qmf.len(), Default::default);
+    }
+    assert_eq!(states.len(), terminal.qmf.len());
+    let mut pcm = terminal.pcm.clone();
+    for (channel, (full, band48)) in states.iter_mut().enumerate() {
+        let mut qmf = terminal.qmf[channel].clone();
+        let samples = &mut pcm[channel];
+        synthesise_ac4_pcm(&qmf, full, samples).unwrap();
+        assert!(
+            samples
+                .iter()
+                .zip(&terminal.pcm[channel])
+                .all(|(a, b)| a.to_bits() == b.to_bits()),
+            "完整 64 带重放必须逐样本复现终端 PCM"
+        );
+        for slot in &mut qmf {
+            slot.re[48..].fill(0.0);
+            slot.im[48..].fill(0.0);
+        }
+        synthesise_ac4_pcm(&qmf, band48, samples).unwrap();
+    }
+    for sample in 0..pcm[0].len() {
+        append_floats(file, pcm.iter().map(|track| track[sample]));
+    }
+}
+
 fn equal_qmf(a: &[crate::aspx::qmf::QmfSlot], b: &[crate::aspx::qmf::QmfSlot]) {
     assert_eq!(a.len(), b.len());
     for (left, right) in a.iter().zip(b) {
@@ -137,6 +170,7 @@ fn capture_ajoc_input_boundary() {
 }
 
 fn capture() {
+    use crate::aspx::hfgain::limiter_probe;
     use crate::aspx::pipeline::phase_candidate;
     let candidate =
         std::env::var("MACINAC4_ASPX_PHASE_CANDIDATE").unwrap_or_else(|_| String::from("baseline"));
@@ -174,6 +208,11 @@ fn capture() {
     let mut object_file =
         BufWriter::new(File::create_new(destination.join("objects.f32")).unwrap());
     let mut rows = BufWriter::new(File::create_new(destination.join("frames.jsonl")).unwrap());
+    let mut limiter_rows = std::env::var_os("MACINAC4_AJOC_LIMITER")
+        .map(|_| BufWriter::new(File::create_new(destination.join("limiter.jsonl")).unwrap()));
+    let mut terminal_48 = std::env::var_os("MACINAC4_AJOC_TERMINAL48")
+        .map(|_| BufWriter::new(File::create_new(destination.join("terminal48.f32")).unwrap()));
+    let mut band_states = Vec::new();
     let mut identities = VecDeque::new();
     let mut previous_pcm: Vec<Vec<f32>> = Vec::new();
     let mut count = 0;
@@ -285,6 +324,9 @@ fn capture() {
             crate::aspx::pipeline::component_probe::begin();
         }
         input_probe::begin();
+        if limiter_rows.is_some() {
+            limiter_probe::begin();
+        }
         if sync_capture {
             crate::asf::imdct::frame::sync_begin();
         }
@@ -360,6 +402,22 @@ fn capture() {
         shape = Some(current_shape);
         let raw_aspx =
             input_probe::aspx_identity(&element, syntax.aspx(), syntax.aspx_config().as_ref());
+        if let Some(rows) = &mut limiter_rows {
+            let count = limiter_probe::take();
+            let flag = match syntax.aspx_config().map(|config| config.limiter) {
+                Some(true) => "true",
+                Some(false) => "false",
+                None => "null",
+            };
+            writeln!(
+                rows,
+                "{{\"au\":{},\"syntax_limiter\":{flag},\"gain_on\":{},\"gain_off\":{}}}",
+                index + 1,
+                count.on,
+                count.off
+            )
+            .unwrap();
+        }
         let raw_ajoc = input_probe::ajoc_identity(
             &parsed.audio.ajoc,
             syntax.object_controls(),
@@ -392,6 +450,9 @@ fn capture() {
         }
         append_floats(&mut core_file, core.iter().flatten().copied());
         let record = input_probe::take();
+        if let Some(file) = &mut terminal_48 {
+            write_terminal_48(record.terminal.as_ref().unwrap(), &mut band_states, file);
+        }
         for (source, component) in &record.hf_components {
             let prefix = format!("au{:04}.hf{source}", index + 1);
             let metadata = format!(
@@ -605,6 +666,12 @@ fn capture() {
     core_file.flush().unwrap();
     object_file.flush().unwrap();
     rows.flush().unwrap();
+    if let Some(rows) = &mut limiter_rows {
+        rows.flush().unwrap();
+    }
+    if let Some(file) = &mut terminal_48 {
+        file.flush().unwrap();
+    }
     timeline.flush().unwrap();
     let mut phase_summary = File::create_new(destination.join("phase_candidate.json")).unwrap();
     phase_summary
