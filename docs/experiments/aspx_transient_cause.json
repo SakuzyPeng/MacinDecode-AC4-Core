@@ -1,0 +1,425 @@
+{
+  "schema": "macinac4.aspx-transient-cause",
+  "version": 1,
+  "status": "observation_only",
+  "case": "transient_edges_l4_768K",
+  "sample_rate_hz": 48000,
+  "hann_samples": 4096,
+  "local_scale": 1.52587890625e-05,
+  "reference_lag_samples": 31,
+  "focus_hz": [
+    16000,
+    17500
+  ],
+  "raw_sha256": {
+    "on": "213dff7cd7d2503a66957ce6063cf73352c1e9cd17e30c7d628bec90d5eaac70",
+    "off": "9454b61d506301b1db921e8e0fc223284d79bffdf399741d52ce1dc427c6e497"
+  },
+  "reference_pcm_sha256": "b32be025866881893739056c1702b2954996bc54743e9d6095487417c6c4cac2",
+  "changed_preflat_bits": [
+    {
+      "au": 1,
+      "bit": 466
+    },
+    {
+      "au": 2,
+      "bit": 33266
+    },
+    {
+      "au": 25,
+      "bit": 787666
+    },
+    {
+      "au": 48,
+      "bit": 1542066
+    },
+    {
+      "au": 72,
+      "bit": 2329266
+    },
+    {
+      "au": 95,
+      "bit": 3083666
+    },
+    {
+      "au": 119,
+      "bit": 3870866
+    },
+    {
+      "au": 142,
+      "bit": 4625266
+    }
+  ],
+  "source_record_sha256": "cbf1f99507fa493d5bca8e0d8019483b81a1a69b253e66a1cab51a04b166fc2c",
+  "limiter_scope_record_sha256": "60736ee6081904de9fb1dca1823fcfdc40b610409fbdb090e83ff8d95a0417ff",
+  "checked_reference_receipts": [
+    "0238642f14e9ede0e3f043ac885974b6d4e1bb3cb70e41f30be3afd3ef12314a",
+    "1f0934691f19242805368316f8e9cd47dd7be1e67461f5637ec923ca7f11e21a",
+    "3038a3bb3060f6bb18c5ae7bad20d1500ac7616db49f266c613c1c46929c4cab",
+    "436d9b9fa8627becc8026f93af29cc06d05391622355129947aede36e8130733",
+    "59d34c5a4429c7d95cb903dd1dc9100ecc1256defdd8529b97a94edcb5b2aa4e",
+    "765a0d5a9a6a10acb23daee362969d1d862fa6e152cc10d393958f3ee3f6f122",
+    "782bd18864fadb31b4822a4b04c8a9601d8c1bf820466c85af2475701776fd4d",
+    "78b4e8c589eede3bec0dfd76183066d435cb511f749558617be39e45f182a9a2",
+    "7b0e0cc2858c50cffe82516818d139b65657c0f59bcf772604c710d279f56368",
+    "7c950c3331dede8cd728d658181006a4b16f1c253e02246cda00ab68fbf00153",
+    "822aa77804169a7dc862fe9f0de4555c24f4e4e6889b9da1dda31b32a6df8e1d",
+    "989b76efeb9c6c3b48d59fb334ca135b0d8a7a11d82d0633a5ba1ce0a42bd9d6",
+    "a221c860caf47d0ef1baee05e49470e61e61edcb7eb15ee3566c31d1694e1fb3",
+    "a47eb9f7e471fd2648fb28f6401265cc665706a1a92a6cbe026d433da765d107",
+    "a9fa7fcfb8fb547631bc100274aacdb149c5f87dcab7dd7c63d310a7ab1d1246",
+    "c2fda8deba843c3b427f9ca7fd145a0fc3672ad7e834196e5ae6198b22d11579",
+    "c8bf538dc51fb9bd24c43e3e78fd83bd7ce9f1e05d723c3456bf68c99b8d9a62",
+    "d7ab8fc51613d1fee75bfb53e2e015ca729153df4c26c3fedfa63f02972aafdd"
+  ],
+  "reference_matrix_sha256": {
+    "24": "fa0c44cb2a6ed5bb5ae3f333b1abc3163a37772a1bd766962a91b23487a08668",
+    "25": "4dcea342282df0310ab93f00d4054ff3ab7cf1bd324a4f7862a83b27b311c29d",
+    "26": "74cdbb11b2854062f0a19183aec45dd31418f7e068b8e2ecbfb1ee95cb55050c",
+    "48": "e22ac5b3a2b0be28fc5a748aa95d00c37197b4950bc727c5eb3e91288856f831",
+    "49": "047215630b11c953d90d2c9c3d9771403ed42350ac8519a7355f4f6abe424249",
+    "50": "2e6eb4aad8541c89200a3f09f0add471c443e0ebcfd7309aa9e28fa6290a01c5",
+    "72": "b5cd32243b26d59adf6215c8fbd445226a7a83d296c2978b9444cb5c967ce3d3",
+    "73": "4f70a34b61b4f53482b2ff0a10ab302b09505f79ab2e264a031ba9d3855c959f",
+    "74": "169a20b436e772e6869d86db17d29dc026d2c8bb58f97da867e0d5ef81debed8"
+  },
+  "reference_hf_sha256": {
+    "26": "a9d8abd8f51a6a26673e64fc6cd83b0ecd1cf0ae09712a5cc3fcafb7dff974b5",
+    "49": "d5228e0175b407d5057004d74d66112f6a70a818437fecea47a7e5d559e88ad1"
+  },
+  "local_matrix_checks": {
+    "on": {
+      "frames": 142,
+      "points": 142,
+      "dt_rows": 373,
+      "df_rows": 309,
+      "sparse_omitted_rows": 1790,
+      "mixed_active_grids": 0
+    },
+    "off": {
+      "frames": 142,
+      "points": 142,
+      "dt_rows": 373,
+      "df_rows": 309,
+      "sparse_omitted_rows": 1790,
+      "mixed_active_grids": 0
+    }
+  },
+  "full_pcm": {
+    "baseline/objects.f32": {
+      "off_pcm_sha256": "3891862f2313abdcbd47bd4afa75c449e91a594ee82384e6e303b0175d801196",
+      "full_12_18_improvement_db": 0.0630845767017485,
+      "full_16_17p5_improvement_db": 0.11892790394966823,
+      "selected_16_17p5_improvement_db": {
+        "25": 0.613227282206994,
+        "49": 0.23537743295795055,
+        "73": 0.05721893001845002
+      }
+    },
+    "baseline/terminal48.f32": {
+      "off_pcm_sha256": "26ff34bd00a2140d3d98db073fc741bd8c911abdfe3f302f6c4b47e128a07ec1",
+      "full_12_18_improvement_db": 0.06323414677309014,
+      "full_16_17p5_improvement_db": 0.11892760088110244,
+      "selected_16_17p5_improvement_db": {
+        "25": 0.6132545765162023,
+        "49": 0.23537610558901578,
+        "73": 0.05721638326727119
+      }
+    },
+    "noise_and_patch/objects.f32": {
+      "off_pcm_sha256": "e027d68f89dfa0c8b56672e2ff39ea37b40fd92999fe4e4c3d60886da4667787",
+      "full_12_18_improvement_db": 5.357585159979249,
+      "full_16_17p5_improvement_db": 27.23152581226148,
+      "selected_16_17p5_improvement_db": {
+        "25": 30.37193075262648,
+        "49": 30.67467408466493,
+        "73": 23.20943364176136
+      }
+    },
+    "noise_and_patch/terminal48.f32": {
+      "off_pcm_sha256": "972f5b2d2eda4e99f924b23c2ee3f5c25af5bdd3b01b4b52fcbdcc5c30f0aa0f",
+      "full_12_18_improvement_db": 23.327577490564725,
+      "full_16_17p5_improvement_db": 27.225843295605454,
+      "selected_16_17p5_improvement_db": {
+        "25": 30.371129406199728,
+        "49": 30.673023154977304,
+        "73": 23.22292229465639
+      }
+    }
+  },
+  "windows": {
+    "25": {
+      "output_aus": [
+        25,
+        26
+      ],
+      "endpoint_replay_snr_db": {
+        "local": 148.80375808248345,
+        "reference": 141.36473438576357
+      },
+      "term_energy_over_error": {
+        "dry_input": 1.0160475852679787,
+        "wet_input": 2.39818601581406e-23,
+        "dry_coeff": 0.00035503322060257244,
+        "wet_coeff": 2.901518885478517e-24
+      },
+      "removed_term_improvement_db": {
+        "dry_input": 34.49739264613134,
+        "wet_input": 6.661338147750939e-15,
+        "dry_coeff": -0.0691402772732802,
+        "wet_coeff": 2.3037127760971998e-14
+      },
+      "unexplained_energy_ratio": 1.8026141530607532e-13,
+      "preflat_intervention_db": {
+        "all_dry": 30.371119655799443,
+        "onset_bands_42_46": 13.86997513776425,
+        "hf_only": -0.32410782335914157,
+        "gain_only": -2.3365365084204206
+      }
+    },
+    "49": {
+      "output_aus": [
+        49,
+        50
+      ],
+      "endpoint_replay_snr_db": {
+        "local": 148.886399793927,
+        "reference": 141.50034362918413
+      },
+      "term_energy_over_error": {
+        "dry_input": 1.0102615999088755,
+        "wet_input": 1.104729613598521e-22,
+        "dry_coeff": 0.0006091786931105965,
+        "wet_coeff": 1.7287553652468552e-24
+      },
+      "removed_term_improvement_db": {
+        "dry_input": 32.15254603558965,
+        "wet_input": -6.206146707654625e-13,
+        "dry_coeff": -0.044338365637329735,
+        "wet_coeff": -6.439293542825908e-14
+      },
+      "unexplained_energy_ratio": 5.526296667059619e-13,
+      "preflat_intervention_db": {
+        "all_dry": 30.673006304068746,
+        "onset_bands_42_46": 15.054179725945245,
+        "hf_only": -0.3216449092140172,
+        "gain_only": -2.3518948046823196
+      }
+    },
+    "73": {
+      "output_aus": [
+        73,
+        74
+      ],
+      "endpoint_replay_snr_db": {
+        "local": 148.69331319299596,
+        "reference": 141.55326227683358
+      },
+      "term_energy_over_error": {
+        "dry_input": 0.9999998959665782,
+        "wet_input": 4.9046917838571975e-20,
+        "dry_coeff": 2.865266616729633e-09,
+        "wet_coeff": 1.2857099531545449e-21
+      },
+      "removed_term_improvement_db": {
+        "dry_input": 85.41499679864101,
+        "wet_input": 1.4521717162097048e-12,
+        "dry_coeff": -1.3098995310656392e-06,
+        "wet_coeff": 2.19824158875781e-13
+      },
+      "unexplained_energy_ratio": 1.3233755341196017e-11
+    }
+  },
+  "generators": {
+    "26": {
+      "au": 26,
+      "env": 1,
+      "slots": [
+        12,
+        16
+      ],
+      "matrix_input": 8,
+      "source": 6,
+      "target_bands": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "source_bands": [
+        34,
+        35,
+        18,
+        19,
+        20
+      ],
+      "hf_on_over_off": [
+        0.3175104863977738,
+        0.21440093237710156,
+        1.9494302663830732,
+        2.068935214995635,
+        2.1641898082381212
+      ],
+      "p85_relative_l2": 4.740155704262948e-08,
+      "on": {
+        "initial_amplitude": [
+          5792.616122505203,
+          5792.610598112759,
+          5792.617180289864,
+          5792.615261194532,
+          5792.605865389918
+        ],
+        "limiter_ratio": [
+          0.6436871707177242,
+          0.3463716938768148,
+          1.0,
+          0.9050091173051379,
+          0.46811939369162603
+        ],
+        "boost": [
+          1.1787779331207275,
+          1.1787779331207275,
+          1.095009207725525,
+          1.095009207725525,
+          1.095009207725525
+        ],
+        "final_amplitude": [
+          4395.229862841956,
+          2365.0957016634156,
+          6342.968895499372,
+          5740.44279025682,
+          2969.260959220683
+        ],
+        "signal_snr_db": 5.034356131113755
+      },
+      "off": {
+        "initial_amplitude": [
+          5792.618393331647,
+          5792.618514086987,
+          5792.612508395009,
+          5792.604036741216,
+          5792.558854618523
+        ],
+        "limiter_ratio": [
+          1.0,
+          1.0,
+          0.6242024601465794,
+          0.4117299593372024,
+          0.2035965388730584
+        ],
+        "boost": [
+          1.0,
+          1.0,
+          1.1633223295211792,
+          1.1633223295211792,
+          1.1633223295211792
+        ],
+        "final_amplitude": [
+          5792.618393331647,
+          5792.618514086987,
+          4206.297928766634,
+          2774.5106001881363,
+          1371.9583343479953
+        ],
+        "signal_snr_db": 51.84559828992271
+      },
+      "reference_envelopes": 26
+    },
+    "49": {
+      "au": 49,
+      "env": 2,
+      "slots": [
+        26,
+        30
+      ],
+      "matrix_input": 8,
+      "source": 6,
+      "target_bands": [
+        42,
+        43,
+        44,
+        45,
+        46
+      ],
+      "source_bands": [
+        34,
+        35,
+        18,
+        19,
+        20
+      ],
+      "hf_on_over_off": [
+        0.3199708278549738,
+        0.2165328001732963,
+        1.943712875932772,
+        2.062395860460808,
+        2.1570035919812236
+      ],
+      "p85_relative_l2": 4.051003594747212e-08,
+      "on": {
+        "initial_amplitude": [
+          5792.616140244564,
+          5792.610429957294,
+          5792.616904082244,
+          5792.615444773537,
+          5792.605823124328
+        ],
+        "limiter_ratio": [
+          0.6444258303201839,
+          0.3440630544856537,
+          1.0,
+          0.9118233315945591,
+          0.4642377916597305
+        ],
+        "boost": [
+          1.1784374713897705,
+          1.1784374713897705,
+          1.094879150390625,
+          1.094879150390625,
+          1.094879150390625
+        ],
+        "final_amplitude": [
+          4399.002662651603,
+          2348.653218986567,
+          6342.215543130118,
+          5782.978608357363,
+          2944.2904848270346
+        ],
+        "signal_snr_db": 5.0262052590138495
+      },
+      "off": {
+        "initial_amplitude": [
+          5792.61853138936,
+          5792.618053320796,
+          5792.612390573581,
+          5792.604345635022,
+          5792.558183589422
+        ],
+        "limiter_ratio": [
+          1.0,
+          1.0,
+          0.623691510041642,
+          0.41733698242629286,
+          0.20316111212020618
+        ],
+        "boost": [
+          1.0000001192092896,
+          1.0000001192092896,
+          1.162532925605774,
+          1.162532925605774,
+          1.162532925605774
+        ],
+        "final_amplitude": [
+          5792.619346625059,
+          5792.618696503801,
+          4200.002722144262,
+          2810.3862240571725,
+          1368.0950041393326
+        ],
+        "signal_snr_db": 51.88404765043738
+      },
+      "reference_envelopes": 23
+    }
+  }
+}

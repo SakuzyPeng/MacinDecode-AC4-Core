@@ -207,7 +207,8 @@ python3 -m unittest scripts/test_check_aspx_component_residual.py scripts/test_c
 由默认输出的 7.50 dB 升至 27.35 dB。剩余误差的 **84.33% 在 16–17.5 kHz**。
 按原有完整 Hann 窗排序，该子频段误差的 **86.41% 来自输出 AU 49–50**。按整段输出轨
 统计，PCM 零基下标 1、2 分别占 81.10%、18.90%。单窗口占比的分母是这条流整段的
-16–17.5 kHz 误差能量。这个窗口的算法成因仍待定位。
+16–17.5 kHz 误差能量。随后的[预平坦化与分组限幅对照](ASPX_TRANSIENT_PREFLATTEN_INVESTIGATION.md)
+将主要差异定位到 A-SPX 起始包络跨越子带 44 的两组增益，并在输出 AU 25–26 复现。
 
 ### 复验
 

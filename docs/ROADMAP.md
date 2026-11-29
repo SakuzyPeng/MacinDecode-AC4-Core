@@ -204,7 +204,9 @@ OAMD API offset 分别记账。已有 MP4 配对的 PCM 与元数据都只应用
    2026-11-29 的[分支和终端带宽复验](HF_RESIDUAL_RESERVE_INVESTIGATION.md#限幅分支和终端带宽复验)
    确认 13 条储备原流的 15,223 次增益调用全部开启 limiter。两份 1500K 对照的频带边缘差异
    可由参考终端仅保留前 48 个子带解释。联合相位与终端带宽诊断后，瞬态 L4 768K 的
-   16–17.5 kHz 残差集中于输出 AU 49–50。关闭开关的规范范围仍单独追踪。
+   16–17.5 kHz 残差集中于输出 AU 49–50。[单改八个 preflat 位](ASPX_TRANSIENT_PREFLATTEN_INVESTIGATION.md)
+   已把该窗口的主要差异定位到 A-SPX 预平坦化与分组限幅的联动，另一次瞬态复现相同机制。
+   limiter 关闭时的规范范围仍单独追踪。
 2. [矩阵与插值调查](AJOC_MATRIX_INVESTIGATION.md)已核对三份流的连续控制和 24 条构造链，
    采样系数／乘法逐位符合独立模型，16 个参考混合网格探针支持逐对象映射。
    两个音乐参考窗口的实际消费从 start_pos 当时隙执行第一增量，与当前本地顺序不同；
@@ -868,7 +870,7 @@ direct-object 仍属于 M5，当前没有真实输入与公共场景出口。
 
 | 路径或工具 | 真实正向样本 | 当前实现 | 缺口与原因 | 对当前 core 输出的影响 |
 | --- | --- | --- | --- | --- |
-| A-JOC full 对象重建 | 12 条长帧 A-SPX 向量 | 已执行参数差分/插值、对象矩阵、wet/去相关、LFE 插回与终端 QMF 合成；`export-objects-pcm` 输出对象序列，`export-full-adm-bwf` 与 `export-full-damf` 分别封装为 ADM 或 DAMF | 已解释固定相位差与所测参考终端的带宽影响。双项诊断后，瞬态 L4 768K 在 16–17.5 kHz 仍有可定位的残差。[完整对照](HF_RESIDUAL_RESERVE_INVESTIGATION.md#限幅分支和终端带宽复验) | 已支持当前 full 子集；活动 DE 等未覆盖分支显式拒绝 |
+| A-JOC full 对象重建 | 12 条长帧 A-SPX 向量 | 已执行参数差分/插值、对象矩阵、wet/去相关、LFE 插回与终端 QMF 合成。`export-objects-pcm` 输出对象序列，`export-full-adm-bwf` 与 `export-full-damf` 分别封装为 ADM 或 DAMF | 已解释固定相位差与所测参考终端的带宽影响。瞬态 L4 768K 的主要剩余差异来自起始包络的预平坦化与分组限幅。[瞬态归因](ASPX_TRANSIENT_PREFLATTEN_INVESTIGATION.md) | 已支持当前 full 子集，活动 DE 等未覆盖分支显式拒绝 |
 | A-JOC 动态 core（`b_static_dmx = 0`） | 12 条长帧 A-SPX 向量 | 已执行 P1 `5.3` 联合声道矩阵、`5.6`/`5.7.2` 表 188 帧对齐与 A-SPX；`export-core-caf` 对严格固定网格直接写 Apple 布局 | 这是 core 对象场景，不恢复 full/创作对象 identity；CAF 不接受动态/带修饰网格 | 当前已支持的真实可听输出 |
 | Core dialogue enhancement | 当前 A-JOC 向量均为 `b_de_data_present = 0`；DE-positive IMS 样本属于 channel-based | 已解析 `ajoc_dmx_de_data()` 并检测活动 core DE；尚未执行 P2 `5.8.2.4` 的 core DE 矩阵 | 缺少 A-JOC DE-positive 样本与数值参考 | 不阻塞现有 12 条向量；活动 DE 返回 `unsupported.coding_path` |
 | Companding | 256K 向量传输控制但全部关闭；其他向量不传输 | 语法、统计和活动检测已实现；`5.7.5` 数值逆处理未实现 | 当前素材没有活动压扩帧，无法验证数值实现 | 不阻塞当前向量；活动压扩返回 `unsupported.coding_path` |
