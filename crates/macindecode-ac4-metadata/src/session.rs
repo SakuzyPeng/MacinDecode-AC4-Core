@@ -844,11 +844,10 @@ fn selected_presentations(
                 let slot = candidates
                     .get_mut(index)
                     .ok_or(MetadataErrorKind::Capacity)?;
-                *slot = crate::selection::PresentationCandidate {
-                    index: u32::try_from(index).map_err(|_| MetadataErrorKind::Capacity)?,
-                    id: p.presentation_id,
-                    eligible: p.presentation_config != Some(6) && !p.group_indices().is_empty(),
-                };
+                *slot = crate::selection::PresentationCandidate::from_info(
+                    u32::try_from(index).map_err(|_| MetadataErrorKind::Capacity)?,
+                    p,
+                );
             }
             let candidate = crate::selection::select_candidate(
                 candidates

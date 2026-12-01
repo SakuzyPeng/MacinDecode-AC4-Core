@@ -1126,11 +1126,10 @@ pub(crate) fn resolve_presentation(
                     .with_syntax_path(PRESENTATION_SYNTAX),
             ));
         };
-        *slot = PresentationCandidate {
-            index: u32::try_from(index).unwrap_or(u32::MAX),
-            id: presentation.presentation_id,
-            eligible: presentation_is_eligible(presentation),
-        };
+        *slot = PresentationCandidate::from_info(
+            u32::try_from(index).unwrap_or(u32::MAX),
+            presentation,
+        );
         written = written.saturating_add(1);
     }
 
@@ -1211,10 +1210,6 @@ pub(crate) fn resolve_presentation(
             ))
         }
     }
-}
-
-fn presentation_is_eligible(presentation: &Ac4PresentationV1Info) -> bool {
-    presentation.presentation_config != Some(6) && !presentation.group_indices().is_empty()
 }
 
 fn presentation_identity_occurrences(
@@ -3503,6 +3498,50 @@ mod tests {
         assert!(session.topology.is_waiting_for_random_access());
         assert!(!session.reset_required);
         assert!(session.output_frames.is_empty());
+    }
+
+    #[cfg(feature = "audio-decode")]
+    #[test]
+    fn selection_skips_future_native_presentation_versions() {
+        let future_with_id = "1 1110 000 1 01 0 00 000 0 00 00 0 000 0 0 0 1 00";
+        let stereo = "1 0 1 1 10 0 0 1 01 0";
+        let topology = parse_frame(&[
+            TOC_PREFIX_TWO_PRESENTATIONS,
+            future_with_id,
+            PRESENTATION_NDOT,
+            stereo,
+            TWO_SUBSTREAMS_WITH_PRESENTATION,
+        ]);
+        let resolve = |selection| resolve_presentation(&topology, selection, DecodeMode::Full, 12);
+        assert_eq!(resolve(PresentationSelection::AutoUnique).unwrap().index, 1);
+        for selection in [
+            PresentationSelection::Index(0),
+            PresentationSelection::Id(1),
+        ] {
+            assert_eq!(
+                resolve(selection).unwrap_err().kind(),
+                DecodeErrorKind::Selection(PresentationSelectionError::NotEligible { index: 0 })
+            );
+        }
+        let only_future = parse_frame(&[
+            TOC_PREFIX,
+            future_with_id,
+            stereo,
+            TWO_SUBSTREAMS_WITH_PRESENTATION,
+        ]);
+        assert_eq!(
+            resolve_presentation(
+                &only_future,
+                PresentationSelection::AutoUnique,
+                DecodeMode::Full,
+                12
+            )
+            .unwrap_err()
+            .kind(),
+            DecodeErrorKind::Selection(PresentationSelectionError::NoEligiblePresentation {
+                declared: 1
+            })
+        );
     }
 
     #[cfg(feature = "audio-decode")]

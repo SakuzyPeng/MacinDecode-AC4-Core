@@ -1,6 +1,7 @@
 //! 只根据 topology 选择 presentation，与音频重建能力无关。
 use crate::PresentationSelection;
 use core::fmt;
+use macindecode_ac4_bitstream::Ac4PresentationV1Info;
 /// presentation 选择失败。
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,7 +16,7 @@ pub enum PresentationSelectionError {
     IdNotFound { requested: u32 },
     /// 同一 `presentation_id` 在当前配置中出现多次。
     IdNotUnique { requested: u32, matches: u32 },
-    /// 显式选择到了只携带数据或不引用音频 group 的 presentation。
+    /// 显式选择的 presentation 版本未知，或没有可选音频 group。
     NotEligible { index: u32 },
 }
 
@@ -47,7 +48,7 @@ impl fmt::Display for PresentationSelectionError {
             Self::NotEligible { index } => {
                 write!(
                     formatter,
-                    "Presentation {index} has no selectable audio group"
+                    "Presentation {index} is not eligible for audio selection"
                 )
             }
         }
@@ -69,6 +70,17 @@ impl PresentationCandidate {
         id: None,
         eligible: false,
     };
+
+    /// TS103190-2:v1.3.1:6.3.2.3.1。保留 TOC 下标与 ID，排除未知版本及纯数据条目。
+    pub fn from_info(index: u32, info: &Ac4PresentationV1Info) -> Self {
+        Self {
+            index,
+            id: info.presentation_id,
+            eligible: info.presentation_version <= 2
+                && info.presentation_config != Some(6)
+                && !info.group_indices().is_empty(),
+        }
+    }
 }
 
 pub fn select_candidate(
