@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""重建 PCM 的逐位回归基线，核心带、带宽扩展与对象输出各一份。
+"""重建 PCM 的逐位回归基线，核心带、带宽扩展、对象和原生声道各一份。
 
-    ./scripts/decode_check.py                    # 三段都校验基线中的全部向量
+    ./scripts/decode_check.py                    # 校验四份基线中的全部向量
     ./scripts/decode_check.py --stage aspx       # 只校验带宽扩展那一段
     ./scripts/decode_check.py --stage objects    # 只校验对象输出那一段
+    ./scripts/decode_check.py --stage native     # 只校验原生声道 WAV
     ./scripts/decode_check.py <file.m4a> [...]   # 校验指定输入
     ./scripts/decode_check.py --update           # 重新生成基线
 
@@ -62,7 +63,7 @@ OBJECT_SHARED_COMMENT = [
 class Stage:
     """一段导出：命令、基线文件与逐路来源的写法。
 
-    三段共用全部 fail-closed 规则，只有这三样不同。基线文件必须分开，理由见
+    各段共用 fail-closed 规则，只有这三样不同。基线文件必须分开，理由见
     模块文档。
     """
 
@@ -103,6 +104,22 @@ def objects_track(item: dict) -> str:
     )
 
 
+def native_track(item: dict) -> str:
+    return "{}:{}:{}".format(item["substream"], item["output_channel"], item["speaker"])
+
+
+def native_inputs(entries: dict) -> list[Path]:
+    if __package__:
+        from .dme_native import parse_channel_jobs
+    else:
+        from dme_native import parse_channel_jobs
+    paths = {path_for_key(name) for name in entries}
+    for config in VECTORS.glob("*/case.json"):
+        for job in parse_channel_jobs(json.loads(config.read_text(encoding="utf-8"))):
+            paths.add(config.parent / "encoded" / job.output_filename)
+    return sorted(paths)
+
+
 def stages() -> dict:
     """按当前 `VECTORS` 现算，测试改写向量根时基线随之改道。"""
     return {
@@ -139,6 +156,12 @@ def stages() -> dict:
                 *SHARED_COMMENT,
             ],
             aspx_track,
+        ),
+        "native": Stage(
+            "native", "export-channel-pcm", VECTORS / "native_baseline.json", "原生声道 PCM",
+            ["Full 声道重建的归一化 Float32 WAVE；逐路记录物理子流、交织顺序和扬声器标签。",
+             "由 case.json 的 dme_channel 作业定义必检集合，包含储备样本。", *SHARED_COMMENT],
+            native_track,
         ),
         "objects": Stage(
             "objects",
@@ -371,13 +394,14 @@ def write_baseline(stage: Stage, baseline: dict) -> None:
 
 
 def run_stage(stage: Stage, requested: list[Path], update: bool) -> bool:
-    """跑完一段，返回是否失败。三段共用全部 fail-closed 规则。"""
+    """跑完一段，返回是否失败。各段共用 fail-closed 规则。"""
     print(f"[{stage.label}]")
     try:
         baseline = load_baseline(stage, update)
         entries = baseline["entries"]
         presentation_by_name = presentation_overrides(stage, baseline)
-        inputs = requested or default_inputs(entries)
+        declared_native = set(native_inputs(entries)) if stage.name == "native" else set()
+        inputs = requested or (sorted(declared_native) if stage.name == "native" else default_inputs(entries))
     except ValueError as error:
         print(error, file=sys.stderr)
         return True
@@ -418,7 +442,7 @@ def run_stage(stage: Stage, requested: list[Path], update: bool) -> bool:
             # **已进基线的输入永远不许跳过。** 跳过只对基线里没有的输入开放，
             # 因此任何已冻结条目的回归都跳不掉；而一旦该路径实现了，解码会成功、
             # 不再走这里，条目自然靠 `--update` 归队。
-            if error.path is not None and name not in entries:
+            if error.path is not None and name not in entries and path not in declared_native:
                 skipped.append((name, error.path))
                 print(f"  {name}：跳过，编码路径 {error.path} 尚未实现")
                 continue
@@ -498,7 +522,7 @@ def main() -> int:
         "--stage",
         choices=[*available, "all"],
         default="all",
-        help="只跑其中一段；默认三段都跑",
+        help="只跑其中一段；默认四段都跑",
     )
     parser.add_argument(
         "--update", action="store_true", help="用当前解码结果重新生成基线"
@@ -506,10 +530,23 @@ def main() -> int:
     args = parser.parse_args()
 
     selected = list(available.values()) if args.stage == "all" else [available[args.stage]]
-    # 一段失败不跳过后一段：三份基线各管各的，同时报出来才看得见是哪一层动了。
+    # 一段失败不跳过后一段：各份基线独立，同时报出来才看得见是哪一层动了。
     failed = False
+    channel_paths = None
+    if args.inputs and args.stage == "all":
+        try:
+            channel_paths = {path.resolve() for path in native_inputs({})}
+        except (OSError, ValueError) as error:
+            print(error, file=sys.stderr)
+            return 1
     for stage in selected:
-        failed |= run_stage(stage, args.inputs, args.update)
+        paths = args.inputs
+        if channel_paths is not None:
+            paths = [path for path in paths
+                     if (path.resolve() in channel_paths) == (stage.name == "native")]
+            if not paths:
+                continue
+        failed |= run_stage(stage, paths, args.update)
     return 1 if failed else 0
 
 

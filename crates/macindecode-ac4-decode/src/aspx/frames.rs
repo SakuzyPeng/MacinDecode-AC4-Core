@@ -449,7 +449,7 @@ impl AspxInterval {
     /// 帧长；需要用这个来源值与表 189/192 的 QMF 时隙数重新配对。
     #[cfg(feature = "audio-decode")]
     #[must_use]
-    pub(super) const fn source_num_aspx_timeslots(&self) -> u8 {
+    pub(crate) const fn source_num_aspx_timeslots(&self) -> u8 {
         self.source_num_aspx_timeslots
     }
 

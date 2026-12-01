@@ -24,6 +24,7 @@ PAGE_SOURCES = {
     "ts_10319002v010301p.pdf": "0f6deedf99febab50aac23b4624992cd813ce27875199b6375b743b723641cf1",
 }
 PAGE_SECTIONS = {
+    "acpl": ("ts_10319001v010401p.pdf", (245, 246), ("Table 203:", "Table 206:")),
     "sfb": ("ts_10319001v010401p.pdf", tuple(range(283, 298)),
             ("Annex B (normative):", "Annex C (normative):")),
     "aspx": ("ts_10319001v010401p.pdf", (97, 194, 203, 204, 208, 211),

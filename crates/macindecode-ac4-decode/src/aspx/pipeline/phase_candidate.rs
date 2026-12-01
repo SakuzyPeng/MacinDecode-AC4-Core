@@ -17,6 +17,7 @@ pub(crate) enum Mode {
     NoiseInverseR,
     PatchRatio,
     NoiseAndPatch,
+    NativeComponents,
 }
 
 impl Mode {
@@ -26,6 +27,7 @@ impl Mode {
             "noise_inverse_r" => Some(Self::NoiseInverseR),
             "patch_ratio" => Some(Self::PatchRatio),
             "noise_and_patch" => Some(Self::NoiseAndPatch),
+            "native_components" => Some(Self::NativeComponents),
             _ => None,
         }
     }
@@ -36,6 +38,7 @@ impl Mode {
             Self::NoiseInverseR => "noise_inverse_r",
             Self::PatchRatio => "patch_ratio",
             Self::NoiseAndPatch => "noise_and_patch",
+            Self::NativeComponents => "native_components",
         }
     }
 }
@@ -102,7 +105,10 @@ fn rotate(re: f32, im: f32, c: f64, s: f64) -> (f32, f32, f64) {
 pub(crate) fn noise(sbx: u8, sbz: u8, output: &mut [QmfSlot]) {
     STATE.with(|state| {
         let mut state = state.borrow_mut();
-        if !matches!(state.mode, Mode::NoiseInverseR | Mode::NoiseAndPatch) {
+        if !matches!(
+            state.mode,
+            Mode::NoiseInverseR | Mode::NoiseAndPatch | Mode::NativeComponents
+        ) {
             return;
         }
         assert!(sbx <= sbz && sbz <= 64);
@@ -130,10 +136,39 @@ pub(crate) fn noise(sbx: u8, sbz: u8, output: &mut [QmfSlot]) {
     });
 }
 
+/// 已测参考音调起点为 0，本地 P105 为 1；两者另有 R64 信号基底差。
+/// 固定旋转 exp(-i*(-1)^k*pi/2)/R(k)，独立于节目、码率和评分窗口。
+pub(crate) fn native_tone(sbx: u8, sbz: u8, output: &mut [QmfSlot]) {
+    if !STATE.with(|state| state.borrow().mode == Mode::NativeComponents) {
+        return;
+    }
+    static COEFFICIENTS: OnceLock<[(f64, f64); 64]> = OnceLock::new();
+    let co = COEFFICIENTS.get_or_init(|| {
+        core::array::from_fn(|band| {
+            let angle = core::f64::consts::PI * (band as f64 + 0.5) / 128.0;
+            let sign = if band % 2 == 0 { 1.0 } else { -1.0 };
+            (sign * angle.sin(), sign * angle.cos())
+        })
+    });
+    for slot in output {
+        for (k, &(c, s)) in co
+            .iter()
+            .enumerate()
+            .take(usize::from(sbz))
+            .skip(usize::from(sbx))
+        {
+            (slot.re[k], slot.im[k], _) = rotate(slot.re[k], slot.im[k], c, s);
+        }
+    }
+}
+
 pub(crate) fn patch(patches: &PatchTable, output: &mut [QmfSlot]) {
     STATE.with(|state| {
         let mut state = state.borrow_mut();
-        if !matches!(state.mode, Mode::PatchRatio | Mode::NoiseAndPatch) {
+        if !matches!(
+            state.mode,
+            Mode::PatchRatio | Mode::NoiseAndPatch | Mode::NativeComponents
+        ) {
             return;
         }
         for index in 0..usize::from(patches.count()) {

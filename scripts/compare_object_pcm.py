@@ -57,7 +57,7 @@ def checked_file(root: Path, spec: dict) -> tuple[Path, str]:
     return path, digest
 
 
-def float_wave(path: Path) -> tuple[np.ndarray, int]:
+def float_wave(path: Path, *, speaker_mask: int | None = None) -> tuple[np.ndarray, int]:
     """只接受有界 RIFF Float32 WAVE；不让 wave 模块把 float 当整数读取。"""
     size = path.stat().st_size
     with path.open("rb") as reader:
@@ -90,6 +90,10 @@ def float_wave(path: Path) -> tuple[np.ndarray, int]:
     if fmt is None or data is None:
         raise ValueError("缺少 fmt/data chunk")
     code, channels, rate, byte_rate, align, bits = struct.unpack_from("<HHIIHH", fmt)
+    if speaker_mask is not None and (
+        code != 0xFFFE or len(fmt) < 40 or struct.unpack_from("<I", fmt, 20)[0] != speaker_mask
+    ):
+        raise ValueError("本地 WAVE 的扬声器掩码与声明布局不一致")
     if code == 0xFFFE:
         if (len(fmt) < 40 or struct.unpack_from("<H", fmt, 16)[0] != 22
                 or struct.unpack_from("<H", fmt, 18)[0] != 32 or fmt[24:40] != FLOAT_GUID):

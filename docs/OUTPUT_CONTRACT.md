@@ -68,6 +68,10 @@ presentation 引用的每个 group 都必须能独立公开其有效 `oamd_commo
 
 bed PCM 不在本项目内映射到最终设备布局。
 
+原生声道 Full 在一个 `SceneBed` 中按输出顺序交付 `SpeakerLabel` 与 normalized Float32；
+2.0、5.1、5.1.4 分别有 2、6、10 个 component，LFE 包含在布局内。
+原生输入请求低复杂度 Core 返回 `UnsupportedReason::NativeCore`。[覆盖范围](NATIVE_CHANNEL_PCM.md)
+
 当前 A-JOC Core/Full 子集只把各自出口实际解出的 LFE component 作为原生 bed；ADM/DAMF
 writer 的九路静音 7.1.2 compatibility bed 不进入 Scene。
 

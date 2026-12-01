@@ -28,7 +28,8 @@
         "export-core-caf",
         "export-core-pcm",
         "export-aspx-pcm",
-        "export-objects-pcm"
+        "export-objects-pcm",
+        "export-channel-pcm"
       ]
     },
     "result": {
@@ -80,7 +81,8 @@
               "export-core-caf",
               "export-core-pcm",
               "export-aspx-pcm",
-              "export-objects-pcm"
+              "export-objects-pcm",
+              "export-channel-pcm"
             ]
           }
         }
@@ -308,6 +310,96 @@
               "artifacts": {
                 "minItems": 1,
                 "maxItems": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "command": {
+            "const": "export-channel-pcm"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "result": {
+            "required": [
+              "tracks",
+              "scale",
+              "bandwidth",
+              "channel_order"
+            ],
+            "properties": {
+              "scale": {
+                "const": "normalized"
+              },
+              "channel_order": {
+                "const": "wave_speaker_mask"
+              },
+              "bandwidth": {
+                "const": "full"
+              },
+              "audio": {
+                "properties": {
+                  "channels": {
+                    "enum": [
+                      2,
+                      6,
+                      10
+                    ]
+                  }
+                }
+              },
+              "artifacts": {
+                "minItems": 1,
+                "maxItems": 1,
+                "items": {
+                  "properties": {
+                    "kind": {
+                      "const": "channel_pcm_wave"
+                    }
+                  }
+                }
+              },
+              "tracks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "output_channel",
+                    "substream",
+                    "speaker"
+                  ],
+                  "properties": {
+                    "output_channel": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "substream": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "speaker": {
+                      "enum": [
+                        "L",
+                        "R",
+                        "C",
+                        "LFE",
+                        "Ls",
+                        "Rs",
+                        "Ltf",
+                        "Rtf",
+                        "Ltr",
+                        "Rtr"
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
+                }
               }
             }
           }

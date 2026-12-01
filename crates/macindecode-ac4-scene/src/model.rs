@@ -1252,6 +1252,9 @@ impl SceneMetadataUpdate {
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SceneElementSource {
+    NativeChannels {
+        substream_index: u32,
+    },
     AjocCoreObject {
         substream_index: u32,
         object_index: u8,
@@ -1286,6 +1289,7 @@ pub enum ObjectKind {
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BedKind {
+    NativeChannels,
     AjocCoreLfe,
     AjocLfe,
 }
@@ -1294,6 +1298,17 @@ pub enum BedKind {
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpeakerLabel {
+    Left,
+    Right,
+    Center,
+    LeftSurround,
+    RightSurround,
+    LeftRear,
+    RightRear,
+    TopFrontLeft,
+    TopFrontRight,
+    TopRearLeft,
+    TopRearRight,
     Lfe,
     Unknown,
 }

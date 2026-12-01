@@ -192,7 +192,7 @@ DSP，也不需要 `audio-decode`。
 typed metadata」，构造时必须带 `reason`。把解析失败报成 `NotPresent` 等于宣称码流里没有这个
 字段——和值算错同级的谎报。
 
-未覆盖路径一律 **fail-closed**，不静默降级：`b_static_dmx = 1`、channel-based、direct-object/mixed、SIMPLE、1 024 及以下短帧、活动 companding、FIC/TIC 交织、活动 core DE 全部显式拒绝。README 的支持矩阵是这份清单的权威版本，写着「未观察到」的行只描述当前工具与素材，不等于规范不支持。
+原生声道 Full 已覆盖有向量验证的 2.0、5.1、5.1.4，包括原生 SIMPLE 和活动逆压扩。原生低复杂度 Core、IMS（含共用该物理子流的 legacy presentation）、短帧、SSF 和活动 FIC/TIC 继续显式拒绝。A-JOC 的静态下混、SIMPLE、活动压扩和活动 core DE 仍各有具名门禁。按[支持矩阵](docs/ROADMAP.md)和[声道验证记录](docs/NATIVE_CHANNEL_PCM.md)判定具体子集。
 
 这条原则有一类**已记录的例外**：规范在某个位置不产生任何数据、而真实工具链稳定写出它时（当前是 P2 `6.2.2.3` 之后的兼容尾字节），实现会在严格路径之外提供独立的兼容入口。边界与门槛见 [ADR-0016](docs/decisions/0016-accept-non-normative-stream-behaviour.md)，条目见规范可追踪性第 8 节。**扩充兼容集合前先过那三条门槛**，其中「规范语法恰好耗尽」是前置条件而非事后说明——否则一处真实漏读会被当成编码器的怪字节放过去。
 

@@ -51,9 +51,17 @@ pub(crate) fn prepare_full_ajoc_input<'frame>(
     decode_mode: DecodeMode,
     group_oamd: &PreparedGroupOamd,
 ) -> Result<FullAjocAudioFrameInput<'frame>, DecodeError> {
+    let info = presentation.ajoc_info().ok_or_else(|| {
+        DecodeError::new(
+            DecodeErrorKind::InternalInvariant {
+                stage: DecodeStage::Topology,
+            },
+            error_context(access_unit, presentation),
+        )
+    })?;
     let context = AjocSubstreamContext::derive(
         &topology.toc,
-        &presentation.ajoc_info,
+        &info,
         1,
         1,
         group_oamd.alternative(),
@@ -80,7 +88,7 @@ pub(crate) fn prepare_full_ajoc_input<'frame>(
             physical_substreams: 1,
         },
         provenance,
-        lfe_position: presentation.ajoc_info.lfe_reinsertion_position(),
+        lfe_position: info.lfe_reinsertion_position(),
         mode: match decode_mode {
             DecodeMode::Core => FullAjocDecodeMode::RequireCore,
             DecodeMode::Full => FullAjocDecodeMode::RequireFull,
@@ -545,11 +553,15 @@ fn context_kind(error: SubstreamAudioError, presentation: ResolvedPresentation) 
             })
         }
         SubstreamAudioError::Oamd(OamdError::TooManyObjects { limit }) => {
-            let declared = presentation
-                .ajoc_info
+            let Some(info) = presentation.ajoc_info() else {
+                return DecodeErrorKind::InternalInvariant {
+                    stage: DecodeStage::Topology,
+                };
+            };
+            let declared = info
                 .n_dmx_signals
-                .max(presentation.ajoc_info.n_upmix_signals)
-                .saturating_add(u32::from(presentation.ajoc_info.b_lfe));
+                .max(info.n_upmix_signals)
+                .saturating_add(u32::from(info.b_lfe));
             DecodeErrorKind::Unsupported(UnsupportedReason::AjocObjectsExceeded { declared, limit })
         }
         SubstreamAudioError::FrameLengthUnavailable {

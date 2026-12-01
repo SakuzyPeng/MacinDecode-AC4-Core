@@ -422,6 +422,7 @@ class DecodeCheckTests(unittest.TestCase):
                 ("decode_baseline.json", "a"),
                 ("aspx_baseline.json", "b"),
                 ("objects_baseline.json", "a"),
+                ("native_baseline.json", "a"),
             ):
                 (vectors / leaf).write_text(
                     json.dumps(
@@ -448,8 +449,28 @@ class DecodeCheckTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("核心带 PCM 基线通过", out.getvalue())
             self.assertIn("A-JOC 对象 PCM 基线通过", out.getvalue())
+            self.assertIn("原生声道 PCM 基线通过", out.getvalue())
             self.assertIn("带宽扩展 PCM 基线未通过", err.getvalue())
 
+
+    def test_all_routes_explicit_native_and_object_samples_to_their_own_stages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            native = root / "a.m4a"
+            obj = root / "b.m4a"
+            calls = {}
+            def run(stage, paths, update):
+                calls[stage.name] = paths
+                return False
+            with (
+                mock.patch.object(decode_check, "native_inputs", return_value=[native]),
+                mock.patch.object(decode_check, "run_stage", side_effect=run),
+                mock.patch.object(sys, "argv", ["decode_check.py", str(native), str(obj)]),
+            ):
+                self.assertEqual(decode_check.main(), 0)
+            self.assertEqual(calls["native"], [native])
+            for name in ("core", "aspx", "objects"):
+                self.assertEqual(calls[name], [obj])
 
     def test_each_committed_baseline_matches_the_comment_the_script_would_write(self):
         """入库的基线注释必须与脚本现在会写出的一致。

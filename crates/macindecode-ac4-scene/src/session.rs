@@ -36,9 +36,15 @@ use crate::{
 };
 #[cfg(feature = "audio-decode")]
 use macindecode_ac4_decode::full_ajoc::{
-    DecodedFullAjocAsfFrame, DecodedFullAjocAudioFrame, FullAjocAudioFrameInput, FullAjocDecoder,
+    DecodedFullAjocAsfFrame, FullAjocAudioFrameInput, FullAjocDecoder,
 };
 
+#[cfg(feature = "audio-decode")]
+mod native;
+#[cfg(all(test, feature = "audio-decode"))]
+use macindecode_ac4_decode::full_ajoc::DecodedFullAjocAudioFrame;
+#[cfg(feature = "audio-decode")]
+use native::{EngineInput, native_error, prepare_engine_input};
 const PRESENTATION_SYNTAX: &str = "raw_ac4_frame/ac4_toc/ac4_presentation_info";
 const GROUP_SYNTAX: &str = "raw_ac4_frame/ac4_toc/ac4_presentation_info/ac4_substream_group_info";
 const PRESENTATION_SUBSTREAM_SYNTAX: &str = "raw_ac4_frame/ac4_presentation_substream";
@@ -53,7 +59,7 @@ use macindecode_ac4_metadata::presentation::{
 
 /// 一个连续 AC-4 时间线的 Scene 解码会话。
 ///
-/// Session 拥有全部跨帧状态、A-JOC engine 及输出缓冲。
+/// Session 拥有跨帧状态、音频解码器及输出缓冲。
 /// `mark_discontinuity` 清除可继承历史并等待完整随机访问点；`reset` 还会清除
 /// 配置状态。`decode_access_unit` 返回的借用帧有效至下一次 Session 可变调用。
 #[derive(Debug)]
@@ -66,6 +72,8 @@ pub struct Ac4DecoderSession {
     audio_metadata_record: Option<macindecode_ac4_metadata::AudioMetadataRecord>,
     #[cfg(feature = "audio-decode")]
     full_decoder: FullAjocDecoder,
+    #[cfg(feature = "audio-decode")]
+    native_decoder: macindecode_ac4_decode::native::NativeDecoder,
     #[cfg(feature = "audio-decode")]
     scene_assembler: SceneAssembler,
     #[cfg(feature = "audio-decode")]
@@ -89,6 +97,8 @@ impl Ac4DecoderSession {
             audio_metadata_record: None,
             #[cfg(feature = "audio-decode")]
             full_decoder: FullAjocDecoder::new(),
+            #[cfg(feature = "audio-decode")]
+            native_decoder: Default::default(),
             #[cfg(feature = "audio-decode")]
             scene_assembler: SceneAssembler::new(),
             #[cfg(feature = "audio-decode")]
@@ -164,15 +174,14 @@ impl Ac4DecoderSession {
                         self.apply_error_policy(error);
                         return Err(error);
                     }
+                    let has_core_band = matches!(prepared.engine_input, EngineInput::Ajoc(_))
+                        && self.config.core_band_diagnostics();
                     self.commit_prepared(prepared);
                     let frames = self
                         .output_frames
                         .get(..self.output_frame_count)
                         .ok_or_else(|| output_storage_error(access_unit_index))?;
-                    let core_band_pcm = self
-                        .config
-                        .core_band_diagnostics()
-                        .then_some(&self.core_band_pcm);
+                    let core_band_pcm = has_core_band.then_some(&self.core_band_pcm);
                     Ok(DecodedAccessUnit::new(
                         DecodeStatus::Decoded,
                         frames,
@@ -198,6 +207,7 @@ impl Ac4DecoderSession {
         #[cfg(feature = "audio-decode")]
         {
             self.full_decoder.reset();
+            self.native_decoder.reset();
             self.scene_assembler.mark_discontinuity();
             self.core_band_pcm.clear_samples();
         }
@@ -215,6 +225,7 @@ impl Ac4DecoderSession {
         #[cfg(feature = "audio-decode")]
         {
             self.full_decoder.reset();
+            self.native_decoder.reset();
             self.scene_assembler.reset();
             self.core_band_pcm.reset();
         }
@@ -300,6 +311,7 @@ impl Ac4DecoderSession {
                 #[cfg(feature = "audio-decode")]
                 {
                     self.full_decoder.reset();
+                    self.native_decoder.reset();
                     self.scene_assembler.mark_discontinuity();
                     self.core_band_pcm.clear_samples();
                 }
@@ -341,7 +353,7 @@ impl Ac4DecoderSession {
                     }
                 };
                 #[cfg(feature = "audio-decode")]
-                let engine_input = match prepare_full_ajoc_input(
+                let engine_input = match prepare_engine_input(
                     access_unit.raw_frame(),
                     context,
                     &topology,
@@ -482,18 +494,15 @@ impl Ac4DecoderSession {
     /// 调用方必须先把借用输出完整组装进 Session 存储，再释放返回值并调用
     /// `commit_prepared`。若组装失败，必须走 `apply_error_policy` 使两侧历史同时
     /// 失效，不能让下一 AU 跨过未发布的半事务继续。
-    #[cfg(feature = "audio-decode")]
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "下一提交的 SceneFrame 组装会消费借用的 engine 输出"
-        )
-    )]
+    #[cfg(all(test, feature = "audio-decode"))]
     fn decode_engine_frame<'decoder>(
         &'decoder mut self,
         prepared: &PreparedAccessUnit<'_>,
     ) -> Result<DecodedFullAjocAudioFrame<'decoder>, DecodeError> {
+        let engine_input = prepared
+            .engine_input
+            .ajoc()
+            .ok_or_else(|| prepared_output_storage_error(prepared))?;
         let Self {
             topology,
             group_oamd,
@@ -510,7 +519,7 @@ impl Ac4DecoderSession {
         }
         match decode_full_ajoc_frame(
             full_decoder,
-            prepared.engine_input,
+            engine_input,
             prepared.context,
             prepared.presentation,
         ) {
@@ -542,6 +551,52 @@ impl Ac4DecoderSession {
         &mut self,
         prepared: &PreparedAccessUnit<'_>,
     ) -> Result<(), DecodeError> {
+        let engine_input = match prepared.engine_input {
+            EngineInput::Native(input) => {
+                if matches!(prepared.transition.action, DecoderAction::Reset { .. }) {
+                    self.native_decoder.reset();
+                    self.full_decoder.reset();
+                }
+                self.output_frame_count = 0;
+                self.core_band_pcm.reset();
+                let decoded = self
+                    .native_decoder
+                    .decode(
+                        input.audio,
+                        input.ctx,
+                        input.layout,
+                        input.metadata.b_iframe == Some(true),
+                        prepared.context.index(),
+                    )
+                    .map_err(|e| native_error(e, prepared.context, prepared.presentation));
+                let result = decoded.and_then(|pcm| {
+                    self.scene_assembler.assemble_native(
+                        &mut self.output_frames,
+                        FullPcmAssemblyInput {
+                            topology: &prepared.topology,
+                            context: prepared.context,
+                            presentation: prepared.presentation,
+                            mode: self.config.decode_mode(),
+                            transition: prepared.transition,
+                            frame_length: input.ctx.frame_len_base,
+                            sampling_frequency_hz: input.ctx.sampling_frequency_hz,
+                        },
+                        &pcm,
+                    )
+                });
+                return match result {
+                    Ok(count) => {
+                        self.output_frame_count = count;
+                        Ok(())
+                    }
+                    Err(error) => {
+                        self.apply_error_policy(error);
+                        Err(error)
+                    }
+                };
+            }
+            EngineInput::Ajoc(input) => input,
+        };
         let Self {
             config,
             topology,
@@ -559,10 +614,10 @@ impl Ac4DecoderSession {
         if matches!(prepared.transition.action, DecoderAction::Reset { .. }) {
             full_decoder.reset();
         }
-        let context = prepared.engine_input.syntax.context.params.context;
+        let context = engine_input.syntax.context.params.context;
         let assembled = match decode_full_ajoc_frame(
             full_decoder,
-            prepared.engine_input,
+            engine_input,
             prepared.context,
             prepared.presentation,
         ) {
@@ -635,10 +690,16 @@ impl Ac4DecoderSession {
             self.audio_metadata.reset();
         }
         #[cfg(feature = "audio-decode")]
-        if let Some(observation) = self.full_decoder.last_syntax_observation() {
+        if let Some((ctx, parsed)) = match prepared.engine_input {
+            EngineInput::Native(input) => Some((input.metadata, input.parsed)),
+            EngineInput::Ajoc(_) => self
+                .full_decoder
+                .last_syntax_observation()
+                .map(|obs| (obs.context().metadata, obs.parsed().substream)),
+        } {
             let candidate = self.audio_metadata.prepare_parsed(
-                observation.context().metadata,
-                observation.parsed().substream,
+                ctx,
+                parsed,
                 macindecode_ac4_metadata::MetadataErrorContext::for_access_unit(
                     prepared.context.index(),
                 )
@@ -679,6 +740,7 @@ impl Ac4DecoderSession {
         #[cfg(feature = "audio-decode")]
         {
             self.full_decoder.reset();
+            self.native_decoder.reset();
             self.scene_assembler.mark_discontinuity();
             self.core_band_pcm.clear_samples();
         }
@@ -774,7 +836,14 @@ fn copy_core_band_pcm(
     source: &DecodedFullAjocAsfFrame<'_>,
     prepared: &PreparedAccessUnit<'_>,
 ) -> Result<(), DecodeError> {
-    let context = prepared.engine_input.syntax.context.params.context;
+    let context = prepared
+        .engine_input
+        .ajoc()
+        .ok_or_else(|| prepared_output_storage_error(prepared))?
+        .syntax
+        .context
+        .params
+        .context;
     let expected_samples = usize::from(context.frame_len_base);
     let channels = source.channels();
     let generation = prepared.transition.generation;
@@ -938,7 +1007,7 @@ struct PreparedAccessUnit<'frame> {
     group_oamd: PreparedGroupOamd,
     presentation_metadata: Option<PreparedPresentationMetadata<'frame>>,
     #[cfg(feature = "audio-decode")]
-    engine_input: FullAjocAudioFrameInput<'frame>,
+    engine_input: EngineInput<'frame>,
     next_topology: TopologyStateMachine,
 }
 
@@ -969,7 +1038,7 @@ const fn reset_kind(reason: ResetReason) -> ResetKind {
 
 use macindecode_ac4_metadata::selection::{PresentationCandidate, select_candidate};
 
-/// 当前配置中已唯一确定的 Full A-JOC 来源。
+/// 当前配置中已唯一确定的原生声道或 A-JOC 音频来源。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ResolvedPresentation {
     pub(crate) index: u32,
@@ -977,7 +1046,17 @@ pub(crate) struct ResolvedPresentation {
     pub(crate) identity_occurrences: u32,
     pub(crate) group_mask: u8,
     pub(crate) substream_index: u32,
-    pub(crate) ajoc_info: SubstreamInfoAjoc,
+    pub(crate) source: SubstreamInfo,
+}
+
+impl ResolvedPresentation {
+    #[cfg(any(feature = "audio-decode", test))]
+    pub(crate) const fn ajoc_info(self) -> Option<SubstreamInfoAjoc> {
+        match self.source {
+            SubstreamInfo::Ajoc(info) => Some(info),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -988,7 +1067,7 @@ struct SupportFailure {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum AjocSourceFailure {
+enum SourceFailure {
     Unsupported(SupportFailure),
     InternalInvariant {
         group_index: Option<u32>,
@@ -996,7 +1075,7 @@ enum AjocSourceFailure {
     },
 }
 
-impl From<SupportFailure> for AjocSourceFailure {
+impl From<SupportFailure> for SourceFailure {
     fn from(failure: SupportFailure) -> Self {
         Self::Unsupported(failure)
     }
@@ -1022,7 +1101,7 @@ impl SupportFailure {
     }
 }
 
-/// 解析成功后按当前配置重新选择 presentation，并收敛到唯一 A-JOC substream。
+/// 解析成功后按当前配置重新选择 presentation，并收敛到唯一原生声道或 A-JOC 音频 substream。
 ///
 /// 该函数不改变 Session；调用方可以先完成全部解析/DSP 候选工作，再统一提交状态。
 pub(crate) fn resolve_presentation(
@@ -1088,7 +1167,7 @@ pub(crate) fn resolve_presentation(
     }
 
     let identity_occurrences = presentation_identity_occurrences(available, selected.id);
-    match resolve_ajoc_source(
+    match resolve_audio_source(
         topology,
         selected,
         identity_occurrences,
@@ -1096,7 +1175,7 @@ pub(crate) fn resolve_presentation(
         decode_mode,
     ) {
         Ok(resolved) => Ok(resolved),
-        Err(AjocSourceFailure::Unsupported(failure)) => {
+        Err(SourceFailure::Unsupported(failure)) => {
             let mut context = DecodeErrorContext::for_access_unit(access_unit_index)
                 .with_presentation(selected.index, selected.id)
                 .with_syntax_path(GROUP_SYNTAX);
@@ -1111,7 +1190,7 @@ pub(crate) fn resolve_presentation(
                 context,
             ))
         }
-        Err(AjocSourceFailure::InternalInvariant {
+        Err(SourceFailure::InternalInvariant {
             group_index,
             substream_index,
         }) => {
@@ -1151,14 +1230,16 @@ fn presentation_identity_occurrences(
     .unwrap_or(u32::MAX)
 }
 
-fn resolve_ajoc_source(
+fn resolve_audio_source(
     topology: &Ac4Topology,
     selected: PresentationCandidate,
     identity_occurrences: u32,
     presentation: &Ac4PresentationV1Info,
     decode_mode: DecodeMode,
-) -> Result<ResolvedPresentation, AjocSourceFailure> {
+) -> Result<ResolvedPresentation, SourceFailure> {
     let mut has_channel = false;
+    let mut channel_source = None;
+    let mut conflicting_channels = false;
     let mut has_ajoc = false;
     let mut has_direct = false;
     let mut group_mask = 0u8;
@@ -1171,7 +1252,7 @@ fn resolve_ajoc_source(
         first_group = first_group.or(Some(group_index));
         let group_position = usize::try_from(group_index).unwrap_or(usize::MAX);
         let Some(group) = topology.groups().get(group_position) else {
-            return Err(AjocSourceFailure::InternalInvariant {
+            return Err(SourceFailure::InternalInvariant {
                 group_index: Some(group_index),
                 substream_index: None,
             });
@@ -1186,7 +1267,7 @@ fn resolve_ajoc_source(
             );
         }
         let Some(group_bit) = 1u8.checked_shl(group_index) else {
-            return Err(AjocSourceFailure::InternalInvariant {
+            return Err(SourceFailure::InternalInvariant {
                 group_index: Some(group_index),
                 substream_index: None,
             });
@@ -1196,7 +1277,15 @@ fn resolve_ajoc_source(
         for substream in group.substreams() {
             first_substream = first_substream.or(substream.substream_index());
             match *substream {
-                SubstreamInfo::Chan(_) => has_channel = true,
+                SubstreamInfo::Chan(info) => {
+                    has_channel = true;
+                    let candidate = (group_index, group.hsf_ext, info);
+                    if let Some(previous) = channel_source {
+                        conflicting_channels |= previous != candidate;
+                    } else {
+                        channel_source = Some(candidate);
+                    }
+                }
                 SubstreamInfo::Obj(_) => has_direct = true,
                 SubstreamInfo::Ajoc(ref info) => {
                     has_ajoc = true;
@@ -1214,7 +1303,7 @@ fn resolve_ajoc_source(
                             .into());
                     }
                     let Some(bit) = 1u32.checked_shl(index) else {
-                        return Err(AjocSourceFailure::InternalInvariant {
+                        return Err(SourceFailure::InternalInvariant {
                             group_index: Some(group_index),
                             substream_index: Some(index),
                         });
@@ -1238,17 +1327,72 @@ fn resolve_ajoc_source(
         return Err(failure.into());
     }
 
+    if let Some((group, hsf, info)) = channel_source {
+        let shared_with_ims = info.substream_index().is_some_and(|index| {
+            topology
+                .presentations()
+                .iter()
+                .filter(|p| p.presentation_version == 2)
+                .any(|ims| {
+                    ims.group_indices()
+                        .iter()
+                        .filter_map(|&g| topology.groups().get(g as usize))
+                        .any(|group| {
+                            group
+                                .substreams()
+                                .iter()
+                                .filter_map(SubstreamInfo::substream_index)
+                                .any(|base| {
+                                    index
+                                        .checked_sub(base)
+                                        .is_some_and(|off| off < group.frame_rate_factor)
+                                })
+                        })
+                })
+        });
+        let reason = if presentation.presentation_version == 2 || shared_with_ims {
+            Some(UnsupportedReason::ImsPresentation)
+        } else if decode_mode == DecodeMode::Core {
+            Some(UnsupportedReason::NativeCore)
+        } else if conflicting_channels
+            || hsf
+            || presentation.substream.is_some_and(|p| p.alternative)
+        {
+            Some(UnsupportedReason::NativeChannelTool(
+                "multiple, HSF or alternative substreams",
+            ))
+        } else {
+            None
+        };
+        if let Some(reason) = reason {
+            return Err(SupportFailure::new(reason).with_group(group).into());
+        }
+        let index = info.substream_index().ok_or_else(|| {
+            SupportFailure::new(UnsupportedReason::NativeChannelTool(
+                "missing substream index",
+            ))
+            .with_group(group)
+        })?;
+        return Ok(ResolvedPresentation {
+            index: selected.index,
+            id: selected.id,
+            identity_occurrences,
+            group_mask,
+            substream_index: index,
+            source: SubstreamInfo::Chan(info),
+        });
+    }
     let substream_index =
         single_ajoc_substream(ajoc_substreams, decode_mode).map_err(|reason| {
             let mut failure = SupportFailure::new(reason);
             if let Some(index) = first_group {
                 failure = failure.with_group(index);
             }
-            AjocSourceFailure::Unsupported(failure)
+            SourceFailure::Unsupported(failure)
         })?;
     let context_index = usize::try_from(substream_index).unwrap_or(usize::MAX);
     let Some(ajoc_info) = ajoc_contexts.get(context_index).copied().flatten() else {
-        return Err(AjocSourceFailure::InternalInvariant {
+        return Err(SourceFailure::InternalInvariant {
             group_index: first_group,
             substream_index: Some(substream_index),
         });
@@ -1260,7 +1404,7 @@ fn resolve_ajoc_source(
         identity_occurrences,
         group_mask,
         substream_index,
-        ajoc_info,
+        source: SubstreamInfo::Ajoc(ajoc_info),
     })
 }
 
@@ -1301,7 +1445,7 @@ fn register_ajoc_context(
     contexts: &mut [Option<SubstreamInfoAjoc>; MAX_SUBSTREAMS],
     candidate: SubstreamInfoAjoc,
     group_index: u32,
-) -> Result<(), AjocSourceFailure> {
+) -> Result<(), SourceFailure> {
     let Some(substream_index) = candidate.substream_index() else {
         return Err(
             SupportFailure::new(UnsupportedReason::AjocSubstreamIndexAbsent)
@@ -1311,7 +1455,7 @@ fn register_ajoc_context(
     };
     let position = usize::try_from(substream_index).unwrap_or(usize::MAX);
     let Some(slot) = contexts.get_mut(position) else {
-        return Err(AjocSourceFailure::InternalInvariant {
+        return Err(SourceFailure::InternalInvariant {
             group_index: Some(group_index),
             substream_index: Some(substream_index),
         });
@@ -1352,8 +1496,7 @@ const fn unsupported_scene_path(
     has_direct: bool,
 ) -> Option<UnsupportedReason> {
     match (has_channel, has_ajoc, has_direct) {
-        (false, true, false) => None,
-        (true, false, false) => Some(UnsupportedReason::ChannelBased),
+        (false, true, false) | (true, false, false) => None,
         (false, false, true) => Some(UnsupportedReason::DirectObject),
         (false, false, false) => Some(UnsupportedReason::EmptyScene),
         _ => Some(UnsupportedReason::Mixed),
@@ -1460,10 +1603,7 @@ mod tests {
     #[test]
     fn only_a_pure_ajoc_path_reaches_the_full_engine() {
         assert_eq!(unsupported_scene_path(false, true, false), None);
-        assert_eq!(
-            unsupported_scene_path(true, false, false),
-            Some(UnsupportedReason::ChannelBased)
-        );
+        assert_eq!(unsupported_scene_path(true, false, false), None);
         assert_eq!(
             unsupported_scene_path(false, false, true),
             Some(UnsupportedReason::DirectObject)
@@ -2555,8 +2695,8 @@ mod tests {
         .expect("动态 Core 下混不应被 Full BED 分配阻断");
 
         assert_eq!(resolved.substream_index, 1);
-        assert_eq!(resolved.ajoc_info.n_dmx_signals, 9);
-        assert_eq!(resolved.ajoc_info.upmix_assignment.n_bed, 2);
+        assert_eq!(resolved.ajoc_info().unwrap().n_dmx_signals, 9);
+        assert_eq!(resolved.ajoc_info().unwrap().upmix_assignment.n_bed, 2);
     }
 
     #[cfg(feature = "audio-decode")]
@@ -2577,7 +2717,7 @@ mod tests {
                 .prepare_access_unit(AccessUnit::new(&frame, context))
                 .expect("完整随机访问 AU 应形成 Full engine 输入候选"),
         );
-        let input = prepared.engine_input;
+        let input = prepared.engine_input.ajoc().unwrap();
         let expected_payload = prepared
             .topology
             .substream_payload(&frame, prepared.presentation.substream_index)
@@ -2624,10 +2764,10 @@ mod tests {
         );
 
         assert_eq!(
-            prepared.engine_input.mode,
+            prepared.engine_input.ajoc().unwrap().mode,
             macindecode_ac4_decode::full_ajoc::FullAjocDecodeMode::RequireCore
         );
-        assert_eq!(prepared.presentation.ajoc_info.n_dmx_signals, 1);
+        assert_eq!(prepared.presentation.ajoc_info().unwrap().n_dmx_signals, 1);
         assert_eq!(session.topology.generation(), 0, "engine 输入仍只是候选");
     }
 
@@ -2650,6 +2790,8 @@ mod tests {
         assert_eq!(
             prepared
                 .engine_input
+                .ajoc()
+                .unwrap()
                 .syntax
                 .context
                 .params
@@ -3397,7 +3539,15 @@ mod tests {
         assert_eq!(frame_ajoc_substreams, vec![1, 2]);
         assert_eq!(prepared.presentation.index, 0);
         assert_eq!(prepared.presentation.substream_index, 1);
-        assert_eq!(prepared.engine_input.syntax.physical_substreams, 1);
+        assert_eq!(
+            prepared
+                .engine_input
+                .ajoc()
+                .unwrap()
+                .syntax
+                .physical_substreams,
+            1
+        );
         assert_eq!(session.topology.generation(), 0, "候选仍不得提前提交");
     }
 
@@ -3419,13 +3569,24 @@ mod tests {
         assert_eq!(
             prepared
                 .engine_input
+                .ajoc()
+                .unwrap()
                 .syntax
                 .context
                 .params
                 .group_num_obj_info_blocks,
             Some(1)
         );
-        assert!(!prepared.engine_input.syntax.context.metadata.alternative);
+        assert!(
+            !prepared
+                .engine_input
+                .ajoc()
+                .unwrap()
+                .syntax
+                .context
+                .metadata
+                .alternative
+        );
         assert_eq!(session.topology.generation(), 0, "timing 候选不得提前提交");
     }
 
@@ -3770,7 +3931,7 @@ mod tests {
         assert_eq!(resolved.group_mask, 1);
         assert_eq!(resolved.substream_index, 1);
         let expected_info = first_ajoc_info(&topology);
-        assert_eq!(resolved.ajoc_info, expected_info);
+        assert_eq!(resolved.ajoc_info().unwrap(), expected_info);
     }
 
     #[test]
@@ -3790,7 +3951,7 @@ mod tests {
         conflicting.n_upmix_signals = conflicting.n_upmix_signals.saturating_add(1);
         let error = register_ajoc_context(&mut contexts, conflicting, 2)
             .expect_err("同一物理 substream 的音频上下文冲突必须拒绝");
-        let AjocSourceFailure::Unsupported(failure) = error else {
+        let SourceFailure::Unsupported(failure) = error else {
             panic!("上下文冲突应是结构化不支持边界，实际为 {error:?}");
         };
         assert_eq!(

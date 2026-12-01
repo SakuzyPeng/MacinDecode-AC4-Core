@@ -1,0 +1,1733 @@
+{
+  "schema": "macinac4.native-pcm-reference",
+  "version": 1,
+  "runtime": "Dolby Reference Player 4.3.0.19350 arm64",
+  "processing": "Full, first presentation, target reference level 0, DRC and limiter disabled, neutral dialogue enhancement. Native 2.0/5.1 CLI S16 WAVE and 5.1.4 decoder F32 before device processing.",
+  "alignment": "Annex G without edits. Decoder F32 is 31 samples later (format-converter history). Native S16 file output adds 768 samples, cross-checked against matching speaker planes from the F32 decoder.",
+  "sample_rate_hz": 48000,
+  "scene_to_reference_scale": 0.5,
+  "band_edges_hz": [
+    0,
+    12000,
+    18000,
+    24000
+  ],
+  "cases": [
+    {
+      "case": "probe_bed_only/master_ac4_dme_channel_stereo_64K",
+      "layout": "stereo",
+      "source_tones_hz": [
+        200,
+        350
+      ],
+      "sha256": {
+        "input": "1965aca128296b3e9a99c68229329bd21aa2ee5d8b5a0e8a0575cd434fc013e7",
+        "local": "0d00ac702963a653953368722b00f7c72ad44e9679aafaf13ef43968cc0ec3b5",
+        "reference": "00bdfb562b8698a2123f412d05d053fbf65116ce1934fcddfd74e3d3a449dae3"
+      },
+      "reference_format": "wave_s16le",
+      "access_units": 49,
+      "reference_lag_samples": 799,
+      "compared_samples": 100352,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.08671721,
+          "reference_rms": 0.08671982,
+          "correlation": 0.9999999169607126,
+          "snr_db": 67.77330950917175,
+          "dominant_hz": [
+            200,
+            200
+          ],
+          "strongest_other_source_tone_db": [
+            -119.216,
+            -131.043
+          ],
+          "band_snr_db": [
+            68.27917721348679,
+            0.03008412943422023,
+            -0.14534021579422518
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.08676301,
+          "reference_rms": 0.08675505,
+          "correlation": 0.9999996140222047,
+          "snr_db": 61.076579250696824,
+          "dominant_hz": [
+            350,
+            350
+          ],
+          "strongest_other_source_tone_db": [
+            -102.545,
+            -104.205
+          ],
+          "band_snr_db": [
+            61.14812112644141,
+            -0.02548041310681981,
+            -0.14977390957878978
+          ]
+        }
+      ]
+    },
+    {
+      "case": "probe_bed_only/master_ac4_dme_channel_5_1_128K",
+      "layout": "5.1",
+      "source_tones_hz": [
+        200,
+        350,
+        500,
+        40,
+        800,
+        950
+      ],
+      "sha256": {
+        "input": "077117a39e1163d0f834719327e37be53e1f06f22acb0727a4c365b60b3d8fa4",
+        "local": "00117ce3f6ea61a7b79bd4c02656bd3ac552da56d5b82a5681248277692144dc",
+        "reference": "12d86e9e0289f6630458d7221e9a10ccda0b58d961723a182441a79e1dd1165c"
+      },
+      "reference_format": "wave_s16le",
+      "access_units": 49,
+      "reference_lag_samples": 799,
+      "compared_samples": 100352,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.08664549,
+          "reference_rms": 0.08664547,
+          "correlation": 0.9999999545053321,
+          "snr_db": 70.4100923718423,
+          "dominant_hz": [
+            200,
+            200
+          ],
+          "strongest_other_source_tone_db": [
+            -29.511,
+            -29.508
+          ],
+          "band_snr_db": [
+            70.82831277145465,
+            -1.1595910055140335,
+            -0.6131097511130212
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.08673314,
+          "reference_rms": 0.08672894,
+          "correlation": 0.9999996890554642,
+          "snr_db": 62.04636771213188,
+          "dominant_hz": [
+            350,
+            350
+          ],
+          "strongest_other_source_tone_db": [
+            -78.948,
+            -78.981
+          ],
+          "band_snr_db": [
+            62.10231968443633,
+            -0.8191667098993838,
+            -0.585800343328633
+          ]
+        },
+        {
+          "speaker": "C",
+          "local_rms": 0.08670992,
+          "reference_rms": 0.08670933,
+          "correlation": 0.9999992401441501,
+          "snr_db": 58.18222387009086,
+          "dominant_hz": [
+            500,
+            500
+          ],
+          "strongest_other_source_tone_db": [
+            -116.7,
+            -120.221
+          ],
+          "band_snr_db": [
+            58.1967277577996,
+            -0.13869198515578773,
+            -0.31710041192220206
+          ]
+        },
+        {
+          "speaker": "LFE",
+          "local_rms": 0.0843916,
+          "reference_rms": 0.08415694,
+          "correlation": 0.999701155820685,
+          "snr_db": 32.167183265066775,
+          "dominant_hz": [
+            40,
+            40
+          ],
+          "strongest_other_source_tone_db": [
+            -94.352,
+            -94.603
+          ],
+          "band_snr_db": [
+            32.16859378931601,
+            -0.022227426538705686,
+            -0.006549343136970087
+          ]
+        },
+        {
+          "speaker": "Ls",
+          "local_rms": 0.08287651,
+          "reference_rms": 0.08286883,
+          "correlation": 0.9999989067286785,
+          "snr_db": 56.58497040329111,
+          "dominant_hz": [
+            800,
+            800
+          ],
+          "strongest_other_source_tone_db": [
+            -55.746,
+            -55.749
+          ],
+          "band_snr_db": [
+            56.61111761073564,
+            -2.0369760925827363,
+            -1.1930949094784804
+          ]
+        },
+        {
+          "speaker": "Rs",
+          "local_rms": 0.08670537,
+          "reference_rms": 0.08670534,
+          "correlation": 0.9999999569264275,
+          "snr_db": 70.6475857645255,
+          "dominant_hz": [
+            950,
+            950
+          ],
+          "strongest_other_source_tone_db": [
+            -73.578,
+            -73.594
+          ],
+          "band_snr_db": [
+            71.19375424821101,
+            -1.3566183911479968,
+            -1.0564061660936819
+          ]
+        }
+      ]
+    },
+    {
+      "case": "probe_bed_only/master_ac4_dme_channel_5_1_4_192K",
+      "layout": "5.1.4",
+      "source_tones_hz": [
+        200,
+        350,
+        500,
+        40,
+        800,
+        950,
+        1100,
+        1250,
+        1400,
+        1550
+      ],
+      "sha256": {
+        "input": "2e39f4363f8a0a07a71cea5d879149e1e0f4f495b4557fd36e4d2f7a01099afe",
+        "local": "bc3be3048f7d7c2aa4d4c99c1d34694274446c9b38b7383dd5e73d56751aee0c",
+        "reference": "3172a95e71f4af3a7d16cee726f71964c86b0e7ef9881ab42062786681027778"
+      },
+      "reference_format": "interleaved_f32le",
+      "access_units": 49,
+      "reference_lag_samples": 31,
+      "compared_samples": 100321,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.08669369,
+          "reference_rms": 0.08669355,
+          "correlation": 0.9999996776675244,
+          "snr_db": 61.906634940157126,
+          "dominant_hz": [
+            200,
+            200
+          ],
+          "strongest_other_source_tone_db": [
+            -86.66,
+            -86.414
+          ],
+          "band_snr_db": [
+            61.968735028203994,
+            0.005689379445366072,
+            -9.607249841516925
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.08673341,
+          "reference_rms": 0.08672756,
+          "correlation": 0.9999972539354836,
+          "snr_db": 52.59870803834345,
+          "dominant_hz": [
+            350,
+            350
+          ],
+          "strongest_other_source_tone_db": [
+            -102.335,
+            -102.567
+          ],
+          "band_snr_db": [
+            52.60701169811626,
+            -1.7527386182106497,
+            -19.206581532893992
+          ]
+        },
+        {
+          "speaker": "C",
+          "local_rms": 0.08674663,
+          "reference_rms": 0.08674634,
+          "correlation": 0.9999931308889809,
+          "snr_db": 48.62067665827876,
+          "dominant_hz": [
+            500,
+            500
+          ],
+          "strongest_other_source_tone_db": [
+            -85.73,
+            -85.513
+          ],
+          "band_snr_db": [
+            48.64295985339463,
+            0.2575755986889239,
+            -27.293746125464633
+          ]
+        },
+        {
+          "speaker": "LFE",
+          "local_rms": 0.08440463,
+          "reference_rms": 0.08416991,
+          "correlation": 0.999701171476803,
+          "snr_db": 32.167394349400844,
+          "dominant_hz": [
+            40,
+            40
+          ],
+          "strongest_other_source_tone_db": [
+            -94.351,
+            -94.57
+          ],
+          "band_snr_db": [
+            32.16867078662133,
+            -2.820182919477281,
+            -1.5276773996143778
+          ]
+        },
+        {
+          "speaker": "Ls",
+          "local_rms": 0.08674516,
+          "reference_rms": 0.08674094,
+          "correlation": 0.9999917342510388,
+          "snr_db": 47.81604208385819,
+          "dominant_hz": [
+            800,
+            800
+          ],
+          "strongest_other_source_tone_db": [
+            -60.961,
+            -60.961
+          ],
+          "band_snr_db": [
+            47.81501021482992,
+            -1.7696851802868219,
+            -15.484309214921353
+          ]
+        },
+        {
+          "speaker": "Rs",
+          "local_rms": 0.086725,
+          "reference_rms": 0.08672487,
+          "correlation": 0.9999995244046399,
+          "snr_db": 60.21730679973089,
+          "dominant_hz": [
+            950,
+            950
+          ],
+          "strongest_other_source_tone_db": [
+            -87.974,
+            -87.638
+          ],
+          "band_snr_db": [
+            61.17199684914472,
+            -3.1585529958177094,
+            -31.64903873469563
+          ]
+        },
+        {
+          "speaker": "Ltf",
+          "local_rms": 0.08381509,
+          "reference_rms": 0.08392202,
+          "correlation": 0.9999590214338131,
+          "snr_db": 40.78437650644253,
+          "dominant_hz": [
+            1400,
+            1400
+          ],
+          "strongest_other_source_tone_db": [
+            1.602,
+            1.575
+          ],
+          "band_snr_db": [
+            40.77882132425833,
+            -0.9949590103717121,
+            -2.8088652476941878
+          ]
+        },
+        {
+          "speaker": "Rtf",
+          "local_rms": 0.07065174,
+          "reference_rms": 0.0706378,
+          "correlation": 0.9999860719405925,
+          "snr_db": 45.54386876951038,
+          "dominant_hz": [
+            1250,
+            1250
+          ],
+          "strongest_other_source_tone_db": [
+            -12.135,
+            -12.132
+          ],
+          "band_snr_db": [
+            45.538093437732414,
+            -3.170577429274579,
+            -5.455134563531585
+          ]
+        },
+        {
+          "speaker": "Ltr",
+          "local_rms": 0.05237143,
+          "reference_rms": 0.05242332,
+          "correlation": 0.9999545952853144,
+          "snr_db": 40.376341480657025,
+          "dominant_hz": [
+            1400,
+            1400
+          ],
+          "strongest_other_source_tone_db": [
+            -1.325,
+            -1.34
+          ],
+          "band_snr_db": [
+            40.3655303634263,
+            -3.20713672103758,
+            -16.488025873666686
+          ]
+        },
+        {
+          "speaker": "Rtr",
+          "local_rms": 0.08099163,
+          "reference_rms": 0.08111377,
+          "correlation": 0.9999721221514275,
+          "snr_db": 42.370278923084356,
+          "dominant_hz": [
+            1550,
+            1550
+          ],
+          "strongest_other_source_tone_db": [
+            -5.245,
+            -5.264
+          ],
+          "band_snr_db": [
+            42.356685175500076,
+            -3.046309052517735,
+            -15.670628958706478
+          ]
+        }
+      ]
+    },
+    {
+      "case": "probe_dme_native_highband/master_ac4_dme_channel_stereo_48K",
+      "layout": "stereo",
+      "source_tones_hz": [
+        7200,
+        8100
+      ],
+      "sha256": {
+        "input": "2baab2c738a050feca53acdf1025eac23b9bcd04dc4d1521e610f03bbab459ae",
+        "local": "f7f5f06073e218b327906ca0077d032331e570a421c68c54f37e1065da2131b0",
+        "reference": "2d672281cadf1fba65ca5e3759a878b0c3b007230f9b228bf7aa41adf32496a8"
+      },
+      "reference_format": "wave_s16le",
+      "access_units": 143,
+      "reference_lag_samples": 799,
+      "compared_samples": 292864,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.08838835,
+          "reference_rms": 0.0883067,
+          "correlation": 0.9999854820086943,
+          "snr_db": 45.24070401253433,
+          "dominant_hz": [
+            7200,
+            7200
+          ],
+          "strongest_other_source_tone_db": [
+            -129.847,
+            -122.261
+          ],
+          "band_snr_db": [
+            45.14181803857436,
+            0.4032387058340836,
+            0.011791356693611199
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.00713236,
+          "reference_rms": 0.00713881,
+          "correlation": -0.5464285651573209,
+          "snr_db": -4.899671823146782,
+          "dominant_hz": [
+            8813,
+            8813
+          ],
+          "strongest_other_source_tone_db": [
+            -82.413,
+            -39.148
+          ],
+          "band_snr_db": [
+            -4.900144623493556,
+            -2.235752587937321,
+            -0.0018162283806200108
+          ]
+        }
+      ]
+    },
+    {
+      "case": "probe_dme_native_highband/master_ac4_dme_channel_stereo_128K",
+      "layout": "stereo",
+      "source_tones_hz": [
+        7200,
+        8100
+      ],
+      "sha256": {
+        "input": "0a92dfff486a07ad24c260f1895984baec1915a3f7a6818dec1d68fbecb88513",
+        "local": "75629f452041d9a2fe7bf433e9602fa8ff364e6e59fb5c5955ee40eca9c8354b",
+        "reference": "cb678d6a129b1063d537810b5e0b8f63c7c1144144a710a9d8ed19cd19d525b0"
+      },
+      "reference_format": "wave_s16le",
+      "access_units": 143,
+      "reference_lag_samples": 799,
+      "compared_samples": 292864,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.08806857,
+          "reference_rms": 0.0880663,
+          "correlation": 0.999998704305538,
+          "snr_db": 55.86344703641181,
+          "dominant_hz": [
+            7200,
+            7200
+          ],
+          "strongest_other_source_tone_db": [
+            -154.715,
+            -118.739
+          ],
+          "band_snr_db": [
+            55.871062732624154,
+            -0.061717031705774694,
+            -0.18828563056885628
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.08812486,
+          "reference_rms": 0.08812468,
+          "correlation": 0.9999996871017546,
+          "snr_db": 62.035628080845555,
+          "dominant_hz": [
+            8100,
+            8100
+          ],
+          "strongest_other_source_tone_db": [
+            -146.751,
+            -127.837
+          ],
+          "band_snr_db": [
+            62.07211782223127,
+            -0.0971493531448564,
+            -0.20133002461493188
+          ]
+        }
+      ]
+    },
+    {
+      "case": "probe_dme_native_highband/master_ac4_dme_channel_stereo_768K",
+      "layout": "stereo",
+      "source_tones_hz": [
+        7200,
+        8100
+      ],
+      "sha256": {
+        "input": "ae02502672ae5a1c82d681cdd06f261e40f387da39468117887057059ad0a2bc",
+        "local": "e8251f25db2fbc873290ddc09a8e3affcc0c15917dc400083fe398e2022bf0b5",
+        "reference": "1e6852e3ce3661b23b43e56a0318340378595b2054ac7ec15e08495c04667762"
+      },
+      "reference_format": "wave_s16le",
+      "access_units": 143,
+      "reference_lag_samples": 799,
+      "compared_samples": 292864,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.08806839,
+          "reference_rms": 0.08806833,
+          "correlation": 0.9999999950804903,
+          "snr_db": 80.07025410634267,
+          "dominant_hz": [
+            7200,
+            7200
+          ],
+          "strongest_other_source_tone_db": [
+            -154.432,
+            -120.398
+          ],
+          "band_snr_db": [
+            83.04129924798298,
+            0.022910190800757846,
+            0.004175128591592525
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.0881256,
+          "reference_rms": 0.08812563,
+          "correlation": 0.9999999950881403,
+          "snr_db": 80.0772008806109,
+          "dominant_hz": [
+            8100,
+            8100
+          ],
+          "strongest_other_source_tone_db": [
+            -146.733,
+            -121.574
+          ],
+          "band_snr_db": [
+            83.07582929182351,
+            0.11753392391126383,
+            -0.012437328175729512
+          ]
+        }
+      ]
+    },
+    {
+      "case": "probe_dme_native_highband/master_ac4_dme_channel_5_1_96K",
+      "layout": "5.1",
+      "source_tones_hz": [
+        7200,
+        8100,
+        9000,
+        40,
+        10800,
+        11700
+      ],
+      "sha256": {
+        "input": "4b1d8c7e238f0b30e65ccd4410929b675b82ad6f4e808b700c376aa33f860eac",
+        "local": "5eb2d2f81ef838f803fd91b9f22102cb967588a794fca9a759f296475dda603a",
+        "reference": "755cead386fa6bdbcd9cc5dd9ba91b18b90703870f0dbe3c5737c01b6d6f08db"
+      },
+      "reference_format": "wave_s16le",
+      "access_units": 143,
+      "reference_lag_samples": 799,
+      "compared_samples": 292864,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.08820937,
+          "reference_rms": 0.08820712,
+          "correlation": 0.999998706332031,
+          "snr_db": 55.870269203136445,
+          "dominant_hz": [
+            7200,
+            7200
+          ],
+          "strongest_other_source_tone_db": [
+            -57.673,
+            -57.665
+          ],
+          "band_snr_db": [
+            55.87825237215243,
+            0.026008603438585354,
+            0.009418349116123714
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.08810012,
+          "reference_rms": 0.08810002,
+          "correlation": 0.9999996876670771,
+          "snr_db": 62.04350707350655,
+          "dominant_hz": [
+            8100,
+            8100
+          ],
+          "strongest_other_source_tone_db": [
+            -65.704,
+            -65.7
+          ],
+          "band_snr_db": [
+            62.089865201602876,
+            0.6101917132175583,
+            -0.47104958052145207
+          ]
+        },
+        {
+          "speaker": "C",
+          "local_rms": 0.05260875,
+          "reference_rms": 0.05260732,
+          "correlation": 0.9999987425043757,
+          "snr_db": 55.993243958335626,
+          "dominant_hz": [
+            11700,
+            11700
+          ],
+          "strongest_other_source_tone_db": [
+            14.936,
+            14.935
+          ],
+          "band_snr_db": [
+            56.01461267478156,
+            10.976025213269489,
+            -0.10221472487788041
+          ]
+        },
+        {
+          "speaker": "LFE",
+          "local_rms": 0.0857494,
+          "reference_rms": 0.08551091,
+          "correlation": 0.9997012109323427,
+          "snr_db": 32.167946868961764,
+          "dominant_hz": [
+            40,
+            40
+          ],
+          "strongest_other_source_tone_db": [
+            -158.479,
+            -118.057
+          ],
+          "band_snr_db": [
+            32.16861310707846,
+            -0.020718091693185947,
+            -0.004260668341862228
+          ]
+        },
+        {
+          "speaker": "Ls",
+          "local_rms": 0.10964003,
+          "reference_rms": 0.10963428,
+          "correlation": 0.9999994141360472,
+          "snr_db": 59.30133238453604,
+          "dominant_hz": [
+            9000,
+            9000
+          ],
+          "strongest_other_source_tone_db": [
+            2.156,
+            2.155
+          ],
+          "band_snr_db": [
+            59.3173320877129,
+            11.014638334792672,
+            -0.015429486160596362
+          ]
+        },
+        {
+          "speaker": "Rs",
+          "local_rms": 0.109667,
+          "reference_rms": 0.10966141,
+          "correlation": 0.9999994147890585,
+          "snr_db": 59.30671287282746,
+          "dominant_hz": [
+            9000,
+            9000
+          ],
+          "strongest_other_source_tone_db": [
+            2.146,
+            2.146
+          ],
+          "band_snr_db": [
+            59.3397048159309,
+            11.96771153023953,
+            -2.7461293982931556
+          ]
+        }
+      ]
+    },
+    {
+      "case": "probe_dme_native_highband/master_ac4_dme_channel_5_1_256K",
+      "layout": "5.1",
+      "source_tones_hz": [
+        7200,
+        8100,
+        9000,
+        40,
+        10800,
+        11700
+      ],
+      "sha256": {
+        "input": "9be6da838d39b2a6cdc5c4323c7f68d6ed020ff1557b927943f408ee0f7af533",
+        "local": "eb5a443723d219d486d61a0eb5e763a0eba2e2329e2320b76606f854aac70874",
+        "reference": "5ca03e4a6f8ddc140d2591fbd02e795fcc51b1eeedc401d7e1acebe9ba5e3386"
+      },
+      "reference_format": "wave_s16le",
+      "access_units": 143,
+      "reference_lag_samples": 799,
+      "compared_samples": 292864,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.0880694,
+          "reference_rms": 0.08806711,
+          "correlation": 0.9999987091000788,
+          "snr_db": 55.87952053030883,
+          "dominant_hz": [
+            7200,
+            7200
+          ],
+          "strongest_other_source_tone_db": [
+            -122.818,
+            -111.311
+          ],
+          "band_snr_db": [
+            55.88867128674029,
+            -0.01398965697482435,
+            -0.15497287001655646
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.08814509,
+          "reference_rms": 0.08814496,
+          "correlation": 0.9999996862242554,
+          "snr_db": 62.023483528811205,
+          "dominant_hz": [
+            8100,
+            8100
+          ],
+          "strongest_other_source_tone_db": [
+            -147.073,
+            -109.799
+          ],
+          "band_snr_db": [
+            62.064166235824686,
+            0.09481184209424676,
+            -0.015717326294208966
+          ]
+        },
+        {
+          "speaker": "C",
+          "local_rms": 0.08796956,
+          "reference_rms": 0.08796484,
+          "correlation": 0.9999999941679648,
+          "snr_db": 78.3736766177087,
+          "dominant_hz": [
+            9000,
+            9000
+          ],
+          "strongest_other_source_tone_db": [
+            -157.507,
+            -155.481
+          ],
+          "band_snr_db": [
+            80.52351582289197,
+            0.23018208315393807,
+            -0.31774736640179935
+          ]
+        },
+        {
+          "speaker": "LFE",
+          "local_rms": 0.0857494,
+          "reference_rms": 0.08551091,
+          "correlation": 0.9997012109323427,
+          "snr_db": 32.167946868961764,
+          "dominant_hz": [
+            40,
+            40
+          ],
+          "strongest_other_source_tone_db": [
+            -158.479,
+            -118.057
+          ],
+          "band_snr_db": [
+            32.16861310707846,
+            -0.020718091693185947,
+            -0.004260668341862228
+          ]
+        },
+        {
+          "speaker": "Ls",
+          "local_rms": 0.08809476,
+          "reference_rms": 0.08809249,
+          "correlation": 0.9999986889265959,
+          "snr_db": 55.81222300982173,
+          "dominant_hz": [
+            10800,
+            10800
+          ],
+          "strongest_other_source_tone_db": [
+            -95.307,
+            -94.601
+          ],
+          "band_snr_db": [
+            55.83953069957373,
+            6.9469567222262985,
+            -7.724353950247633
+          ]
+        },
+        {
+          "speaker": "Rs",
+          "local_rms": 0.08812551,
+          "reference_rms": 0.0881233,
+          "correlation": 0.9999987084861376,
+          "snr_db": 55.87754988526859,
+          "dominant_hz": [
+            11700,
+            11700
+          ],
+          "strongest_other_source_tone_db": [
+            -95.328,
+            -94.865
+          ],
+          "band_snr_db": [
+            55.884922979011044,
+            16.32539419462114,
+            -0.2096880976982396
+          ]
+        }
+      ]
+    },
+    {
+      "case": "probe_dme_native_highband/master_ac4_dme_channel_5_1_768K",
+      "layout": "5.1",
+      "source_tones_hz": [
+        7200,
+        8100,
+        9000,
+        40,
+        10800,
+        11700
+      ],
+      "sha256": {
+        "input": "522452727b6cc7c72abaf62e5bf38b1b291dfe21bbb855abd4f63bba375d9f57",
+        "local": "1d03d1531dfa0218d026280e58268a567692aab7375ec0350b3d4d2f3434c061",
+        "reference": "e01b8aa20519f61e9fa8176b5acef0a49fe45516d7af2315b20d7c5e9e11f8f4"
+      },
+      "reference_format": "wave_s16le",
+      "access_units": 143,
+      "reference_lag_samples": 799,
+      "compared_samples": 292864,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.08806839,
+          "reference_rms": 0.08806833,
+          "correlation": 0.9999999950804903,
+          "snr_db": 80.07025410634267,
+          "dominant_hz": [
+            7200,
+            7200
+          ],
+          "strongest_other_source_tone_db": [
+            -122.802,
+            -117.2
+          ],
+          "band_snr_db": [
+            83.04129924798298,
+            0.022910190800757846,
+            0.004175128591592525
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.0881256,
+          "reference_rms": 0.08812563,
+          "correlation": 0.9999999950881403,
+          "snr_db": 80.0772008806109,
+          "dominant_hz": [
+            8100,
+            8100
+          ],
+          "strongest_other_source_tone_db": [
+            -146.733,
+            -110.613
+          ],
+          "band_snr_db": [
+            83.07582929182351,
+            0.11753392391126383,
+            -0.012437328175729512
+          ]
+        },
+        {
+          "speaker": "C",
+          "local_rms": 0.08796956,
+          "reference_rms": 0.0879695,
+          "correlation": 0.999999995024689,
+          "snr_db": 80.02130253953621,
+          "dominant_hz": [
+            9000,
+            9000
+          ],
+          "strongest_other_source_tone_db": [
+            -157.44,
+            -154.14
+          ],
+          "band_snr_db": [
+            82.93778759669448,
+            0.7474612395302582,
+            -0.0030053400368279526
+          ]
+        },
+        {
+          "speaker": "LFE",
+          "local_rms": 0.0857494,
+          "reference_rms": 0.08551091,
+          "correlation": 0.9997012109323427,
+          "snr_db": 32.167946868961764,
+          "dominant_hz": [
+            40,
+            40
+          ],
+          "strongest_other_source_tone_db": [
+            -158.479,
+            -118.057
+          ],
+          "band_snr_db": [
+            32.16861310707846,
+            -0.020718091693185947,
+            -0.004260668341862228
+          ]
+        },
+        {
+          "speaker": "Ls",
+          "local_rms": 0.08809489,
+          "reference_rms": 0.08809489,
+          "correlation": 0.9999999950312642,
+          "snr_db": 80.02724063492741,
+          "dominant_hz": [
+            10800,
+            10800
+          ],
+          "strongest_other_source_tone_db": [
+            -95.307,
+            -95.375
+          ],
+          "band_snr_db": [
+            83.06374247027237,
+            5.417482725326421,
+            -0.09808645604894473
+          ]
+        },
+        {
+          "speaker": "Rs",
+          "local_rms": 0.08812577,
+          "reference_rms": 0.08812573,
+          "correlation": 0.9999999950395867,
+          "snr_db": 80.0344463179758,
+          "dominant_hz": [
+            11700,
+            11700
+          ],
+          "strongest_other_source_tone_db": [
+            -95.328,
+            -95.203
+          ],
+          "band_snr_db": [
+            83.09032695592451,
+            16.577486038104535,
+            -0.007741976797785988
+          ]
+        }
+      ]
+    },
+    {
+      "case": "probe_dme_native_highband/master_ac4_dme_channel_5_1_4_192K",
+      "layout": "5.1.4",
+      "source_tones_hz": [
+        7200,
+        8100,
+        9000,
+        40,
+        10800,
+        11700,
+        12600,
+        13500,
+        14400,
+        15300
+      ],
+      "sha256": {
+        "input": "a6c077670ba4311d40cd05bf28c38aedf8b2371b28c3a1d2cbce21a98c1cd250",
+        "local": "43c5f9fcd52a0850e25b236ae353cc92b763bca6f25bc04a7835c5b577f801f9",
+        "reference": "4973a1cc6bd969bea1476d3edb1a5bb35681e39f61b82a9b92a435d356a24f53"
+      },
+      "reference_format": "interleaved_f32le",
+      "access_units": 143,
+      "reference_lag_samples": 31,
+      "compared_samples": 292833,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.00252294,
+          "reference_rms": 0.00173939,
+          "correlation": 0.8111132488040425,
+          "snr_db": 1.2443204863205208,
+          "dominant_hz": [
+            7097,
+            7097
+          ],
+          "strongest_other_source_tone_db": [
+            -38.557,
+            -36.08
+          ],
+          "band_snr_db": [
+            -2.503532236483994,
+            2.667554678621169,
+            -44.166996840231064
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.08754364,
+          "reference_rms": 0.0875436,
+          "correlation": -0.5035389024316869,
+          "snr_db": -4.781448926914895,
+          "dominant_hz": [
+            8062,
+            8063
+          ],
+          "strongest_other_source_tone_db": [
+            7.061,
+            0.194
+          ],
+          "band_snr_db": [
+            -4.781446318736862,
+            0.21997200046279586,
+            -26.09910837621363
+          ]
+        },
+        {
+          "speaker": "C",
+          "local_rms": 0.00277802,
+          "reference_rms": 0.00124894,
+          "correlation": 0.8503455779617554,
+          "snr_db": -3.353867826621138,
+          "dominant_hz": [
+            8804,
+            8804
+          ],
+          "strongest_other_source_tone_db": [
+            -53.484,
+            -53.686
+          ],
+          "band_snr_db": [
+            -5.612274198659084,
+            -4.529340709239573,
+            -22.257922179122875
+          ]
+        },
+        {
+          "speaker": "LFE",
+          "local_rms": 0.08575393,
+          "reference_rms": 0.08551544,
+          "correlation": 0.9997012146645297,
+          "snr_db": 32.168006506512924,
+          "dominant_hz": [
+            40,
+            40
+          ],
+          "strongest_other_source_tone_db": [
+            -158.483,
+            -182.347
+          ],
+          "band_snr_db": [
+            32.16869527074409,
+            -2.808479966526196,
+            -1.4990408826323698
+          ]
+        },
+        {
+          "speaker": "Ls",
+          "local_rms": 0.00042797,
+          "reference_rms": 0.00042808,
+          "correlation": -0.757321338883124,
+          "snr_db": -5.4576997197539825,
+          "dominant_hz": [
+            10819,
+            10819
+          ],
+          "strongest_other_source_tone_db": [
+            -68.843,
+            -77.075
+          ],
+          "band_snr_db": [
+            -5.456979709916658,
+            -4.984867202896135,
+            -22.209744107938533
+          ]
+        },
+        {
+          "speaker": "Rs",
+          "local_rms": 0.00041521,
+          "reference_rms": 0.00041503,
+          "correlation": -0.724546401780302,
+          "snr_db": -5.378907913108834,
+          "dominant_hz": [
+            11760,
+            11760
+          ],
+          "strongest_other_source_tone_db": [
+            -73.032,
+            -77.327
+          ],
+          "band_snr_db": [
+            -5.380709664880811,
+            -5.35474246622757,
+            -21.994741971929628
+          ]
+        },
+        {
+          "speaker": "Ltf",
+          "local_rms": 0.08751286,
+          "reference_rms": 0.08751286,
+          "correlation": -0.7326532594683212,
+          "snr_db": -5.397416893996079,
+          "dominant_hz": [
+            12562,
+            12563
+          ],
+          "strongest_other_source_tone_db": [
+            -48.251,
+            -47.939
+          ],
+          "band_snr_db": [
+            -5.229333899674024,
+            -5.397410781136971,
+            -5.40317430863007
+          ]
+        },
+        {
+          "speaker": "Rtf",
+          "local_rms": 0.01782896,
+          "reference_rms": 0.01783069,
+          "correlation": -0.8316653104737004,
+          "snr_db": -5.638339827774958,
+          "dominant_hz": [
+            15562,
+            15562
+          ],
+          "strongest_other_source_tone_db": [
+            -2.106,
+            -2.107
+          ],
+          "band_snr_db": [
+            -4.465168369285053,
+            -5.640234237680453,
+            -15.684395006765243
+          ]
+        },
+        {
+          "speaker": "Ltr",
+          "local_rms": 0.08751307,
+          "reference_rms": 0.08751298,
+          "correlation": -0.8245897721415545,
+          "snr_db": -5.621956873819238,
+          "dominant_hz": [
+            14812,
+            14812
+          ],
+          "strongest_other_source_tone_db": [
+            -50.128,
+            -50.294
+          ],
+          "band_snr_db": [
+            -5.627012820661812,
+            -5.621958865800307,
+            -26.71698223373753
+          ]
+        },
+        {
+          "speaker": "Rtr",
+          "local_rms": 0.10237068,
+          "reference_rms": 0.10236818,
+          "correlation": -0.8328532734380459,
+          "snr_db": -5.641683052645208,
+          "dominant_hz": [
+            15562,
+            15562
+          ],
+          "strongest_other_source_tone_db": [
+            -39.196,
+            -39.219
+          ],
+          "band_snr_db": [
+            -3.960764603268373,
+            -5.641684456687059,
+            -7.062754124186115
+          ]
+        }
+      ]
+    },
+    {
+      "case": "probe_dme_native_highband/master_ac4_dme_channel_5_1_4_448K",
+      "layout": "5.1.4",
+      "source_tones_hz": [
+        7200,
+        8100,
+        9000,
+        40,
+        10800,
+        11700,
+        12600,
+        13500,
+        14400,
+        15300
+      ],
+      "sha256": {
+        "input": "7b467b3bdaac86ffa43758ff9be50f1e95ca0442451dc16b2500d8b9796449d2",
+        "local": "3c5255eb4f5153a0d4566cdf5c863e7919e92e0240021a5d43d5ffcc79b200a4",
+        "reference": "ccf33c34f13abd187763f110ba0c20e732e2741b6a5457c174a348c93c0570d5"
+      },
+      "reference_format": "interleaved_f32le",
+      "access_units": 143,
+      "reference_lag_samples": 31,
+      "compared_samples": 292833,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.08817151,
+          "reference_rms": 0.08816918,
+          "correlation": 0.9999987109172387,
+          "snr_db": 55.88560656476922,
+          "dominant_hz": [
+            7200,
+            7200
+          ],
+          "strongest_other_source_tone_db": [
+            -68.498,
+            -68.498
+          ],
+          "band_snr_db": [
+            55.886370820528285,
+            -1.6491689338553162,
+            -14.623771238692118
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.08819227,
+          "reference_rms": 0.08819206,
+          "correlation": 0.9999996941865554,
+          "snr_db": 62.13508204787779,
+          "dominant_hz": [
+            8100,
+            8100
+          ],
+          "strongest_other_source_tone_db": [
+            -114.116,
+            -117.015
+          ],
+          "band_snr_db": [
+            62.13843686740802,
+            5.231201073776384,
+            26.30199563515771
+          ]
+        },
+        {
+          "speaker": "C",
+          "local_rms": 0.08833759,
+          "reference_rms": 0.08833294,
+          "correlation": 0.9999999988141847,
+          "snr_db": 82.87974528774936,
+          "dominant_hz": [
+            9000,
+            9000
+          ],
+          "strongest_other_source_tone_db": [
+            -89.145,
+            -92.251
+          ],
+          "band_snr_db": [
+            84.78883665848905,
+            -0.5394870189798562,
+            -2.338708317228857
+          ]
+        },
+        {
+          "speaker": "LFE",
+          "local_rms": 0.08575393,
+          "reference_rms": 0.08551544,
+          "correlation": 0.9997012146645297,
+          "snr_db": 32.168006506512924,
+          "dominant_hz": [
+            40,
+            40
+          ],
+          "strongest_other_source_tone_db": [
+            -158.483,
+            -182.347
+          ],
+          "band_snr_db": [
+            32.16869527074409,
+            -2.808479966526196,
+            -1.4990408826323698
+          ]
+        },
+        {
+          "speaker": "Ls",
+          "local_rms": 0.08821802,
+          "reference_rms": 0.0882157,
+          "correlation": 0.9999987014181732,
+          "snr_db": 55.85372890792192,
+          "dominant_hz": [
+            10800,
+            10800
+          ],
+          "strongest_other_source_tone_db": [
+            -91.244,
+            -91.293
+          ],
+          "band_snr_db": [
+            55.854480225665775,
+            19.064590180230603,
+            -17.39869449437826
+          ]
+        },
+        {
+          "speaker": "Rs",
+          "local_rms": 0.08778562,
+          "reference_rms": 0.08778331,
+          "correlation": 0.9999987131957062,
+          "snr_db": 55.89329625316017,
+          "dominant_hz": [
+            11700,
+            11700
+          ],
+          "strongest_other_source_tone_db": [
+            -95.369,
+            -95.055
+          ],
+          "band_snr_db": [
+            55.89452989765248,
+            34.261440430690165,
+            -15.854495413595089
+          ]
+        },
+        {
+          "speaker": "Ltf",
+          "local_rms": 0.08769605,
+          "reference_rms": 0.08769686,
+          "correlation": 0.9999993357797995,
+          "snr_db": 58.76633949637903,
+          "dominant_hz": [
+            12600,
+            12600
+          ],
+          "strongest_other_source_tone_db": [
+            -108.31,
+            -108.081
+          ],
+          "band_snr_db": [
+            35.53302236377107,
+            60.936872460403386,
+            34.97083546947063
+          ]
+        },
+        {
+          "speaker": "Rtf",
+          "local_rms": 0.01766379,
+          "reference_rms": 0.01766574,
+          "correlation": -0.8329145552302305,
+          "snr_db": -5.64124205955602,
+          "dominant_hz": [
+            15563,
+            15562
+          ],
+          "strongest_other_source_tone_db": [
+            -11.709,
+            -11.711
+          ],
+          "band_snr_db": [
+            -1.2420012454880691,
+            -5.641183085003956,
+            -8.244121065363794
+          ]
+        },
+        {
+          "speaker": "Ltr",
+          "local_rms": 0.08751319,
+          "reference_rms": 0.08751283,
+          "correlation": -0.8245851702213804,
+          "snr_db": -5.62195887761765,
+          "dominant_hz": [
+            14813,
+            14813
+          ],
+          "strongest_other_source_tone_db": [
+            -34.082,
+            -26.07
+          ],
+          "band_snr_db": [
+            -1.9850665678434343,
+            -5.621961686879713,
+            -25.11277774263092
+          ]
+        },
+        {
+          "speaker": "Rtr",
+          "local_rms": 0.10236065,
+          "reference_rms": 0.10235804,
+          "correlation": -0.832855858515662,
+          "snr_db": -5.64169365252039,
+          "dominant_hz": [
+            15563,
+            15562
+          ],
+          "strongest_other_source_tone_db": [
+            -26.089,
+            -26.05
+          ],
+          "band_snr_db": [
+            -5.613081592749816,
+            -5.641690262236647,
+            -5.74156230906949
+          ]
+        }
+      ]
+    },
+    {
+      "case": "probe_dme_native_highband/master_ac4_dme_channel_5_1_4_768K",
+      "layout": "5.1.4",
+      "source_tones_hz": [
+        7200,
+        8100,
+        9000,
+        40,
+        10800,
+        11700,
+        12600,
+        13500,
+        14400,
+        15300
+      ],
+      "sha256": {
+        "input": "1c97bad90cd69ce78ca8bd5f31e886225517b9a5c39bbbd0989f3534e35853f8",
+        "local": "8193d8751e0f56b31f8e37dcf576e535f70c3d74140d9ba078e9fddf8fe0e437",
+        "reference": "3a8486dd5e7d8941d4b71ca14d077929bb36eaa1bbf9d46196aacec826895966"
+      },
+      "reference_format": "interleaved_f32le",
+      "access_units": 143,
+      "reference_lag_samples": 31,
+      "compared_samples": 292833,
+      "speakers": [
+        {
+          "speaker": "L",
+          "local_rms": 0.0880169,
+          "reference_rms": 0.08801689,
+          "correlation": 0.9999999999960688,
+          "snr_db": 111.04381435474203,
+          "dominant_hz": [
+            7200,
+            7200
+          ],
+          "strongest_other_source_tone_db": [
+            -122.808,
+            -122.87
+          ],
+          "band_snr_db": [
+            137.87910935511047,
+            30.233546256502038,
+            -0.026091629273654604
+          ]
+        },
+        {
+          "speaker": "R",
+          "local_rms": 0.08815664,
+          "reference_rms": 0.08815664,
+          "correlation": 0.9999999999727545,
+          "snr_db": 102.63663264095274,
+          "dominant_hz": [
+            8100,
+            8100
+          ],
+          "strongest_other_source_tone_db": [
+            -126.448,
+            -126.463
+          ],
+          "band_snr_db": [
+            136.97688000652337,
+            29.382648644104204,
+            -4.249080098624249
+          ]
+        },
+        {
+          "speaker": "C",
+          "local_rms": 0.08811324,
+          "reference_rms": 0.08811325,
+          "correlation": 0.9999999999685769,
+          "snr_db": 102.01673905694057,
+          "dominant_hz": [
+            9000,
+            9000
+          ],
+          "strongest_other_source_tone_db": [
+            -113.317,
+            -113.346
+          ],
+          "band_snr_db": [
+            138.60981622707303,
+            28.1817961497492,
+            -14.084483024494912
+          ]
+        },
+        {
+          "speaker": "LFE",
+          "local_rms": 0.08575393,
+          "reference_rms": 0.08551544,
+          "correlation": 0.9997012146645297,
+          "snr_db": 32.168006506512924,
+          "dominant_hz": [
+            40,
+            40
+          ],
+          "strongest_other_source_tone_db": [
+            -158.483,
+            -182.347
+          ],
+          "band_snr_db": [
+            32.16869527074409,
+            -2.808479966526196,
+            -1.4990408826323698
+          ]
+        },
+        {
+          "speaker": "Ls",
+          "local_rms": 0.0882918,
+          "reference_rms": 0.08829179,
+          "correlation": 0.9999999999629947,
+          "snr_db": 101.30707404778053,
+          "dominant_hz": [
+            10800,
+            10800
+          ],
+          "strongest_other_source_tone_db": [
+            -95.315,
+            -95.316
+          ],
+          "band_snr_db": [
+            139.00289177895547,
+            45.10475193336646,
+            -5.6260230197237915
+          ]
+        },
+        {
+          "speaker": "Rs",
+          "local_rms": 0.0879279,
+          "reference_rms": 0.08792791,
+          "correlation": 0.9999999999878396,
+          "snr_db": 106.14035478129482,
+          "dominant_hz": [
+            11700,
+            11700
+          ],
+          "strongest_other_source_tone_db": [
+            -95.363,
+            -95.362
+          ],
+          "band_snr_db": [
+            139.19259138784685,
+            71.15700075600567,
+            0.23948988966777662
+          ]
+        },
+        {
+          "speaker": "Ltf",
+          "local_rms": 0.0882613,
+          "reference_rms": 0.0882613,
+          "correlation": 0.9999999999412815,
+          "snr_db": 99.30183128884835,
+          "dominant_hz": [
+            12600,
+            12600
+          ],
+          "strongest_other_source_tone_db": [
+            -118.087,
+            -118.169
+          ],
+          "band_snr_db": [
+            63.60958868408521,
+            127.78093317475805,
+            -2.512855982803628
+          ]
+        },
+        {
+          "speaker": "Rtf",
+          "local_rms": 0.08814239,
+          "reference_rms": 0.08814239,
+          "correlation": 0.9999999998511465,
+          "snr_db": 95.26206442726883,
+          "dominant_hz": [
+            13500,
+            13500
+          ],
+          "strongest_other_source_tone_db": [
+            -123.554,
+            -123.554
+          ],
+          "band_snr_db": [
+            49.621730105903396,
+            115.38806974688842,
+            -18.379051336413387
+          ]
+        },
+        {
+          "speaker": "Ltr",
+          "local_rms": 0.0881515,
+          "reference_rms": 0.08815152,
+          "correlation": 0.9999999997095143,
+          "snr_db": 92.35801107399655,
+          "dominant_hz": [
+            14400,
+            14400
+          ],
+          "strongest_other_source_tone_db": [
+            -118.34,
+            -118.347
+          ],
+          "band_snr_db": [
+            38.176303813071954,
+            118.48503244795828,
+            -6.004412720203822
+          ]
+        },
+        {
+          "speaker": "Rtr",
+          "local_rms": 0.08809744,
+          "reference_rms": 0.08809743,
+          "correlation": 0.9999999997340594,
+          "snr_db": 92.74179796833153,
+          "dominant_hz": [
+            15300,
+            15300
+          ],
+          "strongest_other_source_tone_db": [
+            -78.35,
+            -78.345
+          ],
+          "band_snr_db": [
+            37.96157920314781,
+            117.53575564861171,
+            -6.579547101974268
+          ]
+        }
+      ]
+    }
+  ]
+}

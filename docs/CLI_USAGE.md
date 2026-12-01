@@ -129,6 +129,17 @@ cargo run -p macindecode-ac4-cli --features audio-decode --bin macinac4 -- \
 | `--presentation <INDEX>` | 否 | `AutoUnique` | 零基 presentation 下标；省略时仅在 eligible presentation 唯一时自动选择。 |
 | `-o, --output <FILE>` | 是 | — | 新建的 WAVE_FORMAT_EXTENSIBLE Float32 文件；不会覆盖已有路径。 |
 
+### `export-channel-pcm`
+
+当前源码提供这个命令，从已支持的原生 2.0、5.1 或 5.1.4 presentation 导出 Full 声道 PCM。命令需要
+`audio-decode`。输出是带真实扬声器掩码的 Float32 WAVE，幅度与 Rust Scene 一致，
+MP4 的 edit list 在写出前应用一次。用 `--presentation N` 选择 presentation 的零基下标；
+输出路径必须尚未存在。
+
+```bash
+macinac4 export-channel-pcm input.m4a --output speakers.wav
+```
+
 ### `export-objects-pcm`
 导出 full A-JOC 对象 PCM。
 
@@ -315,7 +326,7 @@ core/A-SPX 两条 WAVE 是 A-JOC 前的诊断层；`export-objects-pcm` 是 full
 ./scripts/emdf_census.py
 ```
 
-本地逐位回归基线分 core/aspx/objects 三份，默认三段都跑。每段基线中的十二条 A-JOC 媒体全部必须存在且成功，既有条目不得跳过。未入基线且走尚未实现编码路径的媒体会逐条列名跳过；至少一条须真正解码。`--update` 仅在该段门禁全部通过后原子更新对应基线，不会波及另外两段。
+本地逐位回归基线分 core/aspx/objects/native 四份，默认全部执行。原三段各覆盖十二条 A-JOC，native 覆盖十二条原生声道码流。基线已登记的媒体全部必须存在且成功，既有条目不得跳过。未入基线且走尚未实现编码路径的媒体会逐条列名跳过；至少一条须真正解码。`--update` 仅在该段门禁全部通过后原子更新对应基线，其余基线文件保持既有摘要。
 
 ## 测试向量与集成测试
 

@@ -165,6 +165,11 @@ pub(crate) fn map_core_pcm<'a>(
         .filter(|item| item.substream_index == selection.substream)
     {
         match channel.source {
+            PcmTrackSource::NativeSpeaker(_) => {
+                return Err(CoreSceneError::invariant(
+                    "Native speaker track in an A-JOC artifact",
+                ));
+            }
             PcmTrackSource::AjocInput { .. } => objects.push(channel),
             PcmTrackSource::Lfe if lfe.is_none() => lfe = Some(channel),
             PcmTrackSource::Lfe => {

@@ -2,7 +2,7 @@
 
 [English](README.en.md) | 中文
 
-Dolby AC-4 对象音频解码核心 · Rust 2024 · MSRV 1.98 · `unsafe` 禁用
+Dolby AC-4 原生声道与对象音频解码核心 · Rust 2024 · MSRV 1.98 · `unsafe` 禁用
 
 ## 这是什么
 
@@ -22,6 +22,7 @@ Dolby、Dolby Atmos 与 AC-4 是其各自权利人的商标；文中名称仅用
 - **纯元数据 Session**：无需重建 PCM 即可观察源 AU 的 presentation/audio/OAMD，并报告 Core 网格与扬声器布局
 - **OAMD 时间线**：跨帧状态延续、帧内更新、ramp 和 seek 后完整性标记
 - **音频核心解码**：反量化、IMDCT、联合声道矩阵、A-SPX 频谱扩展与 QMF 合成
+- **原生声道 Full** 支持 2.0、5.1、5.1.4 扬声器 PCM 和带声道掩码的 Float32 WAVE。[支持与独立参考](docs/NATIVE_CHANNEL_PCM.md)
 - **A-JOC full 重建**：对象矩阵、wet/去相关、LFE 插回、终端 QMF 合成
 - **场景 Rust API**：容器无关的借用视图、Session 控制面、presentation 选择与结构化错误
 - **多格式导出**：PCM WAVE、ADM BWF (BW64/RF64)、DAMF (0.5.1/0.6.0)、Apple CAF
@@ -98,7 +99,7 @@ cargo test -p macindecode-ac4-cli --features audio-decode -- --ignored
 
 ## 基础用法
 
-以下是最常用的命令。完整的 10 个子命令参考见 [CLI 用法指南](docs/CLI_USAGE.md)。
+以下是最常用的命令。完整的 11 个子命令参考见 [CLI 用法指南](docs/CLI_USAGE.md)。
 
 **检视码流**——输出容器、拓扑与语法的结构化 JSON：
 
@@ -141,7 +142,7 @@ macindecode-ac4-perf ──→ scene / decode / mp4 / bitstream（内部）
 | [`macindecode-ac4-decode`](crates/macindecode-ac4-decode) | ASF/A-SPX/A-JOC 数值重建、QMF、表 188 对齐与 Full engine | ✅ |
 | [`macindecode-ac4-metadata`](crates/macindecode-ac4-metadata) | 无 PCM 的源 AU 元数据 Session、状态继承与 Core 网格判据 | ✅ |
 | [`macindecode-ac4-inspect`](crates/macindecode-ac4-inspect) | MP4/raw AC-4 文件级聚合报告、JSON DTO 与英文 text renderer | — |
-| [`macindecode-ac4-scene`](crates/macindecode-ac4-scene) | `Ac4SceneFrame` 数据契约及 A-JOC Core/Full 流式 Rust API | ✅ |
+| [`macindecode-ac4-scene`](crates/macindecode-ac4-scene) | `Ac4SceneFrame` 数据契约及原生声道 Full、A-JOC Core/Full 流式 Rust API | ✅ |
 | [`macindecode-ac4-mp4`](crates/macindecode-ac4-mp4) | ISO BMFF box、`dac4`、bounded AU、sample table 与 edit/priming 时间线 | ✅ |
 | [`macindecode-ac4-cli`](crates/macindecode-ac4-cli) | `macinac4` 工具：inspect、trace、PCM/ADM/DAMF/CAF 导出 | — |
 | `macindecode-ac4-perf` | 不发布的 Session timing、allocation 与热点采样 harness | — |
@@ -169,7 +170,7 @@ MP4 / raw AC-4
 | M2 TOC 与拓扑 | ✅ | Presentation/Group/Substream，随机访问状态机 |
 | M3 OAMD 与时间线 | ✅ | 跨帧状态、帧内更新、seek 后完整性 |
 | M4 音频核心基线 | ✅ | 反量化→IMDCT→A-SPX，12 条 A-JOC 媒体 core/A-SPX 逐位基线冻结 |
-| M4.5 Presentation/Metadata | ✅（受限） | 只读解析与 DE/EMDF 真实媒体门禁完成；alternative、非零 DE body 与其他 EMDF 类型仍待样本 |
+| M4.5 Presentation/Metadata | ✅（受限） | 只读解析与 DE/EMDF 真实媒体门禁完成；原生样本已携带非零 DE body；DE 数值、alternative 和其他 EMDF 类型仍待独立验证 |
 | M5 场景 API | 🟡（A-JOC 已交付） | A-JOC Core/Full 借用 Rust API 已交付，core/A-SPX 基线、CoreCAF、ADM/DAMF 诊断渲染器与 Full batch 出口都经由它；只有 direct-object 分支因缺少真实素材无限期搁置（[ADR-0012](docs/decisions/0012-defer-direct-object.md)，码流中继续显式拒绝），退出条件未满足故不宣称完成 |
 | M6 Full A-JOC 重建 | ✅ | 对象矩阵/wet/LFE/QMF 终端合成，第三份逐位基线冻结 |
 | M7 架构、ABI 与健壮性 | 🚧 | syntax/decode/scene 拆包、ARM64 性能基线与 QMF 优化已落地；C ABI、fuzz、x86-64 实测待完成 |
@@ -191,7 +192,7 @@ MP4 / raw AC-4
 | 文档 | 说明 |
 |---|---|
 | [架构设计](docs/ARCHITECTURE.md) | 目标边界、依赖方向、时间模型、数值策略 |
-| [CLI 用法指南](docs/CLI_USAGE.md) | 全部 10 个子命令的完整参考 |
+| [CLI 用法指南](docs/CLI_USAGE.md) | 全部 11 个子命令的完整参考 |
 | [CLI 输出契约 v1](docs/CLI_OUTPUT_CONTRACT.md) | 机器可读 JSON stdout/stderr 规范 |
 | [多平台二进制发布](docs/BINARY_RELEASE.md) | 六目标自动构建、GitHub Release 与 SHA-256 校验 |
 | [CI 与跨平台逐位回归](docs/CI.md) | 六平台 PCM 门禁、公开夹具、规范提取提速与本地运行 |

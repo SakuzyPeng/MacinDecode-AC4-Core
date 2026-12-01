@@ -141,6 +141,12 @@ impl SubstreamInfoChan {
         self.tail.substream_index
     }
 
+    /// TOC 基础采样率到此音频子流的倍率。
+    #[must_use]
+    pub const fn sampling_frequency_multiplier(&self) -> u32 {
+        self.tail.sampling_frequency_multiplier()
+    }
+
     /// 该 substream 是否无时间依赖，可独立于前序帧解码。
     #[must_use]
     pub const fn audio_ndot(&self) -> bool {

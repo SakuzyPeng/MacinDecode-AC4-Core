@@ -33,6 +33,7 @@ pub(crate) struct PcmTrack {
 /// 不再同时充当 transport channel、A-JOC input 或重建对象下标。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum PcmTrackSource {
+    NativeSpeaker(macindecode_ac4_scene::SpeakerLabel),
     TransportChannel {
         element_index: usize,
         channel_index: usize,

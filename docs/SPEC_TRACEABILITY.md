@@ -2001,6 +2001,14 @@ dataset domain/index 串用、A-JOC core/full 同布局隔离、dependent 对象
 alternative/direct-object 向量仍待后续。Channel-based 没有对象 metadata 上下文，按既定范围
 继续失败关闭。
 
+### 5.61 原生声道 Full PCM
+
+P2 `6.2.2.2/6.2.3.1/6.2.4.1` 和 P1 `4.2.6/4.2.13` 定界、解析声道元素与耦合控制。
+P1 `5.3–5.7` 负责频域矩阵、IMDCT、表 188 对齐、逆压扩、A-SPX 与 A-CPL；
+沉浸式声道再使用 P2 `5.2.3/5.3/5.5.2`。表 203–208 的反量化数据由锁定的本地
+PDF 生成。原生 `audio_size` 区段解析后报告剩余 fill bits，余量不超过 7 是已登记码流的
+实测属性。[样本、输出契约与独立参考](NATIVE_CHANNEL_PCM.md)
+
 ## 6. 未决规范问题
 
 在实现前需要形成明确结论：

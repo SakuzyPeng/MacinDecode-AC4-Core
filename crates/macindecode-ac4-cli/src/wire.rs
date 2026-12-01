@@ -781,12 +781,13 @@ fn export_result(command: &str, value: Value) -> Result<ExportResult, CliError> 
                 details,
             })
         }
-        "export-core-pcm" | "export-aspx-pcm" | "export-objects-pcm" => {
+        "export-core-pcm" | "export-aspx-pcm" | "export-objects-pcm" | "export-channel-pcm" => {
             let path = string(&mut legacy, "file", command)?;
             let kind = match command {
                 "export-core-pcm" => "core_pcm_wave",
                 "export-aspx-pcm" => "aspx_pcm_wave",
                 "export-objects-pcm" => "objects_pcm_wave",
+                "export-channel-pcm" => "channel_pcm_wave",
                 _ => unreachable!("match arm is restricted to PCM commands"),
             };
             let artifacts = vec![artifact(kind, &path, command)?];
@@ -1149,6 +1150,12 @@ mod tests {
                 "channel_order": "ajoc_input_then_lfe"
             }),
         );
+        let native_pcm = prepared_stdout(
+            "export-channel-pcm",
+            json!({
+            "file":artifacts.write("native.wav"),"sample_rate":48000,"channels":2,"frames":2048,"scale":"normalized","bandwidth":"full","channel_order":"wave_speaker_mask",
+            "tracks":[{"substream":1,"output_channel":0,"speaker":"L"},{"substream":1,"output_channel":1,"speaker":"R"}]}),
+        );
         let objects_pcm = prepared_stdout(
             "export-objects-pcm",
             json!({
@@ -1227,6 +1234,7 @@ mod tests {
             ("export-core-pcm", core),
             ("export-aspx-pcm", aspx),
             ("export-objects-pcm", objects_pcm),
+            ("export-channel-pcm", native_pcm),
         ] {
             crate::result_schema::success(command, &stdout);
         }
@@ -1306,7 +1314,8 @@ mod tests {
                 "export-core-caf",
                 "export-core-pcm",
                 "export-aspx-pcm",
-                "export-objects-pcm"
+                "export-objects-pcm",
+                "export-channel-pcm"
             ]))
         );
     }

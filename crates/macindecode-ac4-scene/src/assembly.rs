@@ -341,15 +341,47 @@ impl SceneAssembler {
         input: FullPcmAssemblyInput<'_>,
         output: &DecodedFullAjocFrame<'_>,
     ) -> Result<usize, DecodeError> {
+        let expected_samples = usize::from(input.frame_length);
+        let channel_shape = validate_channel_shape(output, input, expected_samples)?;
+        let control_au = output
+            .aligned_side_information()
+            .map(|side| side.provenance().access_unit_index());
+        let (frame, frame_start, next_cursor) =
+            self.begin_frame(frames, input, ScenePath::Ajoc, control_au)?;
+        let duration_samples = u32::from(input.frame_length);
+        update_group_oamd_states(frame, input, input.presentation.group_mask, output)?;
+        let needs_configuration = self.configured_generation != Some(input.transition.generation)
+            || self.configured_substream != Some(input.presentation.substream_index);
+        if needs_configuration {
+            self.clear_metadata_history();
+            self.configure_elements(frame, input, channel_shape, expected_samples, output)?;
+        } else {
+            validate_configured_elements(frame, input, channel_shape, output)?;
+        }
+        copy_element_pcm(frame, input, output, expected_samples)?;
+        self.assemble_metadata(frame, input, output, frame_start, duration_samples)?;
+
+        self.configured_generation = Some(input.transition.generation);
+        self.configured_substream = Some(input.presentation.substream_index);
+        self.codec_sample_cursor = next_cursor;
+        Ok(1)
+    }
+
+    fn begin_frame<'a>(
+        &mut self,
+        frames: &'a mut Vec<SceneFrameStorage>,
+        input: FullPcmAssemblyInput<'_>,
+        path: ScenePath,
+        control_au: Option<u64>,
+    ) -> Result<(&'a mut SceneFrameStorage, i64, i64), DecodeError> {
         let frame_length = input.frame_length;
-        let expected_samples = usize::from(frame_length);
+
         if frame_length == 0 {
             return Err(assembly_error(input, "Ac4SceneFrame/timeline"));
         }
         let Some(alignment) = frame_alignment(frame_length) else {
             return Err(assembly_error(input, "Ac4SceneFrame/timeline/table188"));
         };
-        let channel_shape = validate_channel_shape(output, input, expected_samples)?;
 
         let reset = match input.transition.action {
             DecoderAction::Reset { reason } => Some(map_reset_reason(reason)),
@@ -387,20 +419,87 @@ impl SceneAssembler {
             alignment,
             random_access,
             reset,
-            output,
+            path,
+            control_au,
         )?;
 
-        let needs_configuration = self.configured_generation != Some(input.transition.generation)
+        Ok((frame, frame_start, next_cursor))
+    }
+    pub(crate) fn assemble_native(
+        &mut self,
+        frames: &mut Vec<SceneFrameStorage>,
+        input: FullPcmAssemblyInput<'_>,
+        pcm: &macindecode_ac4_decode::native::NativePcm<'_>,
+    ) -> Result<usize, DecodeError> {
+        use macindecode_ac4_decode::native::Speaker;
+        let (frame, _, next_cursor) = self.begin_frame(
+            frames,
+            input,
+            ScenePath::ChannelBased,
+            pcm.control_source_au(),
+        )?;
+        let changed = self.configured_generation != Some(input.transition.generation)
             || self.configured_substream != Some(input.presentation.substream_index);
-        if needs_configuration {
+        if changed {
             self.clear_metadata_history();
-            self.configure_elements(frame, input, channel_shape, expected_samples, output)?;
-        } else {
-            validate_configured_elements(frame, input, channel_shape, output)?;
+            frame.objects.clear();
+            frame.beds.clear();
+            let classifier = input
+                .topology
+                .groups()
+                .get(input.presentation.group_mask.trailing_zeros() as usize)
+                .and_then(|g| g.content_type)
+                .map(|c| c.content_classifier);
+            frame.beds.push(SceneBed {
+                element_id: self.allocate_id(input)?,
+                kind: BedKind::NativeChannels,
+                source: SceneElementSource::NativeChannels {
+                    substream_index: input.presentation.substream_index,
+                },
+                content_classifier: classifier,
+                initial_state: None,
+                components: Vec::with_capacity(pcm.layout().speakers().len()),
+            });
         }
-        copy_element_pcm(frame, input, output, expected_samples)?;
-        self.assemble_metadata(frame, input, output, frame_start, duration_samples)?;
-
+        frame.oamd_common_states.clear();
+        let bed = frame
+            .beds
+            .first_mut()
+            .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/native_bed"))?;
+        for (i, (speaker, samples)) in pcm.channels().enumerate() {
+            let speaker = match speaker {
+                Speaker::Left => SpeakerLabel::Left,
+                Speaker::Right => SpeakerLabel::Right,
+                Speaker::Center => SpeakerLabel::Center,
+                Speaker::Lfe => SpeakerLabel::Lfe,
+                Speaker::LeftSurround => SpeakerLabel::LeftSurround,
+                Speaker::RightSurround => SpeakerLabel::RightSurround,
+                Speaker::LeftRear => SpeakerLabel::LeftRear,
+                Speaker::RightRear => SpeakerLabel::RightRear,
+                Speaker::TopFrontLeft => SpeakerLabel::TopFrontLeft,
+                Speaker::TopFrontRight => SpeakerLabel::TopFrontRight,
+                Speaker::TopRearLeft => SpeakerLabel::TopRearLeft,
+                Speaker::TopRearRight => SpeakerLabel::TopRearRight,
+            };
+            if changed {
+                bed.components.push(SceneBedComponent {
+                    speaker,
+                    has_signal: false,
+                    plane: PcmPlane::with_capacity(samples.len()),
+                });
+            }
+            let c = bed
+                .components
+                .get_mut(i)
+                .filter(|c| c.speaker == speaker)
+                .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/native_layout"))?;
+            c.has_signal = c
+                .plane
+                .copy_normalized_from(samples)
+                .map_err(|_| assembly_error(input, "Ac4SceneFrame/native_pcm"))?;
+        }
+        frame.diagnostics.state_complete = pcm.control_source_au().is_some();
+        frame.diagnostics.semantic_metadata_complete = true;
         self.configured_generation = Some(input.transition.generation);
         self.configured_substream = Some(input.presentation.substream_index);
         self.codec_sample_cursor = next_cursor;
@@ -415,6 +514,10 @@ impl SceneAssembler {
         samples: usize,
         output: &DecodedFullAjocFrame<'_>,
     ) -> Result<(), DecodeError> {
+        let info = input
+            .presentation
+            .ajoc_info()
+            .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/ajoc"))?;
         frame.objects.truncate(shape.objects);
         frame.beds.truncate(shape.lfe_components);
         reserve_total(&mut frame.objects, shape.objects);
@@ -438,10 +541,9 @@ impl SceneAssembler {
                 .map_err(|_| assembly_error(input, "Ac4SceneFrame/pcm/source"))?;
             match (input.mode, channel.source()) {
                 (DecodeMode::Full, FullAjocPcmSource::AjocObject(object)) => {
-                    let object_index =
-                        oamd_object_index(object, input.presentation.ajoc_info.b_lfe)
-                            .and_then(|index| u8::try_from(index).ok())
-                            .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/objects/source"))?;
+                    let object_index = oamd_object_index(object, info.b_lfe)
+                        .and_then(|index| u8::try_from(index).ok())
+                        .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/objects/source"))?;
                     let source = SceneElementSource::AjocObject {
                         substream_index: input.presentation.substream_index,
                         object_index,
@@ -478,10 +580,9 @@ impl SceneAssembler {
                     object_position = object_position.saturating_add(1);
                 }
                 (DecodeMode::Core, FullAjocPcmSource::AjocInput) => {
-                    let object_index =
-                        oamd_object_index(object_position, input.presentation.ajoc_info.b_lfe)
-                            .and_then(|index| u8::try_from(index).ok())
-                            .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/objects/source"))?;
+                    let object_index = oamd_object_index(object_position, info.b_lfe)
+                        .and_then(|index| u8::try_from(index).ok())
+                        .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/objects/source"))?;
                     let source = SceneElementSource::AjocCoreObject {
                         substream_index: input.presentation.substream_index,
                         object_index,
@@ -734,6 +835,9 @@ fn register_oamd_element(
     input: FullPcmAssemblyInput<'_>,
 ) -> Result<(), DecodeError> {
     let (substream_index, object_index) = match source {
+        SceneElementSource::NativeChannels { .. } => {
+            return Err(assembly_error(input, "Ac4SceneFrame/oamd/native"));
+        }
         SceneElementSource::AjocCoreObject {
             substream_index,
             object_index,
@@ -964,6 +1068,9 @@ fn scene_source_oamd_index(
     input: FullPcmAssemblyInput<'_>,
 ) -> Result<usize, DecodeError> {
     let (substream_index, object_index) = match source {
+        SceneElementSource::NativeChannels { .. } => {
+            return Err(assembly_error(input, "Ac4SceneFrame/oamd/native"));
+        }
         SceneElementSource::AjocCoreObject {
             substream_index,
             object_index,
@@ -1232,6 +1339,10 @@ fn validate_channel_shape(
     input: FullPcmAssemblyInput<'_>,
     expected_samples: usize,
 ) -> Result<ChannelShape, DecodeError> {
+    let info = input
+        .presentation
+        .ajoc_info()
+        .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/ajoc"))?;
     let mut objects = 0usize;
     let mut lfe_components = 0usize;
     for output_index in 0..scene_channels(output, input.mode) {
@@ -1261,12 +1372,12 @@ fn validate_channel_shape(
         }
     }
     let declared_objects = usize::try_from(match input.mode {
-        DecodeMode::Core => input.presentation.ajoc_info.n_dmx_signals,
-        DecodeMode::Full => input.presentation.ajoc_info.n_upmix_signals,
+        DecodeMode::Core => info.n_dmx_signals,
+        DecodeMode::Full => info.n_upmix_signals,
     })
     .map_err(|_| assembly_error(input, "Ac4SceneFrame/objects"))?;
     if objects != declared_objects
-        || lfe_components != usize::from(input.presentation.ajoc_info.b_lfe)
+        || lfe_components != usize::from(info.b_lfe)
         || scene_channels(output, input.mode) == 0
     {
         return Err(assembly_error(input, "Ac4SceneFrame/pcm/shape"));
@@ -1428,7 +1539,8 @@ fn update_frame_header(
     alignment: macindecode_ac4_decode::frame_alignment::FrameAlignment,
     random_access: bool,
     reset: Option<ResetKind>,
-    output: &DecodedFullAjocFrame<'_>,
+    path: ScenePath,
+    control_au: Option<u64>,
 ) -> Result<(), DecodeError> {
     let presentation_position = usize::try_from(input.presentation.index)
         .map_err(|_| assembly_error(input, "Ac4SceneFrame/presentation"))?;
@@ -1437,15 +1549,7 @@ fn update_frame_header(
         .presentations()
         .get(presentation_position)
         .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/presentation"))?;
-    frame.timeline = timeline(
-        input,
-        frame_start,
-        duration_samples,
-        alignment,
-        output
-            .aligned_side_information()
-            .map(|side| side.provenance().access_unit_index()),
-    );
+    frame.timeline = timeline(input, frame_start, duration_samples, alignment, control_au);
     frame.presentation.index = input.presentation.index;
     frame.presentation.id = input.presentation.id;
     frame.presentation.identity_occurrences = input.presentation.identity_occurrences;
@@ -1461,9 +1565,8 @@ fn update_frame_header(
         .presentation
         .substream_indices
         .push(input.presentation.substream_index);
-    frame.presentation.path = ScenePath::Ajoc;
+    frame.presentation.path = path;
     frame.presentation.mode = input.mode;
-    update_group_oamd_states(frame, input, input.presentation.group_mask, output)?;
     frame.metadata_updates.clear();
     frame.diagnostics = FrameDiagnostics {
         reset,
@@ -1481,7 +1584,7 @@ fn update_frame_header(
             || reset == Some(ResetKind::ExternalDiscontinuity),
         // Scene 的 warm-up 指「还没有与 PCM 同时到期的控制快照」。AspxOnly
         // observation 不执行 Full 重建，不能用其 Full 专用 warmup 位替代该判据。
-        warmup: output.aligned_side_information().is_none(),
+        warmup: control_au.is_none(),
         // 元数据组装在 header、元素与 PCM 全部验证后一次性覆盖这两个完整性字段。
         state_complete: false,
         concealed: false,
@@ -1561,13 +1664,17 @@ fn scene_source(
     source: FullAjocPcmSource,
     output_index: usize,
 ) -> Result<SceneElementSource, DecodeError> {
+    let info = input
+        .presentation
+        .ajoc_info()
+        .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/ajoc"))?;
     let output_index = u32::try_from(output_index)
         .map_err(|_| assembly_error(input, "Ac4SceneFrame/pcm/source"))?;
     match (input.mode, source) {
         (DecodeMode::Core, FullAjocPcmSource::AjocInput) => {
             let object_index = usize::try_from(output_index)
                 .ok()
-                .and_then(|index| oamd_object_index(index, input.presentation.ajoc_info.b_lfe))
+                .and_then(|index| oamd_object_index(index, info.b_lfe))
                 .and_then(|index| u8::try_from(index).ok())
                 .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/objects/source"))?;
             Ok(SceneElementSource::AjocCoreObject {
@@ -1577,7 +1684,7 @@ fn scene_source(
             })
         }
         (DecodeMode::Full, FullAjocPcmSource::AjocObject(object)) => {
-            let object_index = oamd_object_index(object, input.presentation.ajoc_info.b_lfe)
+            let object_index = oamd_object_index(object, info.b_lfe)
                 .and_then(|index| u8::try_from(index).ok())
                 .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/objects/source"))?;
             Ok(SceneElementSource::AjocObject {

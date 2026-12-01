@@ -84,6 +84,12 @@ impl OverlapBuffer {
         })
     }
 
+    #[cfg(feature = "audio-decode")]
+    pub(crate) fn clear(&mut self) {
+        self.samples.fill(0.0);
+        self.previous_length = self.frame_length;
+    }
+
     /// 全块长度 `N_full`，即表 83 的 `frame_length`。
     pub(crate) const fn frame_length(&self) -> u16 {
         self.frame_length

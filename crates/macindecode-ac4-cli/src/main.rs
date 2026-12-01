@@ -67,6 +67,8 @@ enum Command {
     ExportAspxPcm(ExportAspxPcmArgs),
     /// Export final PCM for full A-JOC objects with LFE reinserted.
     ExportObjectsPcm(ExportObjectsPcmArgs),
+    /// Export Full native speaker channels as a normalized Float32 WAVE.
+    ExportChannelPcm(ExportChannelPcmArgs),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
@@ -104,6 +106,18 @@ pub(crate) struct ExportObjectsPcmArgs {
     /// Samples retain the internal ±32,768 scale and the MP4 edit list is applied. Channel
     /// order follows the full A-JOC object sequence, with LFE reinserted at the position from
     /// `Pseudocode 15`. `output_channel` in the response matches WAVE interleave order.
+    #[arg(short, long)]
+    pub output: PathBuf,
+}
+
+#[derive(Debug, Args)]
+pub(crate) struct ExportChannelPcmArgs {
+    /// MP4/M4A or a sync-framed AC-4 file.
+    pub input: PathBuf,
+    /// Zero-based presentation index; the default selects a unique eligible presentation.
+    #[arg(long)]
+    pub presentation: Option<u32>,
+    /// New multichannel Float32 WAVE with speaker mask and normalized PCM.
     #[arg(short, long)]
     pub output: PathBuf,
 }
@@ -425,6 +439,7 @@ fn main() -> ExitCode {
         Command::ExportCoreCaf(args) => ("export-core-caf", corecaf::run(args)),
         Command::ExportCorePcm(args) => ("export-core-pcm", corepcm::run(args)),
         Command::ExportAspxPcm(args) => ("export-aspx-pcm", corepcm::run_aspx(args)),
+        Command::ExportChannelPcm(args) => ("export-channel-pcm", corepcm::run_channel(args)),
         Command::ExportObjectsPcm(args) => ("export-objects-pcm", corepcm::run_objects(args)),
     };
     match result.and_then(|legacy| wire::prepare(command, &legacy)) {

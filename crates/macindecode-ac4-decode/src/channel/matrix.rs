@@ -284,6 +284,96 @@ pub(super) fn apply_two_channel_matrix(
     Ok(())
 }
 
+/// TS103190-1:v1.4.1:5.3.3.4–5。表 179 的左上三轨复用表 178；
+/// 两个后段 2×2 矩阵分别合并左、右支路。所有运算在相同窗口组的谱线上完成。
+pub(crate) fn apply_wide_matrix(
+    layout: &AsfWindowLayout,
+    params: &[ChparamInfo],
+    selector: Option<u8>,
+    tracks: &mut [&mut [f32]],
+) -> Result<(), ChannelMatrixError> {
+    fn pair(
+        layout: &AsfWindowLayout,
+        param: &ChparamInfo,
+        tr: &mut [&mut [f32]],
+        ids: [usize; 2],
+    ) -> Result<(), ChannelMatrixError> {
+        let [x, y] = tr
+            .get_disjoint_mut(ids)
+            .map_err(|_| ChannelMatrixError::UnsupportedChannelCount { channels: 0 })?;
+        let alpha = reconstruct_sap_alpha(param, 0, layout)?;
+        apply_two_channel_matrix(layout, param, &alpha, x, y)
+    }
+    match (params, tracks.len(), selector) {
+        ([a, b, c, d], 4, None) => {
+            pair(layout, a, tracks, [0, 1])?;
+            pair(layout, b, tracks, [2, 3])?;
+            pair(layout, c, tracks, [0, 2])?;
+            pair(layout, d, tracks, [1, 3])
+        }
+        ([a, b, c, d, e], 5, Some(sel)) => {
+            let [x, y, z] = tracks
+                .get_disjoint_mut([0, 1, 2])
+                .map_err(|_| ChannelMatrixError::UnsupportedChannelCount { channels: 0 })?;
+            let alpha = reconstruct_sap_alpha(a, 0, layout)?;
+            let beta = reconstruct_sap_alpha(b, 1, layout)?;
+            apply_three_channel_matrix(layout, sel, (a, &alpha), (b, &beta), x, y, z)?;
+            pair(layout, c, tracks, [3, 4])?;
+            pair(layout, d, tracks, [0, 3])?;
+            pair(layout, e, tracks, [1, 4])
+        }
+        _ => Err(ChannelMatrixError::UnsupportedChannelCount {
+            channels: tracks.len() as u8,
+        }),
+    }
+}
+
+impl ChparamInfo {
+    /// TS103190-2:v1.3.1:5.2.3.2，附加声道使用同一组分频带 SAP 系数。
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "窗口和频带数已由 AsfWindowLayout 验界，边界对来自 windows(2)"
+    )]
+    pub(crate) fn apply_additional(
+        &self,
+        layout: &AsfWindowLayout,
+        main: &mut [f32],
+        additional: &mut [f32],
+        residual: bool,
+    ) -> Result<(), ChannelMatrixError> {
+        let alpha = reconstruct_sap_alpha(self, 0, layout)?;
+        let invalid = || ChannelMatrixError::InvalidBandRange { group: 0, sfb: 0 };
+        let mut start = 0usize;
+        for win in 0..usize::from(layout.num_windows()) {
+            let group = usize::from(layout.window_to_group(win).ok_or_else(invalid)?);
+            let len = layout.transform_length(group).ok_or_else(invalid)?;
+            let offsets = crate::asf::tables::sfb_offsets_48(len).ok_or_else(invalid)?;
+            let bands = usize::from(layout.max_sfb(group).ok_or_else(invalid)?);
+            for (sfb, edges) in offsets.windows(2).take(bands).enumerate() {
+                let lo = start.saturating_add(usize::from(edges[0]));
+                let hi = start.saturating_add(usize::from(edges[1]));
+                let first = main.get_mut(lo..hi).ok_or_else(invalid)?;
+                let second = additional.get_mut(lo..hi).ok_or_else(invalid)?;
+                if residual {
+                    let gain = f32::from(alpha[group][sfb]) * 0.1;
+                    for (x, y) in first.iter().zip(second) {
+                        *y += gain * *x;
+                    }
+                } else {
+                    let m = stereo_matrix(self, &alpha, group, sfb);
+                    for (x, y) in first.iter_mut().zip(second) {
+                        let (a, b) = (*x, *y);
+                        *x = m.a * a + m.b * b;
+                        *y = m.c * a + m.d * b;
+                    }
+                }
+            }
+            start = start.saturating_add(usize::from(len));
+        }
+        Ok(())
+    }
+}
+
 /// 表 178。两份 2×2 系数按 `chel_matsel` 组合为一个 3×3 矩阵。
 pub(super) fn three_channel_matrix(
     selector: u8,

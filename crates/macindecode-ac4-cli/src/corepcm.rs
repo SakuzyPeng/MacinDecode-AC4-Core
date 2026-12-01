@@ -18,6 +18,7 @@ use crate::{ExportAspxPcmArgs, ExportCorePcmArgs, ExportObjectsPcmArgs};
 
 const COMMAND: &str = "export-core-pcm";
 const ASPX_COMMAND: &str = "export-aspx-pcm";
+const CHANNEL_COMMAND: &str = "export-channel-pcm";
 const OBJECTS_COMMAND: &str = "export-objects-pcm";
 
 fn cli_error(code: DiagnosticCode, message: impl Into<String>) -> CliError {
@@ -159,6 +160,70 @@ pub(crate) fn run_aspx(args: ExportAspxPcmArgs) -> Result<String, CliError> {
     ))
 }
 
+#[cfg(not(feature = "audio-decode"))]
+pub(crate) fn run_channel(_: crate::ExportChannelPcmArgs) -> Result<String, CliError> {
+    Err(CliError::new(
+        CHANNEL_COMMAND,
+        DiagnosticCode::FeatureRequired,
+        "Native PCM requires audio-decode",
+    ))
+}
+
+#[cfg(feature = "audio-decode")]
+pub(crate) fn run_channel(args: crate::ExportChannelPcmArgs) -> Result<String, CliError> {
+    use macindecode_ac4_scene::PresentationSelection;
+    let err = |msg| {
+        CliError::new(
+            CHANNEL_COMMAND,
+            DiagnosticCode::InternalInvariantFailed,
+            msg,
+        )
+    };
+    ensure_output_absent_for(CHANNEL_COMMAND, &args.output)?;
+    let bytes = std::fs::read(&args.input).map_err(|e| {
+        CliError::new(
+            CHANNEL_COMMAND,
+            DiagnosticCode::InputReadFailed,
+            e.to_string(),
+        )
+    })?;
+    let selection = args.presentation.map_or(
+        PresentationSelection::AutoUnique,
+        PresentationSelection::Index,
+    );
+    let pcm = crate::scene_batch::collect_native_pcm(&bytes, selection)
+        .map_err(|e| scene_batch_error(CHANNEL_COMMAND, e))?;
+    let (frames, channels) = layout(&pcm).map_err(err)?;
+    let mut tracks = Vec::with_capacity(channels);
+    for t in &pcm.tracks {
+        let PcmTrackSource::NativeSpeaker(s) = t.source else {
+            return Err(err("Missing native speaker".into()));
+        };
+        let (name, _) = wave_speaker(s).ok_or_else(|| err("Unknown native speaker".into()))?;
+        tracks.push(serde_json::json!({"output_channel":t.output_index,"substream":t.substream_index,"speaker":name}));
+    }
+    write_atomic_wave_for(CHANNEL_COMMAND, &args.output, &pcm, frames, channels)?;
+    Ok(serde_json::json!({"file":args.output.display().to_string(),"format":"wave_extensible_ieee_float32","sample_rate":pcm.sample_rate,"channels":channels,"frames":frames,"scale":"normalized","bandwidth":"full","channel_order":"wave_speaker_mask","tracks":tracks}).to_string())
+}
+
+#[cfg(feature = "audio-decode")]
+fn wave_speaker(label: macindecode_ac4_scene::SpeakerLabel) -> Option<(&'static str, u32)> {
+    use macindecode_ac4_scene::SpeakerLabel::*;
+    Some(match label {
+        Left => ("L", 1),
+        Right => ("R", 2),
+        Center => ("C", 4),
+        Lfe => ("LFE", 8),
+        LeftSurround => ("Ls", 0x200),
+        RightSurround => ("Rs", 0x400),
+        TopFrontLeft => ("Ltf", 0x1000),
+        TopFrontRight => ("Rtf", 0x4000),
+        TopRearLeft => ("Ltr", 0x8000),
+        TopRearRight => ("Rtr", 0x20000),
+        _ => return None,
+    })
+}
+
 /// full A-JOC 对象 PCM，LFE 已按码流声明的位置插回。
 #[cfg(feature = "audio-decode")]
 pub(crate) fn run_objects(args: ExportObjectsPcmArgs) -> Result<String, CliError> {
@@ -260,7 +325,7 @@ fn aspx_descriptors(pcm: &PcmBatch) -> Result<String, CliError> {
                 "{{\"substream\": {}, \"role\": \"lfe\"}}",
                 item.substream_index
             )),
-            PcmTrackSource::TransportChannel { .. } | PcmTrackSource::AjocObject { .. } => {
+            PcmTrackSource::NativeSpeaker(_) | PcmTrackSource::TransportChannel { .. } | PcmTrackSource::AjocObject { .. } => {
                 Err(aspx_error(
                     DiagnosticCode::InternalInvariantFailed,
                     format!(
@@ -291,15 +356,15 @@ fn objects_descriptors(pcm: &PcmBatch) -> Result<String, CliError> {
                 "{{\"substream\": {}, \"role\": \"lfe\", \"output_channel\": {}}}",
                 item.substream_index, item.output_index
             )),
-            PcmTrackSource::TransportChannel { .. } | PcmTrackSource::AjocInput { .. } => {
-                Err(objects_error(
-                    DiagnosticCode::InternalInvariantFailed,
-                    format!(
-                        "Object export substream {} output {} still has downmix-side source semantics",
-                        item.substream_index, item.output_index
-                    ),
-                ))
-            }
+            PcmTrackSource::NativeSpeaker(_)
+            | PcmTrackSource::TransportChannel { .. }
+            | PcmTrackSource::AjocInput { .. } => Err(objects_error(
+                DiagnosticCode::InternalInvariantFailed,
+                format!(
+                    "Object export substream {} output {} still has downmix-side source semantics",
+                    item.substream_index, item.output_index
+                ),
+            )),
         })
         .collect::<Result<Vec<_>, _>>()
         .map(|items| items.join(", "))
@@ -380,10 +445,14 @@ fn write_atomic_wave_for(
         })?;
         drop(writer);
         ensure_output_absent_for(command, output)?;
-        fs::rename(&temp, output).map_err(|error| {
+        renamore::rename_exclusive(&temp, output).map_err(|error| {
             CliError::new(
                 command,
-                DiagnosticCode::OutputCommitFailed,
+                if error.kind() == std::io::ErrorKind::AlreadyExists {
+                    DiagnosticCode::OutputExists
+                } else {
+                    DiagnosticCode::OutputCommitFailed
+                },
                 format!("Failed to commit PCM output: {error}"),
             )
         })?;
@@ -506,7 +575,17 @@ fn write_wave<W: std::io::Write>(
     writer.write_all(&32u16.to_le_bytes()).map_err(io)?;
     writer.write_all(&22u16.to_le_bytes()).map_err(io)?;
     writer.write_all(&32u16.to_le_bytes()).map_err(io)?;
-    writer.write_all(&0u32.to_le_bytes()).map_err(io)?; // SPEAKER_DIRECTOUT
+    let mut mask = 0u32;
+    for track in &pcm.tracks {
+        if let PcmTrackSource::NativeSpeaker(label) = track.source {
+            let (_, bit) = wave_speaker(label).ok_or("Unknown WAVE speaker")?;
+            if bit <= mask {
+                return Err("Channels are not in WAVE speaker-mask order".into());
+            }
+            mask |= bit;
+        }
+    }
+    writer.write_all(&mask.to_le_bytes()).map_err(io)?;
     writer.write_all(&SUBFORMAT_IEEE_FLOAT).map_err(io)?;
     writer.write_all(b"fact").map_err(io)?;
     writer.write_all(&4u32.to_le_bytes()).map_err(io)?;

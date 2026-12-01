@@ -51,6 +51,10 @@ pub mod frame_alignment;
 pub mod full_ajoc;
 #[cfg(feature = "metadata-decode")]
 pub mod huffman;
+#[cfg(feature = "audio-decode")]
+pub mod native;
+#[cfg(feature = "audio-decode")]
+mod native_syntax;
 #[cfg(feature = "metadata-decode")]
 pub mod substream_audio;
 #[cfg(all(test, feature = "metadata-decode"))]

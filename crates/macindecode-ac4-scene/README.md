@@ -1,6 +1,6 @@
 # macindecode-ac4-scene
 
-面向 AC-4 Core 与 Full A-JOC 的容器无关、流式渲染前场景 API。该 crate 提供
+面向原生声道 Full 和 A-JOC Core/Full 的容器无关、流式渲染前场景 API。该 crate 提供
 `Ac4SceneFrame` 数据契约、presentation 选择、整数采样时间线、结构化错误和
 `Ac4DecoderSession`，并以借用视图发布对象/LFE PCM 与 OAMD 状态。
 

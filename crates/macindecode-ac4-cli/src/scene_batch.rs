@@ -75,7 +75,10 @@ pub(crate) enum SceneBatchPath {
 impl SceneBatchPath {
     const fn from_unsupported_reason(reason: UnsupportedReason) -> Option<Self> {
         match reason {
-            UnsupportedReason::ChannelBased => Some(Self::ChannelBased),
+            UnsupportedReason::ChannelBased
+            | UnsupportedReason::ImsPresentation
+            | UnsupportedReason::NativeCore
+            | UnsupportedReason::NativeChannelTool(_) => Some(Self::ChannelBased),
             UnsupportedReason::DirectObject => Some(Self::DirectObject),
             UnsupportedReason::Mixed => Some(Self::Mixed),
             UnsupportedReason::EmptyScene => Some(Self::Empty),
@@ -136,11 +139,27 @@ pub(crate) fn collect_core_pcm(
     data: &[u8],
     selection: PresentationSelection,
 ) -> Result<PcmBatch, SceneBatchError> {
-    collect_batch(data, selection, DecodeMode::Core, false, false, true)?
+    collect_batch(data, selection, DecodeMode::Core, None, false, true)?
         .core_band_pcm
         .ok_or_else(|| {
             SceneBatchError::Invariant("Core-band scene batch produced no PCM".to_owned())
         })
+}
+
+pub(crate) fn collect_native_pcm(
+    data: &[u8],
+    selection: PresentationSelection,
+) -> Result<PcmBatch, SceneBatchError> {
+    collect_batch(
+        data,
+        selection,
+        DecodeMode::Full,
+        Some(ScenePath::ChannelBased),
+        false,
+        false,
+    )?
+    .pcm
+    .ok_or_else(|| SceneBatchError::Invariant("No native PCM".into()))
 }
 
 /// 通过流式 Scene Session 累积既有对象 WAVE 所需的整文件 PCM。
@@ -148,9 +167,16 @@ pub(crate) fn collect_objects_pcm(
     data: &[u8],
     selection: PresentationSelection,
 ) -> Result<PcmBatch, SceneBatchError> {
-    collect_batch(data, selection, DecodeMode::Full, true, false, false)?
-        .pcm
-        .ok_or_else(|| SceneBatchError::Invariant("Object scene batch produced no PCM".to_owned()))
+    collect_batch(
+        data,
+        selection,
+        DecodeMode::Full,
+        Some(ScenePath::Ajoc),
+        false,
+        false,
+    )?
+    .pcm
+    .ok_or_else(|| SceneBatchError::Invariant("Object scene batch produced no PCM".to_owned()))
 }
 
 /// 通过流式 Core Scene Session 累积 A-SPX 诊断基线所需的整文件 PCM。
@@ -158,9 +184,16 @@ pub(crate) fn collect_aspx_pcm(
     data: &[u8],
     selection: PresentationSelection,
 ) -> Result<PcmBatch, SceneBatchError> {
-    collect_batch(data, selection, DecodeMode::Core, true, false, false)?
-        .pcm
-        .ok_or_else(|| SceneBatchError::Invariant("A-SPX scene batch produced no PCM".to_owned()))
+    collect_batch(
+        data,
+        selection,
+        DecodeMode::Core,
+        Some(ScenePath::Ajoc),
+        false,
+        false,
+    )?
+    .pcm
+    .ok_or_else(|| SceneBatchError::Invariant("A-SPX scene batch produced no PCM".to_owned()))
 }
 
 /// 通过流式 Scene Session 一趟采集 full artifact writer 所需的 PCM 与 OAMD 场景。
@@ -168,7 +201,14 @@ pub(crate) fn collect_full_scene_batch(
     data: &[u8],
     selection: PresentationSelection,
 ) -> Result<FullSceneBatch, SceneBatchError> {
-    let batch = collect_batch(data, selection, DecodeMode::Full, true, true, false)?;
+    let batch = collect_batch(
+        data,
+        selection,
+        DecodeMode::Full,
+        Some(ScenePath::Ajoc),
+        true,
+        false,
+    )?;
     let metadata = batch.metadata.ok_or_else(|| {
         SceneBatchError::Invariant("Full scene batch produced no scene metadata".to_owned())
     })?;
@@ -183,7 +223,14 @@ pub(crate) fn collect_core_scene_batch(
     data: &[u8],
     selection: PresentationSelection,
 ) -> Result<CoreSceneBatch, SceneBatchError> {
-    let batch = collect_batch(data, selection, DecodeMode::Core, true, true, false)?;
+    let batch = collect_batch(
+        data,
+        selection,
+        DecodeMode::Core,
+        Some(ScenePath::Ajoc),
+        true,
+        false,
+    )?;
     let metadata = batch.metadata.ok_or_else(|| {
         SceneBatchError::Invariant("Core scene batch produced no scene metadata".to_owned())
     })?;
@@ -202,7 +249,7 @@ pub(crate) fn collect_diagnostic_scene_batch(
     selection: PresentationSelection,
     mode: DecodeMode,
 ) -> Result<DiagnosticSceneBatch, SceneBatchError> {
-    let batch = collect_batch(data, selection, mode, false, true, false)?;
+    let batch = collect_batch(data, selection, mode, None, true, false)?;
     let metadata = batch.metadata.ok_or_else(|| {
         SceneBatchError::Invariant("Diagnostic scene batch produced no scene metadata".to_owned())
     })?;
@@ -213,7 +260,7 @@ fn collect_batch(
     data: &[u8],
     selection: PresentationSelection,
     mode: DecodeMode,
-    collect_pcm: bool,
+    collect_pcm: Option<ScenePath>,
     collect_metadata: bool,
     collect_core_band_pcm: bool,
 ) -> Result<CollectedBatch, SceneBatchError> {
@@ -242,7 +289,7 @@ fn collect_raw(
     data: &[u8],
     selection: PresentationSelection,
     mode: DecodeMode,
-    collect_pcm: bool,
+    collect_pcm: Option<ScenePath>,
     collect_metadata: bool,
     collect_core_band_pcm: bool,
 ) -> Result<CollectedBatch, SceneBatchError> {
@@ -321,7 +368,7 @@ fn collect_mp4(
     data: &[u8],
     selection: PresentationSelection,
     mode: DecodeMode,
-    collect_pcm: bool,
+    collect_pcm: Option<ScenePath>,
     collect_metadata: bool,
     collect_core_band_pcm: bool,
 ) -> Result<CollectedBatch, SceneBatchError> {
@@ -505,6 +552,7 @@ struct CollectedBatch {
 #[derive(Debug)]
 struct SceneBatchAccumulator {
     mode: DecodeMode,
+    path: ScenePath,
     pcm: Option<ScenePcmAccumulator>,
     core_band_pcm: Option<CoreBandPcmAccumulator>,
     metadata: Option<MetadataAccumulator>,
@@ -517,13 +565,14 @@ impl SceneBatchAccumulator {
     fn new(
         capacity_hint: Option<usize>,
         mode: DecodeMode,
-        collect_pcm: bool,
+        collect_pcm: Option<ScenePath>,
         collect_metadata: bool,
         collect_core_band_pcm: bool,
     ) -> Self {
         Self {
             mode,
-            pcm: collect_pcm.then(|| ScenePcmAccumulator::new(capacity_hint, mode)),
+            path: collect_pcm.unwrap_or(ScenePath::Ajoc),
+            pcm: collect_pcm.map(|_| ScenePcmAccumulator::new(capacity_hint, mode)),
             core_band_pcm: collect_core_band_pcm
                 .then(|| CoreBandPcmAccumulator::new(capacity_hint)),
             metadata: collect_metadata.then(|| MetadataAccumulator::new(mode)),
@@ -551,12 +600,16 @@ impl SceneBatchAccumulator {
                 "SceneFrame PCM duration is zero".to_owned(),
             ));
         }
-        if !matches!(frame.presentation().path(), ScenePath::Ajoc)
-            || frame.presentation().mode() != self.mode
-        {
-            return Err(SceneBatchError::unsupported(
-                "Scene batch adapter received an A-JOC output mode inconsistent with the configuration",
-            ));
+        if frame.presentation().path() != self.path || frame.presentation().mode() != self.mode {
+            let path = match frame.presentation().path() {
+                ScenePath::ChannelBased => Some(SceneBatchPath::ChannelBased),
+                ScenePath::Ajoc => Some(SceneBatchPath::Ajoc),
+                _ => None,
+            };
+            return Err(SceneBatchError::Unsupported {
+                message: "Selected coding path is incompatible with this export".into(),
+                scene_path: path,
+            });
         }
         if frame
             .diagnostics()
@@ -1184,7 +1237,36 @@ impl ScenePcmAccumulator {
 
     fn append(&mut self, frame: Ac4SceneFrame<'_>) -> Result<(), SceneBatchError> {
         let timeline = frame.timeline();
-        let tracks = frame_tracks(&frame, self.mode)?;
+        let native = frame.presentation().path() == ScenePath::ChannelBased;
+        let tracks = if native {
+            let [bed] = frame.beds() else {
+                return Err(SceneBatchError::Invariant("Expected one native bed".into()));
+            };
+            let SceneElementSource::NativeChannels { substream_index } = bed.source() else {
+                return Err(SceneBatchError::Invariant(
+                    "Expected native speaker source".into(),
+                ));
+            };
+            bed.components()
+                .iter()
+                .map(|c| FrameTrack {
+                    element_id: bed.element_id(),
+                    substream: substream_index,
+                    source: PcmTrackSource::NativeSpeaker(c.speaker()),
+                    normalized_samples: c.plane().samples(),
+                })
+                .collect()
+        } else {
+            frame_tracks(&frame, self.mode)?
+        };
+        let append = |samples: &mut Vec<f32>, source: &[f32]| {
+            if native {
+                samples.extend_from_slice(source);
+                Ok(())
+            } else {
+                append_restored_samples(samples, source)
+            }
+        };
         if let Some(pcm) = self.pcm.as_mut() {
             if pcm.sample_rate != timeline.sample_rate() {
                 return Err(SceneBatchError::Invariant(
@@ -1208,7 +1290,7 @@ impl ScenePcmAccumulator {
                         "Object identity or source of SceneFrame channel {output_index} changed"
                     )));
                 }
-                append_restored_samples(&mut channel.samples, track.normalized_samples)?;
+                append(&mut channel.samples, track.normalized_samples)?;
             }
         } else {
             let mut owned_tracks = Vec::with_capacity(tracks.len());
@@ -1221,7 +1303,7 @@ impl ScenePcmAccumulator {
                         ))
                     })?;
                 }
-                append_restored_samples(&mut samples, track.normalized_samples)?;
+                append(&mut samples, track.normalized_samples)?;
                 owned_tracks.push(PcmTrack {
                     substream_index: track.substream,
                     output_index,

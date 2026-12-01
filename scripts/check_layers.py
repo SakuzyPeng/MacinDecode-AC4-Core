@@ -61,6 +61,8 @@ DECODE_LAYERS: dict[str, str] = {
     "ajoc": SYNTAX,
     "audio_syntax": SYNTAX,
     "full_ajoc": DSP,
+    "native": DSP,
+    "native_syntax": SYNTAX,
     "channel": SYNTAX,
     "channel::matrix": DSP,
     "var_element": SYNTAX,

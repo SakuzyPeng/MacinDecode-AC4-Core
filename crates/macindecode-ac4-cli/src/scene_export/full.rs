@@ -281,6 +281,11 @@ pub(crate) fn map_full_pcm<'a>(
             )));
         }
         match channel.source {
+            PcmTrackSource::NativeSpeaker(_) => {
+                return Err(FullSceneError::invariant(
+                    "Native speaker track in an A-JOC artifact",
+                ));
+            }
             PcmTrackSource::AjocObject { object_index } => {
                 let count = objects.len();
                 let slot = objects.get_mut(object_index).ok_or_else(|| {

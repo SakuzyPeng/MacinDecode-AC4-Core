@@ -6,6 +6,9 @@
 
 ## 当前活动方向
 
+2026-11-30 已交付原生声道 Full 解码与带扬声器掩码的 WAVE 导出。立体声、5.1 与
+5.1.4 共 12 份 DME 输入建立独立声道基线；已测范围与高频差异见[原生声道验证](NATIVE_CHANNEL_PCM.md)。
+
 截至 2026-08-30，M0–M4、受限 M4.5 与 M6 已完成；M5 已交付 A-JOC Core/Full Scene API，
 direct-object 因缺少真实素材而**无限期搁置**（见
 [ADR-0012](decisions/0012-defer-direct-object.md)），M5 因此保持开放但不再列为在推进的方向；
@@ -856,7 +859,7 @@ FNV-1a 与 16 字节前缀，并严格拒绝尾随 bit；`scripts/emdf_census.py
 零路由媒体。当前非空样本都只是 ID 20、1 字节 `00`、`discard_unknown_payload = true`，其他
 ID/configuration 仍不得标作真实正向验证。
 
-M4.5 只做只读解析：Channel-based PCM 继续延后，不实现 renderer 或设备接入，也不执行 DRC、
+M4.5 交付范围为只读解析；原生声道 PCM 已由后续 Full 解码增量交付。该里程碑不实现 renderer 或设备接入，也不执行 DRC、
 dialog enhancement、gain、custom downmix、loudness correction 或自动 target/dataset 选择。
 EMDF envelope 与 non-A-JOC/A-JOC alternative dataset 原始解析及 keep 状态延续已完成；
 状态所有权和未来只读观察面分别见[架构](ARCHITECTURE.md)与[渲染前输出契约](OUTPUT_CONTRACT.md)，
@@ -873,12 +876,12 @@ direct-object 仍属于 M5，当前没有真实输入与公共场景出口。
 | A-JOC full 对象重建 | 12 条长帧 A-SPX 向量 | 已执行参数差分/插值、对象矩阵、wet/去相关、LFE 插回与终端 QMF 合成。`export-objects-pcm` 输出对象序列，`export-full-adm-bwf` 与 `export-full-damf` 分别封装为 ADM 或 DAMF | 已解释固定相位差与所测参考终端的带宽影响。瞬态 L4 768K 的主要剩余差异来自起始包络的预平坦化与分组限幅。[瞬态归因](ASPX_TRANSIENT_PREFLATTEN_INVESTIGATION.md) | 已支持当前 full 子集，活动 DE 等未覆盖分支显式拒绝 |
 | A-JOC 动态 core（`b_static_dmx = 0`） | 12 条长帧 A-SPX 向量 | 已执行 P1 `5.3` 联合声道矩阵、`5.6`/`5.7.2` 表 188 帧对齐与 A-SPX；`export-core-caf` 对严格固定网格直接写 Apple 布局 | 这是 core 对象场景，不恢复 full/创作对象 identity；CAF 不接受动态/带修饰网格 | 当前已支持的真实可听输出 |
 | Core dialogue enhancement | 当前 A-JOC 向量均为 `b_de_data_present = 0`；DE-positive IMS 样本属于 channel-based | 已解析 `ajoc_dmx_de_data()` 并检测活动 core DE；尚未执行 P2 `5.8.2.4` 的 core DE 矩阵 | 缺少 A-JOC DE-positive 样本与数值参考 | 不阻塞现有 12 条向量；活动 DE 返回 `unsupported.coding_path` |
-| Companding | 256K 向量传输控制但全部关闭；其他向量不传输 | 语法、统计和活动检测已实现；`5.7.5` 数值逆处理未实现 | 当前素材没有活动压扩帧，无法验证数值实现 | 不阻塞当前向量；活动压扩返回 `unsupported.coding_path` |
+| Companding | 256K 向量传输控制但全部关闭；其他向量不传输 | 原生声道已实现 `5.7.5`；A-JOC 仍检测并拒绝活动分支 | 原生立体声已取得 7 个活动帧；A-JOC 链仍缺活动样本 | 不阻塞当前向量；活动压扩返回 `unsupported.coding_path` |
 | A-SPX FIC/TIC | 4 818 个声道观测全部未启用 | 语法与使用掩码已解析；交织波形数值分支未实现 | 没有可执行的真实正向样本 | 不阻塞当前向量；活动交织返回 `unsupported.coding_path` |
 | SIMPLE codec mode | 当前 A-JOC 向量均为 A-SPX | 元素路由已区分 SIMPLE；终端 PCM 导出尚未放行 | SIMPLE 与 A-SPX 跨帧切换时的历史状态、绝对时间轴尚未裁决 | 不阻塞当前向量；当前显式拒绝 |
 | 1 024 及以下短帧 | 当前 A-JOC 向量均为 2 048 样本长帧 | 短帧语法与局部工具可处理；终端 PCM 导出尚未放行 | `ts_offset_hfgen = 3` 与全局 6 QMF 时隙历史的关系未明确 | 不阻塞当前向量；当前显式拒绝 |
 | A-JOC 静态 core（`b_static_dmx = 1`） | 当前没有真实正向样本 | 能识别该标志，音频数据重建未实现 | 下混改走 `audio_data_chan()`，不能复用当前动态对象路径 | 不阻塞动态 core；当前显式拒绝 |
-| Channel-based | 八条真实样本，覆盖 `ch_mode = 1/4/5/6/12`；general/music 对照覆盖 DE present/absent | 已识别拓扑、声道模式及 DE/EMDF metadata；PCM 重建入口尚未接通 | 缺少 channel-based 音频重建链路；DE body 仍无非零样本 | 不阻塞 A-JOC core；当前显式拒绝 |
+| Channel-based Full | 12 份 DME 码流，2.0、5.1、5.1.4 共 1,434 AU | 原生 ASF/SIMPLE、A-SPX、逆压扩、A-CPL、S-CPL；Scene 原生 bed 和 `export-channel-pcm` | IMS、原生低复杂度 Core 与其余 codec mode 另行验证。部分低码率高频压力向量仍有数值残差 | [支持子集与逐声道参考](NATIVE_CHANNEL_PCM.md) |
 
 详细证据和规范原因分别保留在[规范可追踪性](SPEC_TRACEABILITY.md)、[测试向量策略](TEST_VECTOR_STRATEGY.md)与
 [core 布局实验记录](experiments/core_decode_layout_observation.json)中。MDCT 声道矩阵修复前后的

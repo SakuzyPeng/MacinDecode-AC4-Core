@@ -52,7 +52,7 @@
       "id": "TS103190-PDF-TABLES-RUST",
       "filename": "generated/ts103190_pdf_tables.rs",
       "generator": "scripts/generate_spec_tables.py",
-      "sha256": "b29bd5fd133d505f9abab4839308f1cd8804dfe3114c7b113ed8397edb5ba32a",
+      "sha256": "c310d9a4b810fc80cbea426aa749e5c0ad46f5e1fb5f63a86e3640963fb29318",
       "distribution": "local-only"
     }
   ],

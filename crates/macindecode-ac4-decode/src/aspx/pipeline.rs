@@ -70,6 +70,8 @@
 //! 滞后分析/合成滤波器组与 `delta_ASPX` 两部分。延迟判据直接量最终 PCM 的总和，
 //! 不在测试里重抄两段各是多少——那样只会证明抄对了。
 
+pub(crate) mod native;
+
 use crate::aspx::bands::AspxBandTables;
 use crate::aspx::dequant::{DequantError, ScaleFactors, dequantise, dequantise_pair};
 use crate::aspx::envelope::{
@@ -1105,6 +1107,8 @@ fn assemble_high_band(
         &mut next_tone,
         sine,
     )?;
+    #[cfg(test)]
+    phase_candidate::native_tone(bands.sbx(), bands.sbz(), sine);
     // `Pseudocode 107`/`108` 把两者依次加到同一个累加器上，因此**对调这两路
     // 是等价变体**：`a + n + s` 与 `a + s + n` 只差一次加法的舍入顺序，注入它
     // 不会有判据响，那不是判据缺口。两路的语义差别在生成侧，由各自的判据管。

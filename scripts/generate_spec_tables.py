@@ -279,6 +279,67 @@ def _derive_quantizers(
     return rows
 
 
+def _acpl_tables(full_scan: bool) -> list[str]:
+    """P1 表 203–208。量化表只写入本地生成文件。"""
+    with open_pdf_section(PDF_PART1, "acpl", full_scan=full_scan) as pdf:
+        pages = (page.extract_text() or "" for page in pdf.pages)
+        text = "\n".join(
+            page
+            for page in pages
+            if "Table 203: Alpha values" in page or "Table 205: Alpha values" in page
+        )
+    result = [
+        '#[allow(clippy::excessive_precision, reason = "保持锁定 PDF 的十进制有效位")]',
+        "pub(crate) mod acpl {",
+    ]
+    for table, name, size in ((203, "FINE", 9), (205, "COARSE", 5)):
+        for number, alpha in ((table, True), (table + 1, False)):
+            section = text.split(f"Table {number}:", 1)[1].split("Table ", 1)[0]
+            rows = [
+                line.split()
+                for line in section.splitlines()
+                if re.match(r"^\d+\s+[-\d]+(?:,\d+)?\s+[-\d]+,", line)
+            ]
+            count = 4 * size - 3 if alpha else size
+            width = 3 if alpha else size + 1
+            if len(rows) != count or any(
+                len(row) != width or int(row[0]) != i for i, row in enumerate(rows)
+            ):
+                raise Failure(f"表 {number} 的行号或尺寸错误")
+            if alpha:
+                values = [(int(row[1]), row[2].replace(",", ".")) for row in rows]
+                if any(not 0 <= beta < size for beta, _ in values):
+                    raise Failure(f"表 {number} 的 beta 列选择越界")
+                result.append(
+                    f"    pub(crate) const ALPHA_{name}: [(usize, f32); {count}] = {_rust_array(values)};"
+                )
+            else:
+                values = [[x.replace(",", ".") for x in row[1:]] for row in rows]
+                result.append(
+                    f"    pub(crate) const BETA_{name}: [[f32; {size}]; {count}] = {_rust_array(values)};"
+                )
+    for number, name in ((207, "BETA3"), (208, "GAMMA")):
+        section = text.split(f"Table {number}:", 1)[1].split("Table ", 1)[0]
+        steps = dict(re.findall(r"^(Fine|Coarse) +([\d ,/]+)$", section, re.MULTILINE))
+        if set(steps) != {"Fine", "Coarse"}:
+            raise Failure(f"表 {number} 的量化步长不完整")
+
+        def literal(value: str) -> str:
+            value = value.replace(" ", "").replace(",", ".")
+            if "/" in value:
+                a, b = map(int, value.split("/"))
+                if not b:
+                    raise Failure(f"表 {number} 除数为零")
+                return f"{a}.0/{b}.0"
+            return str(Decimal(value))
+
+        result.append(
+            f"    pub(crate) const {name}_DELTA: [f32; 2] = "
+            f"[{literal(steps['Fine'])}, {literal(steps['Coarse'])}];"
+        )
+    return [*result, "}", ""]
+
+
 def generate(*, full_scan: bool = False) -> str:
     counts, offsets = extract_sfb(full_scan=full_scan)
     aspx = extract_aspx(full_scan=full_scan)
@@ -391,6 +452,7 @@ def generate(*, full_scan: bool = False) -> str:
             "",
         ]
     )
+    lines.extend(_acpl_tables(full_scan))
     return "\n".join(lines)
 
 

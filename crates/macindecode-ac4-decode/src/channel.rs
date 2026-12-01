@@ -23,7 +23,7 @@ use crate::asf::tables::n_msfbl_bits_48;
 use crate::huffman::{HuffmanError, tables};
 use core::fmt;
 #[cfg(feature = "audio-decode")]
-mod matrix;
+pub(crate) mod matrix;
 use macindecode_ac4_bitstream::reader::{BitReader, ReadError};
 #[cfg(all(test, feature = "audio-decode"))]
 use matrix::*;
@@ -31,8 +31,8 @@ use matrix::*;
 /// 一个声道元素内的最大声道数。
 ///
 /// `var_channel_element()` 只用到 `mono_data()`、`two_channel_data()` 与
-/// `three_channel_data()`，因此上界为 3。`5_X_channel_element()` 与
-/// `7_X_channel_element()` 另有四声道与五声道变体，本模块暂不覆盖。
+/// `three_channel_data()`，因此每个工作区最多三轨。原生四／五轨元素复用共享
+/// 窗口的单轨工作区，再统一执行频域联合矩阵。
 pub const MAX_ELEMENT_CHANNELS: usize = 3;
 
 /// 一个声道元素内的最大 `chparam_info()` 个数。
@@ -590,6 +590,25 @@ impl ChannelElement {
         reader: &mut BitReader<'_>,
         context: ChannelContext,
     ) -> Result<(), ChannelError> {
+        self.parse_pair(reader, context, false)
+    }
+
+    /// 原生立体声元素，独立窗口分支逐声道发送频谱前端选择。
+    /// TS103190-1:v1.4.1:4.2.6.4。
+    pub fn parse_stereo_data(
+        &mut self,
+        reader: &mut BitReader<'_>,
+        context: ChannelContext,
+    ) -> Result<(), ChannelError> {
+        self.parse_pair(reader, context, true)
+    }
+
+    fn parse_pair(
+        &mut self,
+        reader: &mut BitReader<'_>,
+        context: ChannelContext,
+        explicit_frontend: bool,
+    ) -> Result<(), ChannelError> {
         self.reset();
         let shared = reader.read_flag()?;
         self.mdct_stereo_proc = Some(shared);
@@ -600,10 +619,13 @@ impl ChannelElement {
             self.store_layout(0, layout.clone());
             self.store_layout(1, layout);
         } else {
-            let first = parse_sf_info(reader, context)?;
-            let second = parse_sf_info(reader, context)?;
-            self.store_layout(0, first);
-            self.store_layout(1, second);
+            for channel in 0..2 {
+                if explicit_frontend && reader.read_flag()? {
+                    return Err(ChannelError::SpeechFrontendUnsupported);
+                }
+                let layout = parse_sf_info(reader, context)?;
+                self.store_layout(channel, layout);
+            }
         }
         self.channels = 2;
         self.decode_channel(reader, 0)?;
@@ -641,6 +663,19 @@ impl ChannelElement {
             self.decode_channel(reader, channel)?;
         }
         Ok(())
+    }
+
+    /// 四／五轨声道元素共享 sf_info，每条 sf_data 独立消耗频谱码字。
+    #[cfg(feature = "audio-decode")]
+    pub(crate) fn parse_shared_spectrum(
+        &mut self,
+        reader: &mut BitReader<'_>,
+        layout: &AsfWindowLayout,
+    ) -> Result<(), ChannelError> {
+        self.reset();
+        self.channels = 1;
+        self.store_layout(0, layout.clone());
+        self.decode_channel(reader, 0)
     }
 
     fn store_layout(&mut self, index: usize, layout: AsfWindowLayout) {
@@ -719,7 +754,7 @@ impl ChannelElement {
 ///
 /// `b_dual_maxsfb` 与 `b_side_limited` 在 `two_channel_data()` 与
 /// `three_channel_data()` 中均写死为 0（表 26、表 27）。
-fn parse_sf_info(
+pub(crate) fn parse_sf_info(
     reader: &mut BitReader<'_>,
     context: ChannelContext,
 ) -> Result<AsfWindowLayout, ChannelError> {

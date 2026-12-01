@@ -22,6 +22,7 @@ respective owners and are referenced only to describe compatibility.
 - **Presentation metadata**: Read-only loudness/DRC/DE syntax, alternative OAMD, opaque EMDF routing and census
 - **Metadata-only sessions**: Source-AU presentation/audio/OAMD observation without PCM reconstruction, with Core grid and speaker-layout reports
 - **OAMD timeline**: Cross-frame state continuity, intra-frame updates, ramps, and post-seek integrity marking
+- **Native Full channel decoding** produces labeled stereo, 5.1 and 5.1.4 speaker PCM through the Rust Scene API and Float32 WAVE export. [Coverage and reference results](docs/NATIVE_CHANNEL_PCM.md)
 - **Audio core decoding**: Dequantization, IMDCT, joint channel matrix, A-SPX spectral extension & QMF synthesis
 - **A-JOC full reconstruction**: Object matrix, wet/decorrelation, LFE reinsertion, terminal QMF synthesis
 - **Scene Rust API**: Container-independent borrowed views, session control plane, presentation selection, and structured errors
@@ -100,7 +101,7 @@ cargo test -p macindecode-ac4-cli --features audio-decode -- --ignored
 
 ## Basic Usage
 
-Here are the three most commonly used commands. See the [CLI Usage Guide](docs/CLI_USAGE.md) for the full reference of all 10 subcommands.
+Here are the three most commonly used commands. See the [CLI Usage Guide](docs/CLI_USAGE.md) for the full reference of all 11 subcommands.
 
 **Inspect a bitstream** — output structured JSON of container, topology, and syntax:
 
@@ -144,7 +145,7 @@ macindecode-ac4-perf ──→ scene / decode / mp4 / bitstream (internal)
 | [`macindecode-ac4-decode`](crates/macindecode-ac4-decode) | ASF/A-SPX/A-JOC reconstruction, QMF, Table 188 alignment, and the Full engine | ✅ |
 | [`macindecode-ac4-metadata`](crates/macindecode-ac4-metadata) | Source-AU metadata sessions without PCM, state inheritance, and Core grid criteria | ✅ |
 | [`macindecode-ac4-inspect`](crates/macindecode-ac4-inspect) | File-level MP4/raw AC-4 aggregation, JSON DTOs, and stable text rendering | — |
-| [`macindecode-ac4-scene`](crates/macindecode-ac4-scene) | `Ac4SceneFrame` contract and streaming Rust API for A-JOC Core/Full | ✅ |
+| [`macindecode-ac4-scene`](crates/macindecode-ac4-scene) | `Ac4SceneFrame` contract and streaming Rust API for native Full and A-JOC Core/Full | ✅ |
 | [`macindecode-ac4-mp4`](crates/macindecode-ac4-mp4) | ISO BMFF boxes, `dac4`, bounded AUs, sample table, and edit/priming timeline | ✅ |
 | [`macindecode-ac4-cli`](crates/macindecode-ac4-cli) | `macinac4` tool: inspect, trace, PCM/ADM/DAMF/CAF export | — |
 | `macindecode-ac4-perf` | Unpublished Session timing, allocation, and hotspot-sampling harness | — |
@@ -172,7 +173,7 @@ MP4 / raw AC-4
 | M2 TOC & topology | ✅ | Presentation/Group/Substream, random access state machine |
 | M3 OAMD & timeline | ✅ | Cross-frame state, intra-frame updates, post-seek integrity |
 | M4 Audio core baseline | ✅ | Dequant→IMDCT→A-SPX, 12 A-JOC media bit-exact core/A-SPX baselines frozen |
-| M4.5 Presentation/Metadata | ✅ (limited) | Read-only parsing and DE/EMDF real-media gates complete; alternative, non-empty DE bodies, and other EMDF types still await samples |
+| M4.5 Presentation/Metadata | ✅ (limited) | Read-only parsing and DE/EMDF real-media gates complete; native samples carry non-empty DE bodies. DE parameter reconstruction, alternatives and other EMDF types still await independent verification |
 | M5 Scene API | 🟡 (A-JOC delivered) | A-JOC Core/Full borrowed Rust API delivered; core/A-SPX baselines, CoreCAF, ADM/DAMF diagnostic renderers, and Full batch exports all use it; only the direct-object branch is deferred indefinitely for lack of real material ([ADR-0012](docs/decisions/0012-defer-direct-object.md), with direct-object bitstreams still explicitly rejected), and the milestone remains open because its exit criteria are unmet |
 | M6 Full A-JOC reconstruction | ✅ | Object matrix/wet/LFE/terminal QMF synthesis, third bit-exact baseline frozen |
 | M7 Architecture, ABI & robustness | 🚧 | syntax/decode/scene extraction, ARM64 performance baselines, and QMF optimizations complete; C ABI, fuzzing, and x86-64 measurements pending |
@@ -194,7 +195,7 @@ For detailed progress, known limitations, and the audio reconstruction support m
 | Document | Description |
 |---|---|
 | [Architecture](docs/ARCHITECTURE.md) | Target boundaries, dependency direction, time model, numeric strategy |
-| [CLI Usage Guide](docs/CLI_USAGE.md) | Complete reference for all 10 subcommands |
+| [CLI Usage Guide](docs/CLI_USAGE.md) | Complete reference for all 11 subcommands |
 | [CLI Output Contract v1](docs/CLI_OUTPUT_CONTRACT.md) | Machine-readable JSON stdout/stderr specification |
 | [Multi-platform Binary Releases](docs/BINARY_RELEASE.md) | Six-target builds, GitHub Releases, and SHA-256 verification |
 | [CI & Cross-platform Bit-exact Regression](docs/CI.md) | Six-platform PCM gates, public fixtures, faster specification extraction, and local execution |

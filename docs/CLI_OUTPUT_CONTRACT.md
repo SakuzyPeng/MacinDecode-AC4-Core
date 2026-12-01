@@ -573,3 +573,11 @@ presentation 选择语义与 `export-core-pcm` 相同。
 
 省略 `--presentation` 时使用 `AutoUnique`，只有一个 eligible presentation 才成功；
 显式参数按零基下标选择。选择失败使用既有 `selection.invalid`，成功 wire schema 不变。
+
+### 5.15 `export-channel-pcm`
+
+artifact 为 `channel_pcm_wave`，`scale = "normalized"`，`bandwidth = "full"`，
+`channel_order = "wave_speaker_mask"`。每个 track 包含物理 `substream`、零基
+`output_channel` 和 `speaker`。声道顺序为 L、R、C、LFE、Ls、Rs、Ltf、Rtf、Ltr、Rtr
+在布局中的有效子集。三种 WAVE 掩码分别为 `0x3`、`0x60f`、`0x2d60f`。
+布局变化、解码失败或目标路径已存在时不提交 WAV。

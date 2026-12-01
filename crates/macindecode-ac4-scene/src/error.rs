@@ -113,6 +113,9 @@ pub enum UnsupportedReason {
         limit: usize,
     },
     ChannelBased,
+    ImsPresentation,
+    NativeCore,
+    NativeChannelTool(&'static str),
     DirectObject,
     Mixed,
     EmptyScene,
@@ -192,7 +195,10 @@ impl fmt::Display for UnsupportedReason {
                 formatter,
                 "Presentation {what} count {declared} exceeds the current scene implementation limit {limit}"
             ),
-            Self::ChannelBased => formatter.write_str("Channel-based scenes are not yet supported by this API"),
+            Self::ImsPresentation => formatter.write_str("Immersive Stereo presentation decoding is unsupported"),
+            Self::NativeCore => formatter.write_str("Native channel decoding requires Full mode"),
+            Self::NativeChannelTool(tool) => write!(formatter, "Unsupported native channel configuration or tool: {tool}"),
+            Self::ChannelBased => formatter.write_str("Unsupported channel-based scene"),
             Self::DirectObject => {
                 formatter.write_str("Direct-object has no real-PCM validation and is explicitly rejected")
             }
@@ -284,6 +290,10 @@ impl core::error::Error for UnsupportedReason {}
 #[non_exhaustive]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BitstreamFailure {
+    NativeAudio(&'static str),
+    #[cfg(feature = "audio-decode")]
+    NativeSyntax(macindecode_ac4_decode::native::NativeSyntaxError),
+    NativeSubstream(macindecode_ac4_bitstream::AudioSubstreamError),
     Topology(TopologyError),
     PresentationSubstream(PresentationSubstreamError),
     PresentationSubstreamGroupGain(PresentationSubstreamGroupGainStateError),
@@ -309,6 +319,10 @@ pub enum BitstreamFailure {
 impl fmt::Display for BitstreamFailure {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {
+            #[cfg(feature = "audio-decode")]
+            Self::NativeSyntax(error) => write!(formatter, "Native channel element: {error}"),
+            Self::NativeAudio(reason) => formatter.write_str(reason),
+            Self::NativeSubstream(error) => write!(formatter, "{error}"),
             Self::Topology(error) => write!(formatter, "{error}"),
             Self::PresentationSubstream(error) => write!(formatter, "{error}"),
             Self::PresentationSubstreamGroupGain(error) => write!(formatter, "{error}"),
@@ -345,6 +359,10 @@ impl fmt::Display for BitstreamFailure {
 impl core::error::Error for BitstreamFailure {
     fn source(&self) -> Option<&(dyn core::error::Error + 'static)> {
         match self {
+            #[cfg(feature = "audio-decode")]
+            Self::NativeSyntax(error) => Some(error),
+            Self::NativeAudio(_) => None,
+            Self::NativeSubstream(error) => Some(error),
             Self::Topology(error) => Some(error),
             Self::PresentationSubstream(error) => Some(error),
             Self::PresentationSubstreamGroupGain(error) => Some(error),

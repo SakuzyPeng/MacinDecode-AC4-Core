@@ -79,6 +79,11 @@ impl ChannelSynthesis {
         })
     }
 
+    #[cfg(feature = "audio-decode")]
+    pub(crate) fn reset(&mut self) {
+        self.overlap.clear();
+    }
+
     /// 本声道的全块长度。
     #[must_use]
     pub const fn frame_length(&self) -> u16 {
