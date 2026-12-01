@@ -174,6 +174,9 @@ fn full_batch_error(error: SceneBatchError) -> CliError {
         SceneBatchError::Invariant(message) => {
             full_error(DiagnosticCode::InternalInvariantFailed, message)
         }
+        SceneBatchError::WaveSize(message) => {
+            full_error(DiagnosticCode::OutputWriteFailed, message)
+        }
         SceneBatchError::Failed(message) => full_error(DiagnosticCode::ParseFailed, message),
     }
 }

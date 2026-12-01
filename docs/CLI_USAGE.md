@@ -134,7 +134,8 @@ cargo run -p macindecode-ac4-cli --features audio-decode --bin macinac4 -- \
 当前源码提供这个命令，从已支持的原生 2.0、5.1 或 5.1.4 presentation 导出 Full 声道 PCM。命令需要
 `audio-decode`。输出是带真实扬声器掩码的 Float32 WAVE，幅度与 Rust Scene 一致，
 MP4 的 edit list 在写出前应用一次。用 `--presentation N` 选择 presentation 的零基下标；
-输出路径必须尚未存在。
+输出路径必须尚未存在。RIFF 的 32 位块长度限制了节目时长，48 kHz 的 5.1.4 输出最多约
+37 分 17 秒。超过上限时，命令在分配整段声道缓冲前返回 `output.write_failed`。
 
 ```bash
 macinac4 export-channel-pcm input.m4a --output speakers.wav

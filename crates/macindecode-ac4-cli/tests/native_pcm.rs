@@ -159,6 +159,28 @@ fn native_scene_tracks_reset_seek_and_recovery() {
     ));
 }
 #[test]
+fn oversized_raw_wave_is_rejected_before_decoding_the_second_packet() {
+    let mut packet = Vec::new();
+    wrap(&synthetic(0, true, true), &mut packet);
+    // 每 AU 2048 个六声道 Float32 样本。重复序号确保晚检查会先报连续性错误。
+    let dir = tempfile::tempdir().unwrap();
+    let input = dir.path().join("long.ac4");
+    let output = dir.path().join("out.wav");
+    fs::write(&input, packet.repeat(87_382)).unwrap();
+    let result = cli(&input, &output);
+    assert!(!result.status.success());
+    let diagnostic: Value = serde_json::from_slice(&result.stderr).unwrap();
+    assert_eq!(diagnostic["code"], "output.write_failed");
+    assert!(
+        diagnostic["message"]
+            .as_str()
+            .unwrap()
+            .contains("32-bit WAVE limit")
+    );
+    assert!(!output.exists());
+}
+
+#[test]
 fn writes_speaker_mask_and_commits_only_a_continuous_complete_stream() {
     let dir = tempfile::tempdir().unwrap();
     let input = dir.path().join("test.ac4");

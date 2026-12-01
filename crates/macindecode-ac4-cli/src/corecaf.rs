@@ -676,6 +676,9 @@ mod enabled {
             SceneBatchError::Invariant(message) => {
                 caf_error(DiagnosticCode::InternalInvariantFailed, message)
             }
+            SceneBatchError::WaveSize(message) => {
+                caf_error(DiagnosticCode::OutputWriteFailed, message)
+            }
             SceneBatchError::Failed(message) => caf_error(DiagnosticCode::ParseFailed, message),
         }
     }

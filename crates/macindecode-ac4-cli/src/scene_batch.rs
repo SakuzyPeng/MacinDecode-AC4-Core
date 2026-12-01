@@ -44,6 +44,8 @@ pub(crate) enum SceneBatchError {
     Invariant(String),
     /// 容器、码流或 DSP 解码失败。
     Failed(String),
+    /// 呈现 PCM 的长度超出 RIFF 输出格式的表示范围。
+    WaveSize(&'static str),
 }
 
 impl SceneBatchError {
@@ -285,6 +287,23 @@ fn collect_batch(
     }
 }
 
+fn raw_frame_length(toc: &Ac4Toc) -> Result<u16, SceneBatchError> {
+    toc.codec_frame_len_base(1)
+        .ok_or_else(|| SceneBatchError::unsupported("Cannot derive raw AC-4 frame length"))
+}
+
+/// 只读同步帧和 TOC 头，整段 WAV 的长度校验可以在首次分配声道缓冲前完成。
+fn raw_duration_samples(data: &[u8]) -> Result<u64, SceneBatchError> {
+    SyncFrameIter::new(data).try_fold(0u64, |samples, item| {
+        let frame = item.map_err(|e| SceneBatchError::Failed(e.to_string()))?;
+        let toc =
+            Ac4Toc::parse(frame.raw_frame).map_err(|e| SceneBatchError::Failed(e.to_string()))?;
+        samples
+            .checked_add(u64::from(raw_frame_length(&toc)?))
+            .ok_or_else(|| SceneBatchError::Failed("Raw AC-4 timeline overflow".to_owned()))
+    })
+}
+
 fn collect_raw(
     data: &[u8],
     selection: PresentationSelection,
@@ -298,8 +317,12 @@ fn collect_raw(
             .with_decode_mode(mode)
             .with_core_band_diagnostics(collect_core_band_pcm),
     );
+    let output_frames = (collect_pcm == Some(ScenePath::ChannelBased))
+        .then(|| raw_duration_samples(data))
+        .transpose()?;
     let mut accumulator = SceneBatchAccumulator::new(
-        None,
+        output_frames,
+        0,
         mode,
         collect_pcm,
         collect_metadata,
@@ -333,9 +356,7 @@ fn collect_raw(
             context,
         )?;
 
-        let frame_len = toc
-            .codec_frame_len_base(1)
-            .ok_or_else(|| SceneBatchError::unsupported("Cannot derive raw AC-4 frame length"))?;
+        let frame_len = raw_frame_length(&toc)?;
         frame_start = frame_start
             .checked_add(i64::from(frame_len))
             .ok_or_else(|| SceneBatchError::Failed("Raw AC-4 timeline overflow".to_owned()))?;
@@ -389,9 +410,6 @@ fn collect_mp4(
     let priming = timeline
         .priming_samples(sample_rate)
         .map_err(|error| SceneBatchError::Failed(error.to_string()))?;
-    let capacity_hint = output_duration
-        .checked_add(priming)
-        .and_then(|samples| usize::try_from(samples).ok());
     let presentation_shift = timeline
         .presentation_sample_shift(sample_rate)
         .map_err(|error| SceneBatchError::Failed(error.to_string()))?;
@@ -402,7 +420,8 @@ fn collect_mp4(
             .with_core_band_diagnostics(collect_core_band_pcm),
     );
     let mut accumulator = SceneBatchAccumulator::new(
-        capacity_hint,
+        Some(output_duration),
+        priming,
         mode,
         collect_pcm,
         collect_metadata,
@@ -563,16 +582,25 @@ struct SceneBatchAccumulator {
 
 impl SceneBatchAccumulator {
     fn new(
-        capacity_hint: Option<usize>,
+        output_frames: Option<u64>,
+        priming: u64,
         mode: DecodeMode,
         collect_pcm: Option<ScenePath>,
         collect_metadata: bool,
         collect_core_band_pcm: bool,
     ) -> Self {
+        let capacity_hint = output_frames
+            .and_then(|n| n.checked_add(priming))
+            .and_then(|n| usize::try_from(n).ok());
         Self {
             mode,
             path: collect_pcm.unwrap_or(ScenePath::Ajoc),
-            pcm: collect_pcm.map(|_| ScenePcmAccumulator::new(capacity_hint, mode)),
+            pcm: collect_pcm.map(|_| ScenePcmAccumulator {
+                mode,
+                pcm: None,
+                capacity_hint,
+                output_frames,
+            }),
             core_band_pcm: collect_core_band_pcm
                 .then(|| CoreBandPcmAccumulator::new(capacity_hint)),
             metadata: collect_metadata.then(|| MetadataAccumulator::new(mode)),
@@ -1224,17 +1252,10 @@ struct ScenePcmAccumulator {
     mode: DecodeMode,
     pcm: Option<PcmBatch>,
     capacity_hint: Option<usize>,
+    output_frames: Option<u64>,
 }
 
 impl ScenePcmAccumulator {
-    fn new(capacity_hint: Option<usize>, mode: DecodeMode) -> Self {
-        Self {
-            mode,
-            pcm: None,
-            capacity_hint,
-        }
-    }
-
     fn append(&mut self, frame: Ac4SceneFrame<'_>) -> Result<(), SceneBatchError> {
         let timeline = frame.timeline();
         let native = frame.presentation().path() == ScenePath::ChannelBased;
@@ -1293,6 +1314,13 @@ impl ScenePcmAccumulator {
                 append(&mut channel.samples, track.normalized_samples)?;
             }
         } else {
+            if native {
+                let frames = self.output_frames.ok_or_else(|| {
+                    SceneBatchError::Invariant("Missing native WAVE duration".into())
+                })?;
+                crate::corepcm::wave_chunk_sizes(frames, tracks.len())
+                    .map_err(SceneBatchError::WaveSize)?;
+            }
             let mut owned_tracks = Vec::with_capacity(tracks.len());
             for (output_index, track) in tracks.iter().enumerate() {
                 let mut samples = Vec::new();

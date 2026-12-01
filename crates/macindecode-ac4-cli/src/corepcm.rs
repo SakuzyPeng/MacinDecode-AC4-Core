@@ -302,6 +302,9 @@ fn scene_batch_error(
         SceneBatchError::Failed(message) => {
             CliError::new(command, DiagnosticCode::ParseFailed, message)
         }
+        SceneBatchError::WaveSize(message) => {
+            CliError::new(command, DiagnosticCode::OutputWriteFailed, message)
+        }
     }
 }
 
@@ -521,6 +524,20 @@ fn layout(pcm: &PcmBatch) -> Result<(usize, usize), String> {
     Ok((frames, pcm.tracks.len()))
 }
 
+/// WAVEFORMATEXTENSIBLE Float32 的 data 与 RIFF 块长度，均以字节计。
+#[cfg(feature = "audio-decode")]
+pub(crate) fn wave_chunk_sizes(frames: u64, channels: usize) -> Result<(u32, u32), &'static str> {
+    let data_size = frames
+        .checked_mul(channels as u64)
+        .and_then(|samples| samples.checked_mul(size_of::<f32>() as u64))
+        .and_then(|bytes| u32::try_from(bytes).ok())
+        .ok_or("data chunk exceeds the 32-bit WAVE limit; RF64 is required")?;
+    let riff_size = data_size
+        .checked_add(72)
+        .ok_or("RIFF size exceeds the 32-bit WAVE limit")?;
+    Ok((data_size, riff_size))
+}
+
 /// 写出 32 位浮点 WAVE。
 ///
 /// 使用 40 字节 WAVEFORMATEXTENSIBLE `fmt `、`fact` 与 `data`。DIRECTOUT 声道
@@ -545,14 +562,8 @@ fn write_wave<W: std::io::Write>(
         .checked_mul(BYTES_PER_SAMPLE)
         .and_then(|value| u16::try_from(value).ok())
         .ok_or("blockAlign exceeds u16")?;
-    let data_size = frames
-        .checked_mul(usize::from(block_align))
-        .and_then(|value| u32::try_from(value).ok())
-        .ok_or("data chunk exceeds the 32-bit WAVE limit; RF64 is required")?;
+    let (data_size, riff_size) = wave_chunk_sizes(frames as u64, channels)?;
     let frames_u32 = u32::try_from(frames).map_err(|_| "fact sample-frame count exceeds u32")?;
-    let riff_size = data_size
-        .checked_add(72)
-        .ok_or("RIFF size exceeds the 32-bit WAVE limit")?;
     let bytes_per_second = pcm
         .sample_rate
         .checked_mul(u32::from(block_align))
@@ -776,6 +787,16 @@ mod tests {
             objects_batch_error(SceneBatchError::Failed("帧解析失败".to_owned())).code,
             DiagnosticCode::ParseFailed
         );
+    }
+
+    #[test]
+    fn wave_size_includes_the_riff_header_at_the_ten_channel_limit() {
+        assert_eq!(
+            wave_chunk_sizes(107_374_180, 10),
+            Ok((4_294_967_200, 4_294_967_272))
+        );
+        assert!(wave_chunk_sizes(107_374_181, 10).is_err());
+        assert!(wave_chunk_sizes(u64::MAX, 10).is_err());
     }
 
     /// 头部字段与交织顺序逐字节固定。

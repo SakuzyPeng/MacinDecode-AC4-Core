@@ -75,6 +75,7 @@ fn batch_error(error: SceneBatchError) -> CliError {
         SceneBatchError::Invariant(message) => {
             cli_error(DiagnosticCode::InternalInvariantFailed, message)
         }
+        SceneBatchError::WaveSize(message) => cli_error(DiagnosticCode::OutputWriteFailed, message),
         SceneBatchError::Failed(message) => cli_error(DiagnosticCode::ParseFailed, message),
     }
 }
