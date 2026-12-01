@@ -39,7 +39,8 @@ RATE = 48000
 REFERENCE_SCALE = 0.5
 
 
-def reference_pcm(path, kind, channels):
+def reference_pcm(path, kind, *, speaker_mask):
+    channels = speaker_mask.bit_count()
     if kind == "interleaved_f32le":
         if path.stat().st_size % (channels * 4):
             raise ValueError("参考 Float32 文件长度与声道数不符")
@@ -94,6 +95,11 @@ def reference_pcm(path, kind, channels):
             or fmt[24:40] != bytes.fromhex("0100000000001000800000aa00389b71")
         ):
             raise ValueError("参考 WAVE extensible 子格式无效")
+        declared_mask = struct.unpack_from("<I", fmt, 20)[0]
+        if declared_mask and declared_mask != speaker_mask:
+            raise ValueError(
+                f"参考 WAVE 扬声器掩码 {declared_mask:#x} 与声明布局 {speaker_mask:#x} 不一致"
+            )
     elif codec != 1:
         raise ValueError("参考 WAVE 子格式不是 PCM")
     if (n, rate, byte_rate, align, bits) != (channels, RATE, RATE * 2 * channels, 2 * channels, 16):
@@ -128,7 +134,7 @@ def compare_case(root: Path, case: dict) -> dict:
         raise ValueError("输入、参考 PCM 与本地 PCM 必须是不同文件")
     local, rate = float_wave(files["local"][0], speaker_mask=mask)
     n = len(speakers)
-    reference = reference_pcm(files["reference"][0], case["reference_format"], n)
+    reference = reference_pcm(files["reference"][0], case["reference_format"], speaker_mask=mask)
     finite_pcm(local, "本地")
     finite_pcm(reference, "参考")
     frames = integer(case["access_units"], "access units", 1)
