@@ -7,6 +7,8 @@
 
 #[path = "common/consistency_fixture.rs"]
 mod fixture;
+#[path = "common/temp_dir.rs"]
+mod temp_dir;
 
 use fixture::{CASES, Case, FRAME_SAMPLES, FRAMES};
 use macindecode_ac4_decode::full_ajoc::{
@@ -15,12 +17,8 @@ use macindecode_ac4_decode::full_ajoc::{
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use std::{
-    fs,
-    path::PathBuf,
-    process::Command,
-    sync::atomic::{AtomicU64, Ordering},
-};
+use std::{fs, process::Command};
+use temp_dir::TempDir;
 
 fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
@@ -197,25 +195,6 @@ fn fixture_registry_is_complete() {
     assert!(!registry_matches(&missing));
 }
 
-struct Scratch(PathBuf);
-impl Scratch {
-    fn new() -> Self {
-        static SERIAL: AtomicU64 = AtomicU64::new(0);
-        let path = std::env::temp_dir().join(format!(
-            "macinac4-consistency-{}-{}",
-            std::process::id(),
-            SERIAL.fetch_add(1, Ordering::Relaxed)
-        ));
-        fs::create_dir(&path).unwrap();
-        Self(path)
-    }
-}
-impl Drop for Scratch {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
 fn wave_data(wave: &[u8], channels: usize) -> &[u8] {
     assert_eq!(&wave[..4], b"RIFF");
     assert_eq!(
@@ -245,13 +224,13 @@ fn wave_data(wave: &[u8], channels: usize) -> &[u8] {
 
 #[test]
 fn cli_pcm_matches_engine_and_tracks() {
-    let scratch = Scratch::new();
+    let scratch = TempDir::new();
     for case in CASES {
         let engine = decode(&mut FullAjocDecoder::new(), case);
-        let source = scratch.0.join(format!("{}.ac4", case.name));
+        let source = scratch.path().join(format!("{}.ac4", case.name));
         fs::write(&source, fixture::sync_stream(case)).unwrap();
         for (stage, name) in ["core", "aspx", "objects"].iter().enumerate() {
-            let destination = scratch.0.join(format!("{}-{name}.wav", case.name));
+            let destination = scratch.path().join(format!("{}-{name}.wav", case.name));
             let command = format!("export-{name}-pcm");
             let result = Command::new(env!("CARGO_BIN_EXE_macinac4"))
                 .args([
@@ -384,15 +363,15 @@ fn fingerprints_reject_pcm_bit_order_and_length_changes() {
 
 #[test]
 fn cli_rejects_missing_empty_and_truncated_inputs() {
-    let scratch = Scratch::new();
-    let missing = scratch.0.join("missing.ac4");
-    let empty = scratch.0.join("empty.ac4");
-    let truncated = scratch.0.join("truncated.ac4");
+    let scratch = TempDir::new();
+    let missing = scratch.path().join("missing.ac4");
+    let empty = scratch.path().join("empty.ac4");
+    let truncated = scratch.path().join("truncated.ac4");
     fs::write(&empty, []).unwrap();
     let stream = fixture::sync_stream(CASES[1]);
     fs::write(&truncated, &stream[..stream.len() - 3]).unwrap();
     for source in [missing, empty, truncated] {
-        let destination = scratch.0.join("should-not-exist.wav");
+        let destination = scratch.path().join("should-not-exist.wav");
         let result = Command::new(env!("CARGO_BIN_EXE_macinac4"))
             .arg("export-objects-pcm")
             .arg(source)

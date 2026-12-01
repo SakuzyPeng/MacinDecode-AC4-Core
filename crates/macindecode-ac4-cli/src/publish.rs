@@ -18,12 +18,17 @@ pub(crate) fn on_rename_error(temp: &Path, output: &Path, error: io::Error) -> i
 }
 
 #[cfg(test)]
+#[path = "../tests/common/temp_dir.rs"]
+mod temp_dir;
+
+#[cfg(test)]
 mod tests {
     use super::*;
+    use temp_dir::TempDir;
 
     #[test]
     fn unsupported_rename_falls_back_without_clobbering() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = TempDir::new();
         let temp = dir.path().join("pending");
         let output = dir.path().join("output");
         fs::write(&temp, b"first").unwrap();

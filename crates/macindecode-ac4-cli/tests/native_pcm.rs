@@ -5,6 +5,10 @@
     clippy::arithmetic_side_effects,
     reason = "测试构造定长码流并按 RIFF 的固定字段验证原始字节"
 )]
+
+#[path = "common/temp_dir.rs"]
+mod temp_dir;
+
 use macindecode_ac4_mp4::Ac4Mp4;
 use macindecode_ac4_scene::{
     Ac4DecoderConfig, Ac4DecoderSession, AccessUnit, AccessUnitContext, BedKind, DecodeMode,
@@ -16,6 +20,7 @@ use std::{
     path::{Path, PathBuf},
     process::{Command, Output},
 };
+use temp_dir::TempDir;
 
 fn pack(s: &str) -> Vec<u8> {
     let bits: Vec<_> = s.bytes().filter(|c| matches!(*c, b'0' | b'1')).collect();
@@ -163,7 +168,7 @@ fn oversized_raw_wave_is_rejected_before_decoding_the_second_packet() {
     let mut packet = Vec::new();
     wrap(&synthetic(0, true, true), &mut packet);
     // 每 AU 2048 个六声道 Float32 样本。重复序号确保晚检查会先报连续性错误。
-    let dir = tempfile::tempdir().unwrap();
+    let dir = TempDir::new();
     let input = dir.path().join("long.ac4");
     let output = dir.path().join("out.wav");
     fs::write(&input, packet.repeat(87_382)).unwrap();
@@ -182,7 +187,7 @@ fn oversized_raw_wave_is_rejected_before_decoding_the_second_packet() {
 
 #[test]
 fn writes_speaker_mask_and_commits_only_a_continuous_complete_stream() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = TempDir::new();
     let input = dir.path().join("test.ac4");
     let output = dir.path().join("out.wav");
     for (surround, n, mask) in [(false, 2, 3), (true, 6, 0x60f)] {
@@ -226,7 +231,7 @@ fn writes_speaker_mask_and_commits_only_a_continuous_complete_stream() {
 #[ignore = "需要两组已登记的 DME 原生声道向量"]
 fn all_native_waves_match_session_planes_and_one_mp4_edit() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../vectors");
-    let tmp = tempfile::tempdir().unwrap();
+    let tmp = TempDir::new();
     let mut tested = 0;
     for case in ["probe_bed_only", "probe_dme_native_highband"] {
         let provenance: Value =
@@ -380,7 +385,7 @@ fn both_views_of_the_same_ims_audio_remain_unsupported() {
 
 #[test]
 fn concurrent_exports_publish_exactly_one_complete_file() {
-    let dir = tempfile::tempdir().unwrap();
+    let dir = TempDir::new();
     let input = dir.path().join("pair.ac4");
     let output = dir.path().join("pair.wav");
     let mut stream = Vec::new();
