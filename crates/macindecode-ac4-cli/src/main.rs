@@ -11,6 +11,8 @@ mod damf;
 mod metadata_batch;
 #[cfg(feature = "audio-decode")]
 mod pcm_batch;
+#[cfg(feature = "audio-decode")]
+mod publish;
 #[cfg(test)]
 #[path = "../tests/common/result_schema.rs"]
 mod result_schema;

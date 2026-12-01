@@ -279,13 +279,8 @@ fn write_atomic_full_adm(
 }
 
 fn publish_temp_noclobber(temp: &Path, output: &Path) -> Result<(), CliError> {
-    match fs::hard_link(temp, output) {
-        Ok(()) => {
-            // 临时文件与目标同目录；hard link 原子发布完整 inode，且不会替换
-            // 写入期间出现的目标。目标已提交后，清理临时链接失败不回滚结果。
-            drop(fs::remove_file(temp));
-            Ok(())
-        }
+    match crate::publish::by_hard_link(temp, output) {
+        Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Err(full_error(
             DiagnosticCode::OutputExists,
             format!(

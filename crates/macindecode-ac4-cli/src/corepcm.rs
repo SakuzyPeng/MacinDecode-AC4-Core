@@ -445,17 +445,19 @@ fn write_atomic_wave_for(
         })?;
         drop(writer);
         ensure_output_absent_for(command, output)?;
-        renamore::rename_exclusive(&temp, output).map_err(|error| {
-            CliError::new(
-                command,
-                if error.kind() == std::io::ErrorKind::AlreadyExists {
-                    DiagnosticCode::OutputExists
-                } else {
-                    DiagnosticCode::OutputCommitFailed
-                },
-                format!("Failed to commit PCM output: {error}"),
-            )
-        })?;
+        renamore::rename_exclusive(&temp, output)
+            .or_else(|error| crate::publish::on_rename_error(&temp, output, error))
+            .map_err(|error| {
+                CliError::new(
+                    command,
+                    if error.kind() == std::io::ErrorKind::AlreadyExists {
+                        DiagnosticCode::OutputExists
+                    } else {
+                        DiagnosticCode::OutputCommitFailed
+                    },
+                    format!("Failed to commit PCM output: {error}"),
+                )
+            })?;
         Ok(())
     })();
     if result.is_err() {

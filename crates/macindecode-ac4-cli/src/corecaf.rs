@@ -510,13 +510,8 @@ mod enabled {
     }
 
     fn publish_temp_noclobber(temp: &Path, output: &Path) -> Result<(), CliError> {
-        match fs::hard_link(temp, output) {
-            Ok(()) => {
-                // 同目录 hard link 原子发布完整 inode；目标名已成功提交后，临时链接
-                // 清理失败不应把完整产物伪报为导出失败。
-                drop(fs::remove_file(temp));
-                Ok(())
-            }
+        match crate::publish::by_hard_link(temp, output) {
+            Ok(()) => Ok(()),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Err(caf_error(
                 DiagnosticCode::OutputExists,
                 format!(
