@@ -1323,35 +1323,36 @@ fn resolve_audio_source(
     }
 
     if let Some((group, hsf, info)) = channel_source {
-        let shared_with_ims = info.substream_index().is_some_and(|index| {
-            topology
-                .presentations()
-                .iter()
-                .filter(|p| p.presentation_version == 2)
-                .any(|ims| {
-                    ims.group_indices()
-                        .iter()
-                        .filter_map(|&g| topology.groups().get(g as usize))
-                        .any(|group| {
-                            group
-                                .substreams()
-                                .iter()
-                                .filter_map(SubstreamInfo::substream_index)
-                                .any(|base| {
-                                    index
-                                        .checked_sub(base)
-                                        .is_some_and(|off| off < group.frame_rate_factor)
-                                })
-                        })
-                })
+        // TS103190-2:v1.3.1:6.2.7.1。不同 presentation 或 group 可以引用同一物理载荷。
+        let mut references = topology.presentations().iter().filter(|other| {
+            other.group_indices().iter().any(|&group_index| {
+                if group_index == group {
+                    return true;
+                }
+                let (Some(index), Some(other_group)) = (
+                    info.substream_index(),
+                    topology.groups().get(group_index as usize),
+                ) else {
+                    return false;
+                };
+                other_group
+                    .substreams()
+                    .iter()
+                    .filter_map(SubstreamInfo::substream_index)
+                    .any(|base| {
+                        index
+                            .checked_sub(base)
+                            .is_some_and(|off| off < other_group.frame_rate_factor)
+                    })
+            })
         });
-        let reason = if presentation.presentation_version == 2 || shared_with_ims {
+        let reason = if references.clone().any(|p| p.presentation_version == 2) {
             Some(UnsupportedReason::ImsPresentation)
         } else if decode_mode == DecodeMode::Core {
             Some(UnsupportedReason::NativeCore)
         } else if conflicting_channels
             || hsf
-            || presentation.substream.is_some_and(|p| p.alternative)
+            || references.any(|p| p.substream.is_some_and(|s| s.alternative))
         {
             Some(UnsupportedReason::NativeChannelTool(
                 "multiple, HSF or alternative substreams",
@@ -3542,6 +3543,44 @@ mod tests {
                 declared: 1
             })
         );
+    }
+
+    #[cfg(feature = "audio-decode")]
+    #[test]
+    fn native_audio_rejects_alternative_metadata_only_on_the_shared_source() {
+        let shared_group = "1 10 000 0 00 000 0 00 00 0 000 0 0 1 1 10";
+        let other_group = "1 10 000 0 00 000 0 00 00 0 001 0 0 1 1 10";
+        let stereo = "1 0 1 1 10 0 0 1 01 0";
+        let stereo_index_3 = "1 0 1 1 10 0 0 1 11 00 0 0";
+        let three_sizes = "11 0 0000000000 0 0000000000 0 0000000000";
+        let four_sizes = "00 00 0 0 0000000000 0 0000000000 0 0000000000 0 0000000000";
+        for (alternative, second_group, sizes, shared) in [
+            (shared_group, "", three_sizes, true),
+            (other_group, stereo, three_sizes, true),
+            (other_group, stereo_index_3, four_sizes, false),
+        ] {
+            let top = parse_frame(&[
+                TOC_PREFIX_TWO_PRESENTATIONS,
+                PRESENTATION_NDOT,
+                alternative,
+                stereo,
+                second_group,
+                sizes,
+            ]);
+            let resolve = |i| {
+                resolve_presentation(&top, PresentationSelection::Index(i), DecodeMode::Full, 0)
+            };
+            for index in 0..=1 {
+                if shared || index == 1 {
+                    assert!(matches!(
+                        resolve(index).unwrap_err().kind(),
+                        DecodeErrorKind::Unsupported(UnsupportedReason::NativeChannelTool(_))
+                    ));
+                } else {
+                    assert_eq!(resolve(index).unwrap().substream_index, 1);
+                }
+            }
+        }
     }
 
     #[cfg(feature = "audio-decode")]
