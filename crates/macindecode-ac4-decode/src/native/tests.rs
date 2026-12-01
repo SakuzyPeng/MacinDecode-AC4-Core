@@ -99,6 +99,74 @@ fn rejects_truncated_or_unsupported_elements_and_recovers_at_random_access() {
     );
 }
 
+#[test]
+fn random_access_prefills_only_the_first_due_variable_envelope() {
+    use crate::aspx::{
+        bands::AspxBandTables,
+        codebooks::{cb_off, table_for},
+        hfassemble::AssembleError,
+        pipeline::PipelineError,
+        tables::{EnvelopeKind, HcbType, StereoMode, get_aspx_hcb},
+    };
+    let iframe = |leading_ats| {
+        let mut bits = BitBuf::new();
+        bits.push_bits(1, 2); // stereo_codec_mode = ASPX
+        bits.push_aspx_config();
+        bits.push_bits(0b100, 3); // 两路同步，压扩关闭
+        bits.push(true);
+        bits.push_long_sf_info(1);
+        bits.push_bits(0, 2);
+        bits.push_empty_sf_data(1);
+        bits.push_empty_sf_data(1);
+        bits.push_bits(0, 3); // xover
+        bits.push_bits(0b110, 3); // VARFIX
+        bits.push_bits(leading_ats, 2);
+        bits.push_bits(0, 4); // 无相对边界、无瞬态指针
+        bits.push(true); // 两路共用包络边界
+        bits.push_bits(0, 4); // 所有包络按频率差分
+        let bands = AspxBandTables::derive(true, 0, 0, 1, 0).unwrap();
+        bits.push_bits(0, 2 * u32::from(bands.num_sbg_noise()));
+        bits.push_bits(0, 4); // 无音调、FIC 或 TIC
+        for (kind, bands) in [
+            (EnvelopeKind::Signal, bands.num_sbg_sig_highres()),
+            (EnvelopeKind::Noise, bands.num_sbg_noise()),
+        ] {
+            for stereo in [StereoMode::Level, StereoMode::Balance] {
+                let f0 = get_aspx_hcb(kind, stereo, false, HcbType::F0);
+                let df = get_aspx_hcb(kind, stereo, false, HcbType::Df);
+                bits.push_symbol(table_for(f0), 0);
+                for _ in 1..bands {
+                    bits.push_symbol(table_for(df), cb_off(df) as u16);
+                }
+            }
+        }
+        bits
+    };
+    let shifted = iframe(1);
+    let aligned = iframe(0);
+    let mut decoder = NativeDecoder::default();
+    let decode = |decoder: &mut NativeDecoder, bits: &BitBuf, au| {
+        decoder
+            .decode(bits.as_slice(), CONTEXT, NativeLayout::Stereo, true, au)
+            .map(|pcm| pcm.control_source_au())
+    };
+    assert_eq!(decode(&mut decoder, &shifted, 0), Ok(None));
+    assert_eq!(decode(&mut decoder, &aligned, 1), Ok(Some(0)));
+    decoder.reset();
+    assert_eq!(decode(&mut decoder, &shifted, 77), Ok(None));
+    assert_eq!(decode(&mut decoder, &aligned, 78), Ok(Some(77)));
+    assert_eq!(decode(&mut decoder, &shifted, 79), Ok(Some(78)));
+    assert_eq!(
+        decode(&mut decoder, &aligned, 80),
+        Err(NativeError::Aspx(PipelineError::Assemble(
+            AssembleError::CarryoverMismatch {
+                carried: 0,
+                required: 2
+            },
+        )))
+    );
+}
+
 /// 复验 ADR-0026 的相位诊断在原生声道链的传播。输入和输出均为本地实验制品。
 #[test]
 #[ignore = "需要 MACINAC4_NATIVE_INPUT 与 MACINAC4_NATIVE_F32，输出整条裸流的归一化平面交织 PCM"]

@@ -73,6 +73,13 @@ pub(crate) fn process(
     let interval = high_band_interval(&inputs.envelopes.framing.interval, timeslots, multiplier)?;
     let tables = hf_gen_tables(bands, inputs.hf_gen)?;
     let limiter = hf_adjust_limiter(bands, &tables, inputs.hf_adjust)?;
+    // TS103190-1:v1.4.1:5.7.6.4.5。冷启动的第一个生效包络之前只有静音。
+    if inputs.hf_adjust.first_frame && !state.hf.prefill_silence(interval.first) {
+        return Err(AssembleError::CarryoverOutOfRange {
+            carryover: interval.first,
+        }
+        .into());
+    }
     validate_hf_carryover(interval, state, multiplier, timeslots)?;
     generate_hf_from_low_band(
         bands,
