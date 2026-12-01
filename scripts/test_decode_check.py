@@ -171,7 +171,7 @@ class DecodeCheckTests(unittest.TestCase):
 
     def test_scene_pcm_presentation_overrides_are_explicit_and_u32(self):
         override = {"case/input.m4a": 1}
-        for name in ("core", "aspx", "objects"):
+        for name in ("core", "aspx", "objects", "native"):
             stage = decode_check.stages()[name]
             with self.subTest(stage=name):
                 self.assertEqual(
@@ -455,22 +455,74 @@ class DecodeCheckTests(unittest.TestCase):
 
     def test_all_routes_explicit_native_and_object_samples_to_their_own_stages(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            native = root / "a.m4a"
-            obj = root / "b.m4a"
-            calls = {}
-            def run(stage, paths, update):
-                calls[stage.name] = paths
-                return False
+            root = Path(directory).resolve()
+            vectors = root / "vectors"
+            encoded = vectors / "case" / "encoded"
+            encoded.mkdir(parents=True)
+            native, obj = encoded / "new.m4a", encoded / "object.m4a"
+            native.touch()
+            obj.touch()
             with (
-                mock.patch.object(decode_check, "native_inputs", return_value=[native]),
-                mock.patch.object(decode_check, "run_stage", side_effect=run),
+                mock.patch.object(decode_check, "REPO_ROOT", root),
+                mock.patch.object(decode_check, "VECTORS", vectors),
+                mock.patch.object(decode_check, "input_coding_paths",
+                                  side_effect={native: {"channel"}, obj: {"ajoc"}}.__getitem__),
+                mock.patch.object(decode_check, "decode", return_value=shape("a")) as decode,
                 mock.patch.object(sys, "argv", ["decode_check.py", str(native), str(obj)]),
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()) as err,
             ):
+                for stage in decode_check.stages().values():
+                    entries = {} if stage.name == "native" else {"case/object.m4a": shape("a")}
+                    stage.baseline.write_text(json.dumps({"entries": entries}))
+                self.assertEqual(decode_check.main(), 1)
+                self.assertIn("case/new.m4a：基线中没有该输入", err.getvalue())
+                self.assertCountEqual([(call.args[0], call.args[1].name) for call in decode.call_args_list],
+                                      [(native, "native"), (obj, "core"), (obj, "aspx"), (obj, "objects")])
+                with mock.patch.object(sys, "argv", [*sys.argv, "--update"]):
+                    self.assertEqual(decode_check.main(), 0)
                 self.assertEqual(decode_check.main(), 0)
-            self.assertEqual(calls["native"], [native])
-            for name in ("core", "aspx", "objects"):
-                self.assertEqual(calls[name], [obj])
+
+    def test_explicit_unsupported_input_fails_alongside_a_verified_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            encoded = root / "case" / "encoded"
+            encoded.mkdir(parents=True)
+            good, unsupported = encoded / "good.m4a", encoded / "unsupported.m4a"
+            good.touch()
+            unsupported.touch()
+            with (
+                mock.patch.object(decode_check, "VECTORS", root),
+                mock.patch.object(decode_check, "decode", side_effect=[
+                    shape("a"), decode_check.DecodeFailed("未实现的声道工具", "channel_based")]),
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()) as err,
+            ):
+                stage = decode_check.stages()["native"]
+                stage.baseline.write_text(json.dumps({"entries": {"case/good.m4a": shape("a")}}))
+                self.assertTrue(decode_check.run_stage(stage, [good, unsupported], update=False))
+                self.assertIn("case/unsupported.m4a：解码失败", err.getvalue())
+
+    def test_trace_routing_preserves_presentation_group_boundaries(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "ambiguous.ac4"
+            path.touch()
+            presentations = [{"version": 1, "config": None, "group_indices": [0, 1]}]
+            first = {"presentations": presentations, "substream_groups": [
+                {"index": 0, "substreams": [{"kind": "ajoc"}]},
+                {"index": 1, "substreams": [{"kind": "channel"}]},
+            ]}
+            topology = {"coverage": {"parse_failures": 0}, "observations": {"first_frame": first}}
+            envelope = {"schema": "macinac4.cli-result", "version": 1, "command": "trace",
+                        "result": {"validation": {"topology": topology}}}
+            with mock.patch.object(decode_check, "macinac4") as cli:
+                cli.return_value.returncode = 0
+                cli.return_value.stdout = json.dumps(envelope)
+                with self.assertRaisesRegex(ValueError, "没有适用"):
+                    decode_check.input_coding_paths(path)
+                presentations[:] = [{"version": 1, "config": None, "group_indices": [i]} for i in (0, 1)]
+                cli.return_value.stdout = json.dumps(envelope)
+                self.assertEqual(decode_check.input_coding_paths(path), {"channel", "ajoc"})
 
     def test_each_committed_baseline_matches_the_comment_the_script_would_write(self):
         """入库的基线注释必须与脚本现在会写出的一致。

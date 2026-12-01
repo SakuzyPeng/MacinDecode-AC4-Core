@@ -13,15 +13,11 @@
 表换成另一份同样自洽的表、或者调整一处舍入，全部门禁照样通过，而每个样本都变
 了。单元测试确实钉住了数值，但只在人造输入上；真实码流这一侧此前完全没有基线。
 
-三段各自冻结，**基线文件也分开**：核心带那份的价值正在于「不因上层改动而变」，
-共用一个文件迟早会因为一次 `--update` 把三层一起重冻。
+四个阶段各自冻结，以便独立追踪每个输出的变化。
 
-本脚本用三个 PCM 命令导出 32 位浮点 WAVE；`data` 块是 `f32::to_bits()` 的直接转写
-（不缩放、不取整），再对整个文件取 SHA-256。**三份都只证明「没有意外改变」，
-不单独证明「正确」**。参考解码器已经可用，但 core/A-SPX 中间层与对象 oracle
-层级不可比；对象层已由 compare_object_pcm.py 建立首轮外部差分，方法与限制见
-docs/OBJECT_PCM_REFERENCE.md，但不改变本地基线的证据等级。任何一次基线变动都必须在提交
-信息里解释清楚是哪一步的哪个改动导致的。
+各 PCM 命令导出 32 位浮点 WAVE，对整个文件取 SHA-256，检查头部和样本的逐位回归。
+对象和原生声道输出的独立参考分别见 docs/OBJECT_PCM_REFERENCE.md 和
+docs/NATIVE_CHANNEL_PCM.md。基线变动须在提交信息里说明原因。
 
 除摘要外还记录形状（采样率、声道数、帧数、声道来源）。形状先对比，因为它变了
 的话摘要必然也变，而形状差异一眼能看出是声道少了还是长度变了。带宽扩展那段的
@@ -223,36 +219,56 @@ def key_for(path: Path) -> str:
     return "/".join(parts)
 
 
+def macinac4(command: str, *args: str) -> subprocess.CompletedProcess[str]:
+    argv = [
+        "cargo", "run", "-q", "--release", "--locked", "--manifest-path", str(REPO_ROOT / "Cargo.toml"),
+        "--features", "macindecode-ac4-cli/audio-decode", "--bin", "macinac4", "--", command, *args,
+    ]
+    try:
+        return subprocess.run(argv, capture_output=True, text=True)
+    except OSError as error:
+        raise RuntimeError(f"无法启动 {command}：{error}") from error
+
+
+def input_coding_paths(path: Path) -> set[str]:
+    """按实际 TOC 中每个可选 presentation 的 group 判定适用的 PCM 阶段。"""
+    if not path.is_file():
+        raise ValueError(f"找不到输入：{path}")
+    trace = macinac4("trace", str(path))
+    if trace.returncode:
+        raise ValueError(f"{path}：{trace.stderr.strip() or 'trace 失败'}")
+    try:
+        envelope = json.loads(trace.stdout)
+        if (envelope["schema"], envelope["version"], envelope["command"]) != ("macinac4.cli-result", 1, "trace"):
+            raise ValueError("trace 输出契约不匹配")
+        topology = envelope["result"]["validation"]["topology"]
+        if topology["coverage"]["parse_failures"]:
+            raise ValueError("TOC 解析失败")
+        first = topology["observations"]["first_frame"]
+        groups = {
+            group["index"]: {substream["kind"] for substream in group["substreams"]}
+            for group in first["substream_groups"]
+        }
+        paths = set()
+        for presentation in first["presentations"]:
+            if presentation["version"] not in (0, 1, 2) or presentation["config"] == 6:
+                continue
+            kinds = {kind for index in presentation["group_indices"] for kind in groups[index]}
+            if kinds in ({"channel"}, {"ajoc"}):
+                paths.update(kinds)
+        if not paths:
+            raise ValueError("没有适用于原生声道或 A-JOC PCM 检查的 presentation")
+        return paths
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"{path}：{error}") from error
+
+
 def decode(path: Path, stage: Stage, presentation: int | None = None) -> dict:
     """按该段的命令导出一次，返回摘要与形状。"""
     with tempfile.TemporaryDirectory() as work:
         output = Path(work) / "export.wav"
-        command = [
-            "cargo",
-            "run",
-            "-q",
-            "--release",
-            "--locked",
-            "--manifest-path",
-            str(REPO_ROOT / "Cargo.toml"),
-            "--features",
-            "macindecode-ac4-cli/audio-decode",
-            "--bin",
-            "macinac4",
-            "--",
-            stage.command,
-        ]
-        if presentation is not None:
-            command.extend(["--presentation", str(presentation)])
-        command.extend(["-o", str(output), str(path)])
-        try:
-            result = subprocess.run(
-                command,
-                capture_output=True,
-                text=True,
-            )
-        except OSError as error:
-            raise RuntimeError(f"无法启动 {stage.command}：{error}") from error
+        selection = [] if presentation is None else ["--presentation", str(presentation)]
+        result = macinac4(stage.command, *selection, "-o", str(output), str(path))
         if result.returncode != 0:
             detail = result.stderr.strip()
             raise DecodeFailed(detail or f"{stage.command} 失败", unsupported_path(detail))
@@ -352,9 +368,7 @@ def presentation_overrides(stage: Stage, baseline: dict) -> dict[str, int]:
     """读取 Scene PCM 阶段的显式 presentation 选择，不允许静默选第一项。"""
     overrides = baseline.get("presentation_overrides", {})
     if not isinstance(overrides, dict):
-        raise ValueError("presentation_overrides 必须是对象")
-    if overrides and stage.name not in ("core", "aspx", "objects"):
-        raise ValueError("只有 core/aspx/objects 阶段可以声明 presentation_overrides")
+        raise ValueError(f"{stage.name} 的 presentation_overrides 必须是对象")
     checked = {}
     for name, index in overrides.items():
         if not isinstance(name, str):
@@ -393,18 +407,29 @@ def write_baseline(stage: Stage, baseline: dict) -> None:
         raise
 
 
-def run_stage(stage: Stage, requested: list[Path], update: bool) -> bool:
+def run_stage(
+    stage: Stage, requested: list[Path], update: bool, *,
+    coding_paths: dict[Path, set[str]] | None = None,
+) -> bool:
     """跑完一段，返回是否失败。各段共用 fail-closed 规则。"""
-    print(f"[{stage.label}]")
     try:
         baseline = load_baseline(stage, update)
         entries = baseline["entries"]
         presentation_by_name = presentation_overrides(stage, baseline)
         declared_native = set(native_inputs(entries)) if stage.name == "native" else set()
         inputs = requested or (sorted(declared_native) if stage.name == "native" else default_inputs(entries))
-    except ValueError as error:
+        if coding_paths is not None:
+            family = "channel" if stage.name == "native" else "ajoc"
+            inputs = [
+                path for path in inputs
+                if family in coding_paths[path] or key_for(path) in entries or path.resolve() in declared_native
+            ]
+            if not inputs:
+                return False
+    except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return True
+    print(f"[{stage.label}]")
     if not inputs:
         print("  没有可校验的输入", file=sys.stderr)
         return True
@@ -414,6 +439,14 @@ def run_stage(stage: Stage, requested: list[Path], update: bool) -> bool:
     names: dict[str, Path] = {}
     for path in inputs:
         name = key_for(path)
+        if update:
+            try:
+                if path_for_key(name).resolve() != path.resolve():
+                    raise ValueError(f"输入与基线键 {name} 的媒体路径不同")
+            except ValueError as error:
+                print(f"{path}：无法登记可复查的基线：{error}", file=sys.stderr)
+                failed = True
+                continue
         previous = names.get(name)
         if previous is not None:
             if previous.resolve() != path.resolve():
@@ -442,7 +475,7 @@ def run_stage(stage: Stage, requested: list[Path], update: bool) -> bool:
             # **已进基线的输入永远不许跳过。** 跳过只对基线里没有的输入开放，
             # 因此任何已冻结条目的回归都跳不掉；而一旦该路径实现了，解码会成功、
             # 不再走这里，条目自然靠 `--update` 归队。
-            if error.path is not None and name not in entries and path not in declared_native:
+            if not requested and error.path is not None and name not in entries and path not in declared_native:
                 skipped.append((name, error.path))
                 print(f"  {name}：跳过，编码路径 {error.path} 尚未实现")
                 continue
@@ -532,21 +565,15 @@ def main() -> int:
     selected = list(available.values()) if args.stage == "all" else [available[args.stage]]
     # 一段失败不跳过后一段：各份基线独立，同时报出来才看得见是哪一层动了。
     failed = False
-    channel_paths = None
+    coding_paths = None
     if args.inputs and args.stage == "all":
         try:
-            channel_paths = {path.resolve() for path in native_inputs({})}
-        except (OSError, ValueError) as error:
+            coding_paths = {path: input_coding_paths(path) for path in dict.fromkeys(args.inputs)}
+        except (ValueError, RuntimeError) as error:
             print(error, file=sys.stderr)
             return 1
     for stage in selected:
-        paths = args.inputs
-        if channel_paths is not None:
-            paths = [path for path in paths
-                     if (path.resolve() in channel_paths) == (stage.name == "native")]
-            if not paths:
-                continue
-        failed |= run_stage(stage, paths, args.update)
+        failed |= run_stage(stage, args.inputs, args.update, coding_paths=coding_paths)
     return 1 if failed else 0
 
 
