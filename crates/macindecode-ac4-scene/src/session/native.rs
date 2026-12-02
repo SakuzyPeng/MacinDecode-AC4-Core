@@ -21,6 +21,7 @@ impl<'a> EngineInput<'a> {
 }
 #[derive(Debug, Clone, Copy)]
 pub(super) struct NativeInput<'a> {
+    pub ims_content: Option<crate::ImsSourceContent>,
     pub payload: &'a [u8],
     pub audio: &'a [u8],
     pub layout: NativeLayout,
@@ -119,6 +120,7 @@ pub(super) fn prepare_engine_input<'a>(
         .audio_payload(payload)
         .ok_or_else(|| native_error(NativeError::Invalid("native audio_size"), c, p))?;
     Ok(EngineInput::Native(NativeInput {
+        ims_content: info.channel_mode.ims_source_content(p.version),
         payload,
         ctx,
         metadata,

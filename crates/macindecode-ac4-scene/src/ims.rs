@@ -1,8 +1,16 @@
 //! IMS presentation 的内嵌 EMDF。TS103190-1:v1.4.1:4.3.15。
+use crate::ImsSourceContent;
 use alloc::vec::Vec;
 #[cfg(feature = "audio-decode")]
 use macindecode_ac4_bitstream::emdf::EmdfPayload;
 use macindecode_ac4_bitstream::emdf::EmdfPayloadConfig;
+
+#[cfg(feature = "audio-decode")]
+pub(crate) struct ImsInput<'a> {
+    pub content: ImsSourceContent,
+    pub source: &'a [u8],
+    pub payloads: &'a [EmdfPayload],
+}
 
 #[derive(Debug)]
 struct Descriptor {
@@ -18,6 +26,7 @@ struct Descriptor {
 /// 事件在收到时即可读取，包括时间戳落在后续帧的事件与流末 AU。
 #[derive(Debug, Default)]
 pub struct ImsMetadata {
+    content: ImsSourceContent,
     source_au: u64,
     substream_index: u32,
     descriptors: Vec<Descriptor>,
@@ -25,6 +34,10 @@ pub struct ImsMetadata {
 }
 
 impl ImsMetadata {
+    /// 来自所选 presentation 的 TOC，独立于本帧有无内嵌载荷。
+    pub const fn source_content(&self) -> ImsSourceContent {
+        self.content
+    }
     pub const fn source_access_unit_index(&self) -> u64 {
         self.source_au
     }
@@ -49,16 +62,16 @@ impl ImsMetadata {
         &mut self,
         timeline: &crate::SceneTimeline,
         substream_index: u32,
-        source: &[u8],
-        payloads: &[EmdfPayload],
+        input: ImsInput<'_>,
     ) -> Option<()> {
         self.descriptors.clear();
         self.bytes.clear();
         self.source_au = timeline.access_unit_index();
+        self.content = input.content;
         self.substream_index = substream_index;
-        self.descriptors.try_reserve(payloads.len()).ok()?;
-        for p in payloads {
-            let bytes = p.bytes(source)?;
+        self.descriptors.try_reserve(input.payloads.len()).ok()?;
+        for p in input.payloads {
+            let bytes = p.bytes(input.source)?;
             let start = self.bytes.len();
             self.bytes
                 .try_reserve(usize::try_from(p.size_bytes).ok()?)

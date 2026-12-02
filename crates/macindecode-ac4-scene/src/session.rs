@@ -582,15 +582,14 @@ impl Ac4DecoderSession {
                             sampling_frequency_hz: input.ctx.sampling_frequency_hz,
                         },
                         &pcm,
-                        (prepared.presentation.version == 2).then(|| {
-                            (
-                                input.payload,
-                                input
-                                    .parsed
-                                    .emdf_payloads
-                                    .as_ref()
-                                    .map_or(&[][..], |envelope| envelope.payloads()),
-                            )
+                        input.ims_content.map(|content| crate::ims::ImsInput {
+                            content,
+                            source: input.payload,
+                            payloads: input
+                                .parsed
+                                .emdf_payloads
+                                .as_ref()
+                                .map_or(&[][..], |e| e.payloads()),
                         }),
                     )
                 });

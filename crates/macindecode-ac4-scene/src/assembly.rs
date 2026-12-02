@@ -442,7 +442,7 @@ impl SceneAssembler {
         frames: &mut Vec<SceneFrameStorage>,
         input: FullPcmAssemblyInput<'_>,
         pcm: &macindecode_ac4_decode::native::NativePcm<'_>,
-        ims: Option<(&[u8], &[macindecode_ac4_bitstream::emdf::EmdfPayload])>,
+        ims: Option<crate::ims::ImsInput<'_>>,
     ) -> Result<usize, DecodeError> {
         use macindecode_ac4_decode::native::Speaker;
         let rate = OutputRate::from_toc(&input.topology.toc);
@@ -536,18 +536,13 @@ impl SceneAssembler {
                 .map_err(|_| assembly_error(input, "Ac4SceneFrame/native_pcm"))?;
         }
         frame.diagnostics.state_complete = pcm.control_source_au().is_some();
-        if let Some((source, payloads)) = ims {
+        frame.diagnostics.semantic_metadata_complete = ims.is_none();
+        if let Some(ims) = ims {
             frame
                 .ims
-                .read(
-                    &frame.timeline,
-                    input.presentation.substream_index,
-                    source,
-                    payloads,
-                )
+                .read(&frame.timeline, input.presentation.substream_index, ims)
                 .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/ims_metadata"))?;
         }
-        frame.diagnostics.semantic_metadata_complete = ims.is_none();
         self.configured_generation = Some(input.transition.generation);
         self.configured_substream = Some(input.presentation.substream_index);
         self.codec_sample_cursor = next_cursor;

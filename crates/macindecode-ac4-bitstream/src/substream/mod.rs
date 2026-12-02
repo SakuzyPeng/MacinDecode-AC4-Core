@@ -169,6 +169,15 @@ mod tests {
     fn ims_codewords_select_stereo_only_for_v2() {
         for (bits, ordinary) in [("1111000", 5), ("1111001", 6)] {
             let mode = channel_mode_of(bits);
+            assert_eq!(mode.ims_source_content(1), None);
+            assert_eq!(
+                mode.ims_source_content(2),
+                Some(if ordinary == 6 {
+                    ImsSourceContent::DolbyAtmos
+                } else {
+                    ImsSourceContent::Generic
+                })
+            );
             assert_eq!(mode.effective_ch_mode(1), ordinary);
             assert_eq!(mode.effective_ch_mode(2), 1);
             assert_eq!(mode.ch_mode, ordinary);

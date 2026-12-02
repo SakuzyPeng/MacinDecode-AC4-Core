@@ -15,13 +15,24 @@ pub struct ChannelMode {
     pub ch_mode: u32,
 }
 
+/// Dolby AC-4 Online Delivery Kit「Signaling immersive stereo with Dolby Atmos」的源内容标志。
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ImsSourceContent {
+    /// IMS，不声明 Atmos 来源。
+    #[default]
+    Generic,
+    /// 码流显式声明由 Dolby Atmos 内容编码。
+    DolbyAtmos,
+}
+
 impl ChannelMode {
     /// Dolby AC-4 Online Delivery Kit §「Signaling immersive stereo content」。
     /// v2 用这两个原始码字标记 IMS；音频与 metadata 的语法声道模式均为 stereo。
     /// v1 继续使用 TS103190-2:v1.3.1:6.3.2.7.2 表 56。
     #[must_use]
     pub const fn effective_ch_mode(self, presentation_version: u32) -> u32 {
-        if presentation_version == 2 && self.is_ims_codeword() {
+        if self.ims_source_content(presentation_version).is_some() {
             1
         } else {
             self.ch_mode
@@ -31,7 +42,16 @@ impl ChannelMode {
     /// v2 presentation 中具有 IMS 含义的原始码字。
     #[must_use]
     pub const fn is_ims_codeword(self) -> bool {
-        matches!(self.codeword, 0b1111000 | 0b1111001)
+        self.ims_source_content(2).is_some()
+    }
+
+    #[must_use]
+    pub const fn ims_source_content(self, presentation_version: u32) -> Option<ImsSourceContent> {
+        match (presentation_version, self.codeword) {
+            (2, 0b1111000) => Some(ImsSourceContent::Generic),
+            (2, 0b1111001) => Some(ImsSourceContent::DolbyAtmos),
+            _ => None,
+        }
     }
 
     /// 声道模式的可读名称；保留取值返回 `None`。

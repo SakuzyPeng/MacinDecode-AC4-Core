@@ -56,6 +56,7 @@ pub use headphone::{
 };
 pub use ims::{ImsMetadata, ImsPayload};
 pub use macindecode_ac4_bitstream::emdf::EmdfPayloadConfig;
+pub use macindecode_ac4_bitstream::substream::ImsSourceContent;
 
 pub use macindecode_ac4_bitstream::{
     Ac4PresentationSubstream, PresentationDrcConfiguration, PresentationSubstreamCapacity,
