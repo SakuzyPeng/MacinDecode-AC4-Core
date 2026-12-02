@@ -487,6 +487,7 @@ fn every_ims_event_matches_the_physical_payload_and_external_sample_clock() {
     use macindecode_ac4_bitstream::topology::Ac4Topology;
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../vectors");
     let (mut files, mut frames, mut events) = (0, 0, 0);
+    let outputs = TempDir::new();
     for case in [
         "probe_axes_single_object",
         "probe_bed_only",
@@ -501,8 +502,12 @@ fn every_ims_event_matches_the_physical_payload_and_external_sample_clock() {
             .iter()
             .filter(|j| matches!(j["backend"].as_str(), Some("dme_ims" | "dee_ims")))
         {
-            let file = fs::read(dir.join(job["output"].as_str().unwrap())).unwrap();
+            let source_path = dir.join(job["output"].as_str().unwrap());
+            let file = fs::read(&source_path).unwrap();
             let mp4 = Ac4Mp4::parse(&file).unwrap();
+            let timeline = mp4.presentation_timeline::<8>().unwrap();
+            let shift = timeline.presentation_sample_shift(48000).unwrap();
+            let mut interleaved = Vec::new();
             let mut decoder =
                 Ac4DecoderSession::new(Ac4DecoderConfig::new(PresentationSelection::Index(0)));
             let mut start = 0i64;
@@ -514,14 +519,23 @@ fn every_ims_event_matches_the_physical_payload_and_external_sample_clock() {
                     13 => 2048,
                     _ => panic!("unexpected IMS rate"),
                 };
-                let context = AccessUnitContext::new(i as u64)
-                    .with_presentation_sample_start(start - i64::from(n));
+                let mut context = AccessUnitContext::new(i as u64).with_source_sample_start(start);
+                let presentation_start = shift.map(|s| start + s);
+                if let Some(sample) = presentation_start {
+                    context = context.with_presentation_sample_start(sample);
+                }
                 let output = decoder
                     .decode_access_unit(AccessUnit::new(au, context))
                     .unwrap();
                 let frame = output.frames().next().unwrap();
                 let ims = frame.ims_metadata().unwrap();
                 assert_eq!(ims.source_access_unit_index(), i as u64);
+                let expected_content = if case == "probe_axes_single_object" {
+                    macindecode_ac4_scene::ImsSourceContent::DolbyAtmos
+                } else {
+                    macindecode_ac4_scene::ImsSourceContent::Generic
+                };
+                assert_eq!(ims.source_content(), expected_content);
                 assert_eq!(
                     (
                         frame.timeline().codec_sample_start(),
@@ -535,9 +549,19 @@ fn every_ims_event_matches_the_physical_payload_and_external_sample_clock() {
                         .iter()
                         .all(|c| c.plane().samples().len() == n as usize)
                 );
+                let channels = frame.beds()[0].components();
+                for (left, right) in channels[0]
+                    .plane()
+                    .samples()
+                    .iter()
+                    .zip(channels[1].plane().samples())
+                {
+                    interleaved.extend_from_slice(&left.to_le_bytes());
+                    interleaved.extend_from_slice(&right.to_le_bytes());
+                }
                 let record = output.audio_metadata().unwrap();
                 assert_eq!(record.substream_index, ims.substream_index());
-                let (_, parsed) = record.result.unwrap();
+                let (parsed_context, parsed) = record.result.unwrap();
                 let expected = parsed
                     .emdf_payloads
                     .as_ref()
@@ -546,6 +570,12 @@ fn every_ims_event_matches_the_physical_payload_and_external_sample_clock() {
                 let physical = top.substream_payload(au, record.substream_index).unwrap();
                 for (observed, source) in ims.payloads().zip(expected) {
                     assert_eq!(observed.id(), 18);
+                    let header = observed.spatial_control_header().unwrap();
+                    assert_eq!(
+                        header.audio_frame_marker
+                            == macindecode_ac4_scene::ImsAudioFrameMarker::Independent,
+                        parsed_context.b_iframe.unwrap()
+                    );
                     assert_eq!(observed.config(), source.config);
                     assert!(
                         source
@@ -559,13 +589,32 @@ fn every_ims_event_matches_the_physical_payload_and_external_sample_clock() {
                             observed.codec_sample_start(),
                             observed.presentation_sample_start()
                         ),
-                        (start, Some(start - i64::from(n)))
+                        (start, presentation_start)
                     );
                     events += 1;
                 }
                 start += i64::from(n);
                 frames += 1;
             }
+            let target = outputs.path().join(format!("ims-{files}.wav"));
+            let exported = Command::new(env!("CARGO_BIN_EXE_macinac4"))
+                .arg("export-channel-pcm")
+                .arg(&source_path)
+                .args(["--presentation", "0", "-o"])
+                .arg(&target)
+                .output()
+                .unwrap();
+            assert!(
+                exported.status.success(),
+                "{}",
+                String::from_utf8_lossy(&exported.stderr)
+            );
+            let wave_bytes = fs::read(target).unwrap();
+            let (channels, mask, data) = wave(&wave_bytes);
+            let start_byte = timeline.priming_samples(48000).unwrap() as usize * 8;
+            let byte_count = timeline.presentation_duration_samples(48000).unwrap() as usize * 8;
+            assert_eq!((channels, mask), (2, 3));
+            assert_eq!(data, &interleaved[start_byte..start_byte + byte_count]);
             files += 1;
         }
     }

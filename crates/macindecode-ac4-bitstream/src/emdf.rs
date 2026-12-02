@@ -3,8 +3,11 @@
 //! 对应 `TS103190-1:v1.4.1:4.2.3.5`（表 8）、`4.2.3.10`（表 13）、
 //! `4.2.4.4`（表 18）、`4.2.14.14`（表 79）与 `4.2.14.15`（表 80）。
 //!
-//! 未注册或私有 payload ID 不在本层解释。解析器只验证有界 envelope，保留时序、
-//! transcoding 路由字段和原始 8 比特 payload 元素；不会把 metadata 应用到 PCM。
+//! 外层解析器保留时序、transcoding 路由与原始 8 比特元素。IMS 调用方可单独读取
+//! ID 18 已验证的空间控制前缀。
+
+mod ims;
+pub use ims::{ImsAudioFrameMarker, ImsSpatialControlHeader};
 
 use crate::reader::{BitReader, ReadError};
 use crate::topology::{TopologyError, read_substream_index};

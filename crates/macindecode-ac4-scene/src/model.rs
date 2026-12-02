@@ -367,6 +367,7 @@ impl SceneTimeline {
         self.codec_delay
     }
 
+    /// 表 188 的 PCM 延迟，单位为终端采样率转换前的内部样本。
     #[must_use]
     pub const fn pcm_alignment_delay_samples(&self) -> u16 {
         self.pcm_alignment_delay_samples

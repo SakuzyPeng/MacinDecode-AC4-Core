@@ -114,6 +114,10 @@ impl<'a> ImsPayload<'a> {
     pub const fn bytes(self) -> &'a [u8] {
         self.bytes
     }
+    /// 当前包的已验证空间控制前缀。未知类型、未知头形或缺少前缀时保留原始 bytes。
+    pub fn spatial_control_header(self) -> Option<crate::ImsSpatialControlHeader> {
+        crate::ImsSpatialControlHeader::from_prefix(self.id(), *self.bytes.first_chunk::<2>()?)
+    }
     /// EMDF 声明的首个 PCM 样本，以 Scene codec 时间线表示。缺省 smpoffst 为零。
     pub const fn codec_sample_start(self) -> i64 {
         self.descriptor.codec_sample

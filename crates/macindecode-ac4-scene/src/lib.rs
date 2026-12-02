@@ -55,7 +55,9 @@ pub use headphone::{
     HeadphoneRenderMode,
 };
 pub use ims::{ImsMetadata, ImsPayload};
-pub use macindecode_ac4_bitstream::emdf::EmdfPayloadConfig;
+pub use macindecode_ac4_bitstream::emdf::{
+    EmdfPayloadConfig, ImsAudioFrameMarker, ImsSpatialControlHeader,
+};
 pub use macindecode_ac4_bitstream::substream::ImsSourceContent;
 
 pub use macindecode_ac4_bitstream::{

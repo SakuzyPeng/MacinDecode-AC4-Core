@@ -10,11 +10,15 @@ documentation = "https://docs.rs/macindecode-ac4-cli"
 readme = "README.md"
 keywords = ["ac-4", "audio", "mp4", "adm", "damf"]
 categories = ["command-line-utilities", "multimedia::audio"]
-include = ["src/**", "tests/**", "schema/**", "README.md", "LICENSE"]
+include = ["src/**", "tests/**", "examples/ims_emdf.rs", "schema/**", "README.md", "LICENSE"]
 
 [[bin]]
 name = "macinac4"
 path = "src/main.rs"
+
+[[example]]
+name = "ims_emdf"
+required-features = ["audio-decode"]
 
 [features]
 default = []
