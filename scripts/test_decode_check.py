@@ -524,6 +524,12 @@ class DecodeCheckTests(unittest.TestCase):
                 cli.return_value.stdout = json.dumps(envelope)
                 self.assertEqual(decode_check.input_coding_paths(path), {"channel", "ajoc"})
 
+    def test_native_discovers_both_ims_encoders_without_baseline_entries(self):
+        paths = {decode_check.key_for(path) for path in decode_check.native_inputs({})}
+        self.assertIn("probe_axes_single_object/master_ac4_ims_legacy_256K.m4a", paths)
+        self.assertIn("probe_bed_only/master_ac4_dme_ims_general_wav_256K.m4a", paths)
+        self.assertIn("probe_dme_native_highband/master_ac4_dme_ims_music_wav_64K.m4a", paths)
+
     def test_each_committed_baseline_matches_the_comment_the_script_would_write(self):
         """入库的基线注释必须与脚本现在会写出的一致。
 

@@ -106,12 +106,15 @@ def native_track(item: dict) -> str:
 
 def native_inputs(entries: dict) -> list[Path]:
     if __package__:
-        from .dme_native import parse_channel_jobs
+        from .dee_ims import parse_jobs as parse_dee_ims
+        from .dme_native import parse_channel_jobs, parse_ims_jobs
     else:
-        from dme_native import parse_channel_jobs
+        from dee_ims import parse_jobs as parse_dee_ims
+        from dme_native import parse_channel_jobs, parse_ims_jobs
     paths = {path_for_key(name) for name in entries}
     for config in VECTORS.glob("*/case.json"):
-        for job in parse_channel_jobs(json.loads(config.read_text(encoding="utf-8"))):
+        case = json.loads(config.read_text(encoding="utf-8"))
+        for job in (*parse_channel_jobs(case), *parse_ims_jobs(case), *parse_dee_ims(case)):
             paths.add(config.parent / "encoded" / job.output_filename)
     return sorted(paths)
 
@@ -156,7 +159,7 @@ def stages() -> dict:
         "native": Stage(
             "native", "export-channel-pcm", VECTORS / "native_baseline.json", "原生声道 PCM",
             ["Full 声道重建的归一化 Float32 WAVE；逐路记录物理子流、交织顺序和扬声器标签。",
-             "由 case.json 的 dme_channel 作业定义必检集合，包含储备样本。", *SHARED_COMMENT],
+             "由 case.json 的 dme_channel、dme_ims 和 dee_ims 作业定义必检集合，IMS 取 Lo/Ro。", *OBJECT_SHARED_COMMENT],
             native_track,
         ),
         "objects": Stage(

@@ -1,12 +1,45 @@
 {
   "comment": [
     "Full 声道重建的归一化 Float32 WAVE；逐路记录物理子流、交织顺序和扬声器标签。",
-    "由 case.json 的 dme_channel 作业定义必检集合，包含储备样本。",
+    "由 case.json 的 dme_channel、dme_ims 和 dee_ims 作业定义必检集合，IMS 取 Lo/Ro。",
     "data 块直接写 f32::to_bits()，整个文件的摘要覆盖呈现 PCM 与容器形状。",
     "MP4 输入已应用 edit list；编码媒体不入库，因此这是 fail-closed 的本地门禁。",
-    "它证明「没有意外改变」，不证明「正确」；参考解码器不暴露 A-JOC 前的中间 PCM，输出层级不可比。"
+    "它证明「没有意外改变」，不单独证明「正确」。"
   ],
+  "presentation_overrides": {
+    "probe_axes_single_object/master_ac4_ims_legacy_256K.m4a": 0
+  },
   "entries": {
+    "probe_axes_single_object/master_ac4_dme_ims_general_damf_256K.m4a": {
+      "sha256": "31719b84aacf50761132d92124832f3f49065df3c6d757c1b52f19f0a04b8a47",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 288000,
+      "tracks": [
+        "1:0:L",
+        "1:1:R"
+      ]
+    },
+    "probe_axes_single_object/master_ac4_ims_256K.m4a": {
+      "sha256": "beb8fa8cf658a2a442116a72a99d03acd6c4eace449c8f829b76c451943ad035",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 288768,
+      "tracks": [
+        "1:0:L",
+        "1:1:R"
+      ]
+    },
+    "probe_axes_single_object/master_ac4_ims_legacy_256K.m4a": {
+      "sha256": "beb8fa8cf658a2a442116a72a99d03acd6c4eace449c8f829b76c451943ad035",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 288768,
+      "tracks": [
+        "1:0:L",
+        "1:1:R"
+      ]
+    },
     "probe_bed_only/master_ac4_dme_channel_5_1_128K.m4a": {
       "sha256": "a5cdfdf20ee8bf38d82a444cb8fa2eaf2021b0f72272e204d0a9c8b3f6687c80",
       "sample_rate": 48000,
@@ -41,6 +74,26 @@
     },
     "probe_bed_only/master_ac4_dme_channel_stereo_64K.m4a": {
       "sha256": "361d8e5cee021312045a7c90b23fee2dfa18651b16c9c91d88d5d7982b9dc184",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 96000,
+      "tracks": [
+        "1:0:L",
+        "1:1:R"
+      ]
+    },
+    "probe_bed_only/master_ac4_dme_ims_general_wav_256K.m4a": {
+      "sha256": "de635ef09676dd81d1689fcc8e70363415daaea3db0fec3694b3d14c1ee6922b",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 96000,
+      "tracks": [
+        "1:0:L",
+        "1:1:R"
+      ]
+    },
+    "probe_bed_only/master_ac4_dme_ims_music_wav_256K.m4a": {
+      "sha256": "f91a05d73c2737a451f3e82bb246f94ee6a0626623337e8ce20e81722f7cc302",
       "sample_rate": 48000,
       "channels": 2,
       "frames": 96000,
@@ -167,6 +220,66 @@
     },
     "probe_dme_native_highband/master_ac4_dme_channel_stereo_768K.m4a": {
       "sha256": "c10b1dc1761db8925eaec4142e8297039d51ae826f7999ebbabf8c0380f40cb3",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 288000,
+      "tracks": [
+        "1:0:L",
+        "1:1:R"
+      ]
+    },
+    "probe_dme_native_highband/master_ac4_dme_ims_general_wav_144K.m4a": {
+      "sha256": "8aae42dc24a8f0c961db36d083223675042d8b7317daa115edda1132df976c5f",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 288000,
+      "tracks": [
+        "1:0:L",
+        "1:1:R"
+      ]
+    },
+    "probe_dme_native_highband/master_ac4_dme_ims_general_wav_320K.m4a": {
+      "sha256": "547509bdfc4333cb7665dd43a81313d957da26dd17e821ae35a348188dad59fc",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 288000,
+      "tracks": [
+        "1:0:L",
+        "1:1:R"
+      ]
+    },
+    "probe_dme_native_highband/master_ac4_dme_ims_general_wav_64K.m4a": {
+      "sha256": "0e8d40df8e618ecb27eeb11220f86242521bfd0c6465177debbf83af11f14415",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 288000,
+      "tracks": [
+        "1:0:L",
+        "1:1:R"
+      ]
+    },
+    "probe_dme_native_highband/master_ac4_dme_ims_music_wav_144K.m4a": {
+      "sha256": "f82ef9f76ce89ada6e0f54c7bc8417e4a19ce7a2da44dc9c5619da28b4a02ca7",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 288000,
+      "tracks": [
+        "1:0:L",
+        "1:1:R"
+      ]
+    },
+    "probe_dme_native_highband/master_ac4_dme_ims_music_wav_320K.m4a": {
+      "sha256": "ffec72cb102b96a5cf3913e18010c16eec5cbbe6549cd7674382e664c6d63d1b",
+      "sample_rate": 48000,
+      "channels": 2,
+      "frames": 288000,
+      "tracks": [
+        "1:0:L",
+        "1:1:R"
+      ]
+    },
+    "probe_dme_native_highband/master_ac4_dme_ims_music_wav_64K.m4a": {
+      "sha256": "43f9a4f4d97ad4ec725b2c793fb3c04b6a1bdb263b8e548a565af9b776267862",
       "sample_rate": 48000,
       "channels": 2,
       "frames": 288000,
