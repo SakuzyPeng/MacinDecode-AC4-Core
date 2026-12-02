@@ -38,10 +38,10 @@ runs:
       if: inputs.cargo-cache == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
+        # cargo package --workspace 会将工作区依赖解包到 registry/src，同版本源码可能随提交变化。
         path: |
           ~/.cargo/registry/index
           ~/.cargo/registry/cache
-          ~/.cargo/registry/src
           ~/.cargo/git/db
         key: cargo-downloads-${{ runner.os }}-${{ runner.arch }}-audio-${{ inputs.spec-tables }}-${{ hashFiles('Cargo.lock') }}
 
