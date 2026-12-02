@@ -1,0 +1,334 @@
+{
+  "schema": "macinac4.ims-spatial-control",
+  "version": 1,
+  "encoder": "This tool belongs to the Dolby Encoding Engine version 5.7.2.aec4fa9c-master",
+  "drp": "Dolby Reference Player 4.3.0.19350",
+  "frame_marker": [
+    {
+      "case": "probe_dme_native_highband",
+      "fps": "native",
+      "requested": 12,
+      "packets": 71,
+      "independent_aus": [
+        0,
+        12,
+        24,
+        36,
+        48,
+        60,
+        72,
+        84,
+        96,
+        108,
+        120,
+        132
+      ],
+      "input_sha256": "91f79d4b6c7aeee36ccba0ab5b5b4b84d69c7a6c5c3852c066507a9a5ef98f9b"
+    },
+    {
+      "case": "probe_dme_native_highband",
+      "fps": "native",
+      "requested": 18,
+      "packets": 71,
+      "independent_aus": [
+        0,
+        18,
+        36,
+        54,
+        72,
+        90,
+        108,
+        126
+      ],
+      "input_sha256": "1a991358efbde11cf6e3f508d075234a3c0207a49552ad542b3a8d8163eaa04f"
+    },
+    {
+      "case": "probe_dme_native_highband",
+      "fps": "native",
+      "requested": 36,
+      "packets": 71,
+      "independent_aus": [
+        0,
+        36,
+        72,
+        108
+      ],
+      "input_sha256": "a44c9b7c795665ec7fb4b791c0ce016c1c044bff514c72fd6bd5cecf5a249804"
+    },
+    {
+      "case": "probe_bed_only",
+      "fps": "24",
+      "requested": 12,
+      "packets": 25,
+      "independent_aus": [
+        0,
+        12,
+        24,
+        36,
+        48
+      ],
+      "input_sha256": "82f806c0d20bcd173bd3cc3c965da5e664e43f0a9e5d427fbb178d363a21b867"
+    },
+    {
+      "case": "probe_bed_only",
+      "fps": "24",
+      "requested": 18,
+      "packets": 25,
+      "independent_aus": [
+        0,
+        18,
+        36,
+        48
+      ],
+      "input_sha256": "624aa829c2075d536c1cddd34c7e14be929475c7f11afa5980dcc8d190a3ac6f"
+    }
+  ],
+  "spatial_control": [
+    {
+      "case": "probe_axes_single_object",
+      "kbps": 256,
+      "iframe_interval": 18,
+      "input_sha256": [
+        "36dcf9ab88e0fc60f1a4cf129ed72efe16336884468bf5641689478535b2dc0d",
+        "8795adafa7b641e2eea76081372fb7a1b53d19f6b1e97be8b747f14a82c79736"
+      ],
+      "sites": [
+        {
+          "au": 54,
+          "identical_common_bits": 404,
+          "short_size": 52,
+          "long_size": 69
+        },
+        {
+          "au": 72,
+          "identical_common_bits": 396,
+          "short_size": 51,
+          "long_size": 68
+        },
+        {
+          "au": 90,
+          "identical_common_bits": 364,
+          "short_size": 47,
+          "long_size": 70
+        },
+        {
+          "au": 126,
+          "identical_common_bits": 404,
+          "short_size": 52,
+          "long_size": 69
+        }
+      ],
+      "outputs": {
+        "loro": {
+          "changed_sample_frames": 0,
+          "peak_s16_difference": 0,
+          "first": null,
+          "last": null
+        },
+        "hp": {
+          "changed_sample_frames": 105170,
+          "peak_s16_difference": 6647,
+          "first": 113478,
+          "last": 281138
+        },
+        "sp": {
+          "changed_sample_frames": 52987,
+          "peak_s16_difference": 4910,
+          "first": 117419,
+          "last": 269448
+        }
+      },
+      "scene_wave_sha256": "d44bbf195addbfc7349aebd86c520bf510729218d03a192db2fe8a2aeb9c4c1e"
+    },
+    {
+      "case": "probe_dme_transient_edges",
+      "kbps": 320,
+      "iframe_interval": 12,
+      "input_sha256": [
+        "d457db995581ec204b1b1ea383dc5bc19242cdb8eebff760e23d18a3357af10f",
+        "e741ce79a706f024eb258d547a24c4e8749f74f16e0640b9f73de3f870cf030d"
+      ],
+      "sites": [
+        {
+          "au": 108,
+          "identical_common_bits": 308,
+          "short_size": 40,
+          "long_size": 59
+        }
+      ],
+      "outputs": {
+        "loro": {
+          "changed_sample_frames": 0,
+          "peak_s16_difference": 0,
+          "first": null,
+          "last": null
+        },
+        "hp": {
+          "changed_sample_frames": 14515,
+          "peak_s16_difference": 7513,
+          "first": 242815,
+          "last": 271425
+        },
+        "sp": {
+          "changed_sample_frames": 8327,
+          "peak_s16_difference": 8481,
+          "first": 242703,
+          "last": 290202
+        }
+      },
+      "scene_wave_sha256": "0608664a1a81cd6275c3f6f9e3e80ea87ef37beafa15bf72039a5daa8f4adba1"
+    },
+    {
+      "case": "probe_axes_single_object",
+      "kbps": 144,
+      "iframe_interval": 18,
+      "input_sha256": [
+        "84a35df1ee0a73909ac7b82b69f601e0d54fc040bb6fa70f282c7b75d9fa3131",
+        "bb8a0b5a8bd9335e4009ca2404b2fa2c800f25060b6bfd6b2503501680321a44"
+      ],
+      "sites": [
+        {
+          "au": 54,
+          "identical_common_bits": 404,
+          "short_size": 52,
+          "long_size": 65
+        },
+        {
+          "au": 58,
+          "identical_common_bits": 308,
+          "short_size": 40,
+          "long_size": 54
+        },
+        {
+          "au": 90,
+          "identical_common_bits": 364,
+          "short_size": 47,
+          "long_size": 64
+        },
+        {
+          "au": 126,
+          "identical_common_bits": 404,
+          "short_size": 52,
+          "long_size": 64
+        }
+      ],
+      "outputs": {
+        "loro": {
+          "changed_sample_frames": 0,
+          "peak_s16_difference": 0,
+          "first": null,
+          "last": null
+        },
+        "hp": {
+          "changed_sample_frames": 86902,
+          "peak_s16_difference": 6649,
+          "first": 113493,
+          "last": 281112
+        },
+        "sp": {
+          "changed_sample_frames": 46379,
+          "peak_s16_difference": 4909,
+          "first": 117474,
+          "last": 254061
+        }
+      },
+      "scene_wave_sha256": "21a63112828fcb7ae170e24a457eb2ac9df9cfc3e94b34c0a7851123717ac34d"
+    },
+    {
+      "case": "probe_axes_single_object",
+      "kbps": 64,
+      "iframe_interval": 18,
+      "input_sha256": [
+        "f3f9067932d4930bb64fe7c495fdaf2fe68df8d115ddca98c29ee648f06f61f8",
+        "79667d29b18474a68453b3d5f0de43610813185788e2e317d6861c85cc9c54d9"
+      ],
+      "sites": [
+        {
+          "au": 54,
+          "identical_common_bits": 404,
+          "short_size": 52,
+          "long_size": 58
+        },
+        {
+          "au": 90,
+          "identical_common_bits": 364,
+          "short_size": 47,
+          "long_size": 53
+        },
+        {
+          "au": 126,
+          "identical_common_bits": 396,
+          "short_size": 51,
+          "long_size": 57
+        }
+      ],
+      "outputs": {
+        "loro": {
+          "changed_sample_frames": 0,
+          "peak_s16_difference": 0,
+          "first": null,
+          "last": null
+        },
+        "hp": {
+          "changed_sample_frames": 87016,
+          "peak_s16_difference": 6494,
+          "first": 113463,
+          "last": 281113
+        },
+        "sp": {
+          "changed_sample_frames": 48426,
+          "peak_s16_difference": 4874,
+          "first": 117403,
+          "last": 269399
+        }
+      },
+      "scene_wave_sha256": "47822aa4d8f7474ce98e5fba4c38d7ab5b377ee4ddfc834ac6362a396a8bb143"
+    }
+  ],
+  "additional_tail": {
+    "carrier": "master_ac4_dme_ims_music_wav_320K.m4a",
+    "carrier_sha256": "5e44ee49afa20b47075b03ff00f6272689047b541d38ee3c0f36a6915694ce7d",
+    "sites": [
+      {
+        "target_au": 24,
+        "donor_au": 54,
+        "identical_prefix_bits": 420
+      },
+      {
+        "target_au": 48,
+        "donor_au": 72,
+        "identical_prefix_bits": 412
+      },
+      {
+        "target_au": 72,
+        "donor_au": 90,
+        "identical_prefix_bits": 380
+      },
+      {
+        "target_au": 96,
+        "donor_au": 126,
+        "identical_prefix_bits": 420
+      }
+    ],
+    "outputs": {
+      "loro": {
+        "changed_sample_frames": 0,
+        "first": null,
+        "last": null,
+        "peak_s16_difference": 0
+      },
+      "hp": {
+        "changed_sample_frames": 215242,
+        "first": 52095,
+        "last": 290346,
+        "peak_s16_difference": 4232
+      },
+      "sp": {
+        "changed_sample_frames": 0,
+        "first": null,
+        "last": null,
+        "peak_s16_difference": 0
+      }
+    }
+  }
+}

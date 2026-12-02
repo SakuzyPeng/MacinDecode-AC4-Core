@@ -1,0 +1,565 @@
+{
+  "schema": "macinac4.ims-reference",
+  "version": 1,
+  "drp_version": "Dolby Reference Player 4.3.0.19350",
+  "reference_scale": 0.5,
+  "band_edges_hz": [
+    0,
+    12000,
+    18000,
+    24000
+  ],
+  "cases": [
+    {
+      "file": "master_ac4_dme_ims_general_damf_256K.m4a",
+      "aus": 145,
+      "samples_per_au": 2000,
+      "compared_samples": 290000,
+      "reference_lag_samples": 15,
+      "input_sha256": "27e6f8da9c938e719df09ba2985a33a57b0f0271d6cbff1b241ef42908c49ab5",
+      "scene_wave_sha256": "f9ae4708aec9a632152c9dded14cdaba24c392de6fda4da25ed666720eee957b",
+      "reference_pcm_sha256": "fcba11fdb181cd1eb60ac51903b59539a4d1a5f90b925429972e3a20f256c830",
+      "channels": [
+        {
+          "speaker": "L",
+          "correlation": 0.9988436601465497,
+          "snr_db": 25.795461995907885,
+          "scaled_local_rms": 0.06834621,
+          "reference_rms": 0.06721835,
+          "band_snr_db": [
+            25.79414057839876,
+            0.07547074872899184,
+            -3.743009630420233
+          ]
+        },
+        {
+          "speaker": "R",
+          "correlation": 0.9988413027581373,
+          "snr_db": 25.78806875174363,
+          "scaled_local_rms": 0.06896765,
+          "reference_rms": 0.06783011,
+          "band_snr_db": [
+            25.78825045973337,
+            0.07829819942898997,
+            -3.178124697318818
+          ]
+        }
+      ],
+      "inline_id18": 73
+    },
+    {
+      "file": "master_ac4_ims_256K.m4a",
+      "aus": 141,
+      "samples_per_au": 2048,
+      "compared_samples": 288768,
+      "reference_lag_samples": 31,
+      "input_sha256": "8b28cf95cab416cda6a1adb8eeae23a1ada5d7d9e3db7a01ccb515d76bb209c2",
+      "scene_wave_sha256": "beb8fa8cf658a2a442116a72a99d03acd6c4eace449c8f829b76c451943ad035",
+      "reference_pcm_sha256": "b3f587ed2fd7f0b9628c93ae47d1d5503259d9c4473d6516e601ea49081ede7e",
+      "channels": [
+        {
+          "speaker": "L",
+          "correlation": 0.9999999696993073,
+          "snr_db": 72.17516616483258,
+          "scaled_local_rms": 0.06785864,
+          "reference_rms": 0.06785866,
+          "band_snr_db": [
+            68.84839568949148,
+            0.3282201423678943,
+            -0.03788145934225273
+          ]
+        },
+        {
+          "speaker": "R",
+          "correlation": 0.9999999961090431,
+          "snr_db": 81.08908291069453,
+          "scaled_local_rms": 0.06865091,
+          "reference_rms": 0.06865093,
+          "band_snr_db": [
+            84.03908271926228,
+            0.34603296053992594,
+            -0.03140004062758717
+          ]
+        }
+      ],
+      "inline_id18": 71
+    },
+    {
+      "file": "master_ac4_ims_legacy_256K.m4a",
+      "aus": 141,
+      "samples_per_au": 2048,
+      "compared_samples": 288768,
+      "reference_lag_samples": 31,
+      "input_sha256": "7169b401ce869b1e57c710df39859aface8f6af2b85ddf53cd840eef57226ead",
+      "scene_wave_sha256": "beb8fa8cf658a2a442116a72a99d03acd6c4eace449c8f829b76c451943ad035",
+      "reference_pcm_sha256": "b3f587ed2fd7f0b9628c93ae47d1d5503259d9c4473d6516e601ea49081ede7e",
+      "channels": [
+        {
+          "speaker": "L",
+          "correlation": 0.9999999696993073,
+          "snr_db": 72.17516616483258,
+          "scaled_local_rms": 0.06785864,
+          "reference_rms": 0.06785866,
+          "band_snr_db": [
+            68.84839568949148,
+            0.3282201423678943,
+            -0.03788145934225273
+          ]
+        },
+        {
+          "speaker": "R",
+          "correlation": 0.9999999961090431,
+          "snr_db": 81.08908291069453,
+          "scaled_local_rms": 0.06865091,
+          "reference_rms": 0.06865093,
+          "band_snr_db": [
+            84.03908271926228,
+            0.34603296053992594,
+            -0.03140004062758717
+          ]
+        }
+      ],
+      "inline_id18": 71
+    },
+    {
+      "file": "master_ac4_dme_ims_general_wav_256K.m4a",
+      "aus": 49,
+      "samples_per_au": 2000,
+      "compared_samples": 98000,
+      "reference_lag_samples": 15,
+      "input_sha256": "ddfa2d9bf38c821a96e65ea46be7a6ce713cb0d2cd63de252ba358068a43efdc",
+      "scene_wave_sha256": "228f2a80036d9fac78a7739b0051eb26c745dc115fa505c58c28ebe4d5ff8c81",
+      "reference_pcm_sha256": "ede0ee11b26f0c376b2f84ebfa4940b17c598da46b1b988f223b07d1df3957a8",
+      "channels": [
+        {
+          "speaker": "L",
+          "correlation": 0.9999123407722283,
+          "snr_db": 30.286204414192795,
+          "scaled_local_rms": 0.13514774,
+          "reference_rms": 0.13153103,
+          "band_snr_db": [
+            30.280653188566838,
+            -0.4957544453792284,
+            -2.1036948949561585
+          ]
+        },
+        {
+          "speaker": "R",
+          "correlation": 0.9998819858976764,
+          "snr_db": 30.240831613842687,
+          "scaled_local_rms": 0.13475211,
+          "reference_rms": 0.13126971,
+          "band_snr_db": [
+            30.234963678611354,
+            -0.49142152723584687,
+            -2.212064831729439
+          ]
+        }
+      ],
+      "inline_id18": 25
+    },
+    {
+      "file": "master_ac4_dme_ims_music_wav_256K.m4a",
+      "aus": 47,
+      "samples_per_au": 2048,
+      "compared_samples": 96256,
+      "reference_lag_samples": 31,
+      "input_sha256": "758b194f06f1f67e247d2538c405d602409a79d52bfb3a8be71fe86c3ce29a2b",
+      "scene_wave_sha256": "69567d8e3e8367396398c6d571a02545e56bc6ac8d30b8a1fc92b50ee124ab21",
+      "reference_pcm_sha256": "1f661248303b6377e473da0913c08aee09d82cc9c31d27f8e766511217ef7323",
+      "channels": [
+        {
+          "speaker": "L",
+          "correlation": 0.9999992844058218,
+          "snr_db": 58.43831606620161,
+          "scaled_local_rms": 0.13615561,
+          "reference_rms": 0.13616108,
+          "band_snr_db": [
+            56.59355389033451,
+            -1.9352835082299569,
+            -4.994671379471027
+          ]
+        },
+        {
+          "speaker": "R",
+          "correlation": 0.999999120118449,
+          "snr_db": 57.540346285518496,
+          "scaled_local_rms": 0.136282,
+          "reference_rms": 0.13627591,
+          "band_snr_db": [
+            55.52458225154326,
+            -2.0253665549749122,
+            -4.9864141555694586
+          ]
+        }
+      ],
+      "inline_id18": 24
+    },
+    {
+      "file": "master_ac4_dme_ims_general_wav_144K.m4a",
+      "aus": 145,
+      "samples_per_au": 2000,
+      "compared_samples": 290000,
+      "reference_lag_samples": 15,
+      "input_sha256": "10f10e92fc2bcc7c51d1b0f6e08cc1e13d3a77300d9a28579b4aa20abc99f2ea",
+      "scene_wave_sha256": "a8d728a8a372c8bd30c638367fe39726a1faf7ed315dc2ca9cebea9ce4a11581",
+      "reference_pcm_sha256": "7343a0be576cb706c9ca49cb2568a9d6bc543de00b9042fd4a15d4e227f77265",
+      "channels": [
+        {
+          "speaker": "L",
+          "correlation": 0.9772512152476825,
+          "snr_db": 13.316054392811122,
+          "scaled_local_rms": 0.09759702,
+          "reference_rms": 0.0959174,
+          "band_snr_db": [
+            13.323267798402085,
+            1.4487828140103032,
+            -0.08422059215932975
+          ]
+        },
+        {
+          "speaker": "R",
+          "correlation": 0.9740769878155565,
+          "snr_db": 12.751826691525089,
+          "scaled_local_rms": 0.09672247,
+          "reference_rms": 0.09505191,
+          "band_snr_db": [
+            12.759949496644802,
+            2.4301133618014257,
+            -0.08976113250551476
+          ]
+        }
+      ],
+      "inline_id18": 73
+    },
+    {
+      "file": "master_ac4_dme_ims_general_wav_320K.m4a",
+      "aus": 145,
+      "samples_per_au": 2000,
+      "compared_samples": 290000,
+      "reference_lag_samples": 15,
+      "input_sha256": "9ef4462cf7a8f87c4b5c5aba5835f455340cbe6342e49f05ecee00ad84dc74ee",
+      "scene_wave_sha256": "b039a4af56ff5d10e9d88858e75052194d814831b831915efca7ef6eab26aaac",
+      "reference_pcm_sha256": "5b91ea40a9cbaae2177e2dfcee4c60993077ea6e867357b66488653843f5717f",
+      "channels": [
+        {
+          "speaker": "L",
+          "correlation": 0.9772164671726523,
+          "snr_db": 13.310324187196073,
+          "scaled_local_rms": 0.09745821,
+          "reference_rms": 0.09579172,
+          "band_snr_db": [
+            13.317720655923964,
+            2.052902691120284,
+            -2.207239758211532
+          ]
+        },
+        {
+          "speaker": "R",
+          "correlation": 0.9739928971406069,
+          "snr_db": 12.739957176533494,
+          "scaled_local_rms": 0.09677805,
+          "reference_rms": 0.09513441,
+          "band_snr_db": [
+            12.746602183209212,
+            1.6639147216025685,
+            -2.5009612944216175
+          ]
+        }
+      ],
+      "inline_id18": 73
+    },
+    {
+      "file": "master_ac4_dme_ims_general_wav_64K.m4a",
+      "aus": 145,
+      "samples_per_au": 2000,
+      "compared_samples": 290000,
+      "reference_lag_samples": 15,
+      "input_sha256": "5db69ccd9d2a58b900dcfd47cb6a0c4827986d81f037d4f60aacea4e7fe3bf8d",
+      "scene_wave_sha256": "84f7f028ae86dda5ea1e5f37729e93c434514ddf51db94869c6eb0269c90fdbf",
+      "reference_pcm_sha256": "2f1be133bf8a0acffc2490dec194fe5841fcc6ab09855ad7753eb1205183a2d7",
+      "channels": [
+        {
+          "speaker": "L",
+          "correlation": 0.8280352146485811,
+          "snr_db": 4.550281547655315,
+          "scaled_local_rms": 0.09104813,
+          "reference_rms": 0.08937255,
+          "band_snr_db": [
+            4.543092828115256,
+            -1.2495307361603114,
+            -0.013876301689910164
+          ]
+        },
+        {
+          "speaker": "R",
+          "correlation": 0.7517270744651515,
+          "snr_db": 2.913247426255645,
+          "scaled_local_rms": 0.09310417,
+          "reference_rms": 0.0905577,
+          "band_snr_db": [
+            7.0338649923108765,
+            -5.994897586835357,
+            -0.020226806711574064
+          ]
+        }
+      ],
+      "inline_id18": 73
+    },
+    {
+      "file": "master_ac4_dme_ims_music_wav_144K.m4a",
+      "aus": 141,
+      "samples_per_au": 2048,
+      "compared_samples": 288768,
+      "reference_lag_samples": 31,
+      "input_sha256": "75681fe23734dce49763eee2bd6a38dcb4b1f813c09cfdcfb0587c7ba264e42d",
+      "scene_wave_sha256": "de54ae4aaa41110fce7e561955b0fbfa96ae532222b423b4d01a1f9b21b1b126",
+      "reference_pcm_sha256": "8e5ab5d650c8755d1b2d0fdd1ed792857239587fb74676a8c76419e4d4c0d682",
+      "channels": [
+        {
+          "speaker": "L",
+          "correlation": 0.9999887188382056,
+          "snr_db": 45.02944637227783,
+          "scaled_local_rms": 0.09959764,
+          "reference_rms": 0.09989589,
+          "band_snr_db": [
+            45.04352786136246,
+            0.9019494151804586,
+            -0.3450755063748234
+          ]
+        },
+        {
+          "speaker": "R",
+          "correlation": 0.9999955067963219,
+          "snr_db": 46.646851024882125,
+          "scaled_local_rms": 0.09845645,
+          "reference_rms": 0.09880841,
+          "band_snr_db": [
+            46.666594847220125,
+            7.150038146013844,
+            -0.19560593713282337
+          ]
+        }
+      ],
+      "inline_id18": 71
+    },
+    {
+      "file": "master_ac4_dme_ims_music_wav_320K.m4a",
+      "aus": 141,
+      "samples_per_au": 2048,
+      "compared_samples": 288768,
+      "reference_lag_samples": 31,
+      "input_sha256": "b90693b015443012d0653085fe0cc43c75f5ae23078df4c1f54149ba93ae29c4",
+      "scene_wave_sha256": "72e45477a0ae981b58a1006d1c90ec112662f69ac6fc9156beb72a80be7e8379",
+      "reference_pcm_sha256": "853e420972b9920d4c5a3fdc89666e0bc95002c0359f04ed9f7e887914c09936",
+      "channels": [
+        {
+          "speaker": "L",
+          "correlation": 0.9999893256255714,
+          "snr_db": 45.29330405233818,
+          "scaled_local_rms": 0.09950128,
+          "reference_rms": 0.09978825,
+          "band_snr_db": [
+            45.32286173918305,
+            8.095997568449246,
+            -3.0795054932959065
+          ]
+        },
+        {
+          "speaker": "R",
+          "correlation": 0.9999959988242548,
+          "snr_db": 47.056779099936406,
+          "scaled_local_rms": 0.09855922,
+          "reference_rms": 0.09889777,
+          "band_snr_db": [
+            47.11078498932154,
+            6.178277682764203,
+            -3.3861046517896676
+          ]
+        }
+      ],
+      "inline_id18": 71
+    },
+    {
+      "file": "master_ac4_dme_ims_music_wav_64K.m4a",
+      "aus": 141,
+      "samples_per_au": 2048,
+      "compared_samples": 288768,
+      "reference_lag_samples": 31,
+      "input_sha256": "7ed16760abdb1e7b4f7d2f6e874183299516907a8bfd2261a51c468daf31b027",
+      "scene_wave_sha256": "4c4a7037a4ece0668738719fd6daa8bab6eb9433542016265084627f7188e6a8",
+      "reference_pcm_sha256": "67469f62b001ecd291e473dc2bf2efbca113c678c1a990c1e9c5605195b57b1e",
+      "channels": [
+        {
+          "speaker": "L",
+          "correlation": 0.8503761910733505,
+          "snr_db": 5.226295439420916,
+          "scaled_local_rms": 0.09497606,
+          "reference_rms": 0.09468647,
+          "band_snr_db": [
+            5.226956739555941,
+            1.2946745732076947,
+            -0.2650430938041115
+          ]
+        },
+        {
+          "speaker": "R",
+          "correlation": 0.847160997636284,
+          "snr_db": 5.135768767018716,
+          "scaled_local_rms": 0.0945628,
+          "reference_rms": 0.09431295,
+          "band_snr_db": [
+            5.139731769695608,
+            -5.890600085057594,
+            -0.18395620584541472
+          ]
+        }
+      ],
+      "inline_id18": 71
+    }
+  ],
+  "paired_payloads": [
+    {
+      "file": "master_ac4_dme_ims_general_damf_256K.m4a",
+      "target_au": 26,
+      "donor_au": 92,
+      "differing_bits": 272,
+      "positions_if_short": null,
+      "outputs": {
+        "loro": {
+          "changed_sample_frames": 0,
+          "first": null,
+          "last": null,
+          "peak_s16_difference": 0
+        },
+        "hp": {
+          "changed_sample_frames": 32575,
+          "first": 54842,
+          "last": 197718,
+          "peak_s16_difference": 5552
+        },
+        "sp": {
+          "changed_sample_frames": 22408,
+          "first": 54707,
+          "last": 119802,
+          "peak_s16_difference": 9483
+        }
+      }
+    },
+    {
+      "file": "master_ac4_dme_ims_general_wav_144K.m4a",
+      "target_au": 32,
+      "donor_au": 68,
+      "differing_bits": 1,
+      "positions_if_short": [
+        201
+      ],
+      "outputs": {
+        "loro": {
+          "changed_sample_frames": 0,
+          "first": null,
+          "last": null,
+          "peak_s16_difference": 0
+        },
+        "hp": {
+          "changed_sample_frames": 3,
+          "first": 71302,
+          "last": 92651,
+          "peak_s16_difference": 1
+        },
+        "sp": {
+          "changed_sample_frames": 0,
+          "first": null,
+          "last": null,
+          "peak_s16_difference": 0
+        }
+      }
+    },
+    {
+      "file": "master_ac4_dme_ims_general_wav_320K.m4a",
+      "target_au": 20,
+      "donor_au": 56,
+      "differing_bits": 1,
+      "positions_if_short": [
+        201
+      ],
+      "outputs": {
+        "loro": {
+          "changed_sample_frames": 0,
+          "first": null,
+          "last": null,
+          "peak_s16_difference": 0
+        },
+        "hp": {
+          "changed_sample_frames": 1,
+          "first": 52673,
+          "last": 52673,
+          "peak_s16_difference": 1
+        },
+        "sp": {
+          "changed_sample_frames": 0,
+          "first": null,
+          "last": null,
+          "peak_s16_difference": 0
+        }
+      }
+    },
+    {
+      "file": "master_ac4_dme_ims_music_wav_320K.m4a",
+      "target_au": 72,
+      "donor_au": 96,
+      "differing_bits": 261,
+      "positions_if_short": null,
+      "outputs": {
+        "loro": {
+          "changed_sample_frames": 0,
+          "first": null,
+          "last": null,
+          "peak_s16_difference": 0
+        },
+        "hp": {
+          "changed_sample_frames": 2042,
+          "first": 150955,
+          "last": 203637,
+          "peak_s16_difference": 1
+        },
+        "sp": {
+          "changed_sample_frames": 5765,
+          "first": 150657,
+          "last": 208307,
+          "peak_s16_difference": 1
+        }
+      }
+    },
+    {
+      "file": "master_ac4_dme_ims_music_wav_64K.m4a",
+      "target_au": 6,
+      "donor_au": 16,
+      "differing_bits": 2,
+      "positions_if_short": [
+        92,
+        93
+      ],
+      "outputs": {
+        "loro": {
+          "changed_sample_frames": 0,
+          "first": null,
+          "last": null,
+          "peak_s16_difference": 0
+        },
+        "hp": {
+          "changed_sample_frames": 3232,
+          "first": 15756,
+          "last": 56177,
+          "peak_s16_difference": 1
+        },
+        "sp": {
+          "changed_sample_frames": 8597,
+          "first": 15531,
+          "last": 65686,
+          "peak_s16_difference": 1
+        }
+      }
+    }
+  ]
+}
