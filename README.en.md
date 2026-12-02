@@ -35,6 +35,7 @@ respective owners and are referenced only to describe compatibility.
 
 The current release is [v0.2.0](https://github.com/SakuzyPeng/MacinDecode-AC4-Core/releases/tag/v0.2.0).
 Download the archive for your platform and its matching `.sha256` file for verification.
+Full decoding for native channels and IMS, including `export-channel-pcm`, was added after v0.2.0. Build the current source with `audio-decode` to use it. [Channel PCM export example](docs/CLI_USAGE.md#export-channel-pcm)
 
 ### Prerequisites
 

@@ -139,7 +139,7 @@ def replace_payload(frames, target, donor, expected_bits):
 def compare_playback_modes(directory, original):
     scene_hash = digest((directory / "scene.wav").read_bytes())
     if scene_hash != digest((original / "scene.wav").read_bytes()):
-        raise ValueError("只改变 ID 18 后 Scene Lo/Ro 有差异")
+        raise ValueError("两份对照输入的 Scene Lo/Ro 输出有差异")
     outputs = {}
     for mode in MODES:
         a, b = source_pcm(original, mode), source_pcm(directory, mode)

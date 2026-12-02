@@ -186,7 +186,7 @@ def spatial_trial(args, directory, sources):
 
 
 def tail_trial(args, directory, sources):
-    """两份开关均开启的真实包，共用位相同，仅附加数据取不同值。"""
+    """比较开关置位且共用位相同的 Far 与默认包，用 ID 29 填充尾部长度差。"""
     carrier = ROOT/"vectors/probe_dme_native_highband/encoded/master_ac4_dme_ims_music_wav_320K.m4a"
     frames, _ = load_track(carrier)
     raw = b"".join(map(wrap_sync_frame, frames))
@@ -218,7 +218,7 @@ def tail_trial(args, directory, sources):
         capture(args.cli, args.drp, d, [bytes(variant[f["raw_start"]:f["raw_end"]]) for f in ranges])
     outputs = compare_playback_modes(*directories)
     if outputs["hp"]["peak_s16_difference"] <= 1 or outputs["sp"]["changed_sample_frames"]:
-        raise ValueError("仅替换附加尾部的耳机/扬声器输出与独立对照不同")
+        raise ValueError("Far 与默认长包的对照未复现耳机输出有差异、扬声器输出相同的结果")
     return {"carrier": carrier.name, "carrier_sha256": digest(raw), "sites": sites, "outputs": outputs}
 
 

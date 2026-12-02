@@ -364,7 +364,7 @@ XML 复制到 `tmp_macinac4_ims.*` 隔离目录，编码 raw AC-4，经 GPAC `MP
 
 ### 6.5 编码路径
 
-- channel-based：**已有八条真实样本**。DEE IMS 两条为 `ch_mode = 6`（见 9.2j）；DME channel/native IMS 六条再覆盖 `1/4/5/6/12`（见 9.2m）。默认 profile 仍不产生该路径——纯 bed、零对象的 `probe_bed_only` 在该后端仍是 A-JOC（9.2e）；两者不矛盾，profile 不同而已。当时已能读出拓扑及 DE/EMDF 元数据。当前 native PCM 门禁覆盖十二条原生声道和十一条 IMS。[原生声道](NATIVE_CHANNEL_PCM.md) · [IMS](IMS_PCM.md)
+- **channel-based** 的 native PCM 基线覆盖 23 条码流，包括 12 条 DME 原生声道、9 条 DME IMS 和 2 条 DEE IMS。首批 8 条样本用于核验拓扑及 DE/EMDF 元数据，其中两条 DEE IMS 的 `ch_mode = 6`（见 9.2j），六条 DME channel/native IMS 覆盖 `1/4/5/6/12`（见 9.2m）。默认 profile 对纯 bed、零对象的 `probe_bed_only` 仍产生 A-JOC（见 9.2e）。[原生声道](NATIVE_CHANNEL_PCM.md) · [IMS](IMS_PCM.md)
 - direct-object：**现有编码链不产生该路径**，已由 M2 的 TOC 拓扑解析确认，见 9.2a。解析侧的分支覆盖只能靠构造码流（见 `topology.rs` 的 `recognises_direct_object_path`）；重建侧在取得能产生 direct-object 的编码器或合法样本之前，不安排验证工作，缺口保留在支持矩阵中。
 - A-JOC full reconstruction。
 - A-JOC core/full 行为差异。
@@ -753,7 +753,7 @@ ASF 成帧与熵编码、声道元素、A-SPX 九个语法元素、`var_channel_
 
 ### 9.2j IMS profile 产出 channel-based（M4）
 
-本节记录 M4 的首次拓扑观测。当前 Full 的 IMS Lo/Ro 和空间控制已使用十一条文件及独立 Windows 编码对照验证。[当前覆盖范围](IMS_PCM.md)
+本节记录 M4 的首次拓扑观测。当前 11 条 IMS 码流均已验证 Full Lo/Ro 和内嵌载荷回读，其中 5 条 DME 码流另做了等长载荷替换。空间控制头还用独立的 Windows 编码样本做了对照。[当前覆盖范围](IMS_PCM.md)
 
 **9.2a 与 9.2e 的「现有编码链不产生 channel-based」已被推翻。** 同一条 `probe_axes_single_object` 母版，改用 IMS profile 后端导出的两个 256 kbps 产物走的都是声道编码：
 
@@ -773,7 +773,7 @@ ASF 成帧与熵编码、声道元素、A-SPX 九个语法元素、`var_channel_
 
 **这条结论的作用范围要说清楚。** 它推翻的是「这套工具链无论怎么配都只出 A-JOC」，不是 9.2a 的判定方法，也不涉及 direct-object——后者至今没有任何真实样本。9.2e 里「低码率不产生 direct-object」「纯 bed 零对象仍为 A-JOC」两条实验本身仍然成立，它们当时的编码器配置没有变；变的是**配置空间比当时探到的更大**。这也是 9.2e 已经写过的那条限制的一次兑现：结论只限定当时的母版与工具配置，不外推到别的 profile。
 
-**`ch_mode = 6` 第一次有了真实样本。** 落在 `5_X_channel_element`/`7_X_channel_element` 的取值区间，此前只有构造码流的分支覆盖（§6.5）。重建侧尚未实现声道编码路径，因此这两条向量目前解不出声道；`export-core-pcm` 为此报 `unsupported.coding_path` 而不是 `internal.invariant_failed`——码流没问题，是实现有缺口。`scripts/decode_check.py` 据此逐条列名跳过，规矩见规范可追踪性 5.19d：**已进基线的条目永远不许跳过**，且一条都没真正解码时整次门禁失败。
+**首批样本的 TOC 码字按表 56 映射为 `ch_mode = 6`。** 当时按 `5_X_channel_element`/`7_X_channel_element` 的值域记录，此前这些分支仅有构造码流覆盖。M4 当时只重建 A-JOC，`export-core-pcm` 对两条 IMS 向量均返回 `unsupported.coding_path`。当时的 `scripts/decode_check.py` 在 A-JOC 阶段逐条列名跳过这两条向量，并要求已登记的基线条目全部成功、每个阶段至少解码一条（见规范可追踪性 5.19d）。
 
 ### 9.2k core 是扬声器形状的对象网格，不是声道布局（M4）
 
@@ -863,10 +863,10 @@ opaque `00`，FNV-1a 64 为 `af63bd4c8601b7df`，且
 非零路由、签名变化或解析尾随 bit 都失败，`--update` 仅在完整集合成功后原子重建。
 
 `scripts/dme_native_check.py` 不另建可随意重冻的拓扑基线，而是从 `case.json` 作业推导预期帧数、
-`ch_mode`、DE 与 EMDF 行为，要求每个物理 audio substream 全帧定位并解析。`trajectory_check.py`、
-`decode_check.py` 与 A-JOC census 则按 manifest 把这六条媒体具名归类为 channel-based，不能让新
-后端成为未声明文件，也不能把它们混入对象轨迹或 PCM 基线。当前总矩阵为 12 条 A-JOC 与 8 条
-channel-based；channel PCM 和 direct-object 仍未因此实现或获得真实样本。
+`ch_mode`、DE 与 EMDF 行为，要求每个物理 audio substream 全帧定位并解析。当时的 `trajectory_check.py`、
+`decode_check.py` 与 A-JOC census 按 manifest 把这六条媒体具名归类为 channel-based，
+A-JOC 对象轨迹和 PCM 基线只检查已声明的 A-JOC 产物。M4.5 当时共登记 12 条 A-JOC
+和 8 条 channel-based，声道 PCM 仍待实现，direct-object 仍缺真实样本。当前的 PCM 基线见 6.5 节。
 
 12 条 A-JOC 的首个 independent presentation payload 还暴露出两种稳定工具兼容尾部：7 条在
 P2 `6.2.2.3` 的末尾 `byte_align` 后多一个 `0x00`，5 条多一个 `0x80`。bitstream parser 继续按

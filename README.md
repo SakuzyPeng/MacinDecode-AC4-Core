@@ -34,6 +34,7 @@ Dolby、Dolby Atmos 与 AC-4 是其各自权利人的商标；文中名称仅用
 
 当前发布版本为 [v0.2.0](https://github.com/SakuzyPeng/MacinDecode-AC4-Core/releases/tag/v0.2.0)。
 下载适合平台的压缩包及同名 `.sha256` 文件进行校验。
+原生声道和 IMS 的 Full 解码及 `export-channel-pcm` 在 v0.2.0 发布后加入，请从当前源码启用 `audio-decode` 运行。[声道 PCM 导出示例](docs/CLI_USAGE.md#export-channel-pcm)
 
 ### 前置条件
 

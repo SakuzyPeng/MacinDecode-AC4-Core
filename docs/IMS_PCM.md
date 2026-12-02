@@ -1,9 +1,10 @@
 # IMS 兼容立体声与空间控制
 
-`audio-decode` 下，`Ac4DecoderSession` 的 Full 模式将 IMS 交付为一个 `BedKind::NativeChannels`，包含 L、R 两个归一化 Float32 平面。CLI 可直接写带掩码 `0x3` 的 Lo/Ro WAVE。
+IMS Full 解码和 `export-channel-pcm` 在 v0.2.0 发布后加入。从当前源码启用 `audio-decode` 后，`Ac4DecoderSession` 的 Full 模式将 IMS 交付为一个 `BedKind::NativeChannels`，包含 L、R 两个归一化 Float32 平面。CLI 将这两路写为带掩码 `0x3` 的 Lo/Ro WAVE。
 
 ```sh
-macinac4 export-channel-pcm input.m4a --presentation 0 -o loro.wav
+cargo run --release --locked -p macindecode-ac4-cli --features audio-decode --bin macinac4 -- \
+  export-channel-pcm input.m4a --presentation 0 -o loro.wav
 ```
 
 IMS v2 的 TOC 码字 `1111000` 和 `1111001` 均使用 stereo 音频语法，后者声明 Dolby Atmos 来源。TOC 保留原码，音频子流及 presentation 元数据按有效声道模式解析。DEE legacy 样本的 v1 和 v2 引用同一物理音频子流，显式选中任一项可得到逐样本相同的 PCM。`AutoUnique` 在有两个候选项时报告歧义。[Dolby IMS 信令](https://ott.dolby.com/OnDelKits/AC-4_Online_Delivery_Kit_1.6/Documentation/Dolby_AC4_spec/help_files/topics/c_signaling_ac4_in_iso.html)
@@ -33,7 +34,7 @@ DRP 4.3.0.19350 的立体声文件出口固定选 Lo/Ro、2.0 complexity、参�
 
 ## ID 18 的独立对照
 
-在 11 条原始输入上，五组实验把目标 AU 的 ID 18 替换为同一文件中等长的真实控制包。两种解码器的 Lo/Ro 均逐位相同。在 DAMF 256 kbps 样本中，将 AU 92 的控制包放到 AU 26，耳机和扬声器输出的 S16 峰值差分别为 5,552 和 9,483。另两组仅改变一个真实载荷位的对照中，耳机输出只有 1 LSB 的变化，单凭这样的差异无法给该位指定增益或相位单位。[五组播放模式对照](experiments/ims_pcm_reference.json)
+从 11 条原始输入中选取 5 条 DME 码流，各取一个目标 AU，将其 ID 18 替换为同一文件中另一个 AU 的等长控制包。五组替换前后，Scene 和 DRP 各自的 Lo/Ro 输出都逐位相同。在 DAMF 256 kbps 样本中，将 AU 92 的控制包放到 AU 26，耳机和扬声器输出的 S16 峰值差分别为 5,552 和 9,483。另两组各只改变一个载荷位，耳机输出的峰值差均为 1 LSB，该位的增益或相位单位仍待验证。[五组播放模式对照](experiments/ims_pcm_reference.json)
 
 使用 Windows 版 `dee_ac4ims_encoder.exe` 重新编码两份合成 DAMF 母版。每对母版的音频、位置与编码设置相同，只将活动对象的 binaural render mode 在 Near 和 Far 之间切换。从生成的真实包中只选取这样的 AU：短包从位 12 起的全部数据（包括字节对齐）逐位等于长包从位 16 起的同长前缀。用 Far 码流作为唯一音频载体，在其中进行四组对照。
 
@@ -44,16 +45,26 @@ DRP 4.3.0.19350 的立体声文件出口固定选 Lo/Ro、2.0 complexity、参�
 
 在轴向单对象素材的 64、144、256 kbps 和独立瞬态/脉冲素材的 320 kbps 上，后两项与短包在全部三种输出中逐位相同。长、短包之间 Lo/Ro 也逐位相同，耳机与扬声器均出现明显差异。DRP 在 `hp`、`sp` 两种模式打开 DAP，同模式的各组使用相同设置。瞬态素材在 AU 108 隔离出 308 个相同的共用位，差异峰值为耳机 7,513、扬声器 8,481 个 S16 单位。另用两份 5.1 WAVE 素材改变编码器的 I 帧间隔，12、18、36 三种设置的 263 个 ID 18 包，其位 5 均跟随物理子流的独立帧标记。[独立编码、比特范围和首末差异样本](experiments/ims_spatial_control.json)
 
-另一组对照专门隔离开关置位时的尾部。从 Far 与默认渲染模式的两次编码中取四对真实长包，每对的 16 位头及短包对应的全部共用位完全相同。在同一份 320 kbps 高频载体的 AU 24、48、72、96 中只替换这些附加数据。Lo/Ro 与扬声器输出逐位相同，耳机输出有 215,242 个采样帧改变，峰值差为 4,232 个 S16 单位。单个系数的量化单位仍待验证。
+在同一份 320 kbps 高频载体的 AU 24、48、72、96 中，分别替入 Far 和默认渲染模式产生的四对 ID 18 长包。每对的附加参数开关均置位，16 位头及短包对应的全部共用位逐位相同。附加尾部的内容和封装边界同时变化。四处的 Far 包都比默认包长 1 字节，随后的 ID 29 起点后移 1 字节，填充载荷缩短 1 字节。例如在 AU 24，Far 的 ID 18 和 ID 29 载荷分别为 69 和 22 字节，默认模式分别为 68 和 23 字节。
+
+在 Lo/Ro 和扬声器模式下，两个版本的输出各自逐位相同。耳机模式下有 215,242 个采样帧改变，峰值差为 4,232 个 S16 单位。要单独测量尾部内容的作用，还需在相同的封装边界下比较。单个系数的量化单位仍待验证。[逐模式差分](experiments/ims_spatial_control.json)
 
 ## 复验
 
-以下命令使用本机已有的规范表、真实媒体、DRP 和配置好的 dee-win 运行环境。两个 `--work` 指向新目录，程序与媒体留在本地。
+从仓库根目录运行以下命令，使用本地规范表和真实媒体。将 `DRP_BIN` 指向 DRP 可执行文件，`DEE_WIN_ROOT` 指向已配置的 dee-win 根目录。为两个 `--work` 分别指定新目录，为两个 `--output` 分别指定新文件。参考检查使用 NumPy，CLI 和 `ims_emdf` 探针从 Cargo 实际的构建目录读取。
 
 ```sh
-cargo build --release --locked -p macindecode-ac4-cli --features audio-decode --bin macinac4 --example ims_emdf
-cargo test --release -p macindecode-ac4-cli --features audio-decode --test native_pcm -- --include-ignored
+python3 -m pip install -r scripts/requirements-pcm.txt
+cargo test --release --locked -p macindecode-ac4-cli --features audio-decode --test native_pcm -- --include-ignored
 python3 scripts/decode_check.py --stage native
-python3 scripts/check_ims_reference.py --work "$IMS_PCM_WORK" --drp "$DRP_BIN" --output "$IMS_PCM_REPORT"
-python3 scripts/check_ims_spatial_control.py --work "$IMS_CONTROL_WORK" --dee-win "$DEE_WIN_ROOT" --drp "$DRP_BIN" --output "$IMS_CONTROL_REPORT"
+
+cargo build --release --locked -p macindecode-ac4-cli --features audio-decode --bin macinac4 --example ims_emdf
+ims_target_dir=$(cargo metadata --locked --no-deps --format-version 1 |
+  python3 -c 'import json, sys; print(json.load(sys.stdin)["target_directory"])')
+ims_cli="$ims_target_dir/release/macinac4"
+ims_probe="$ims_target_dir/release/examples/ims_emdf"
+python3 scripts/check_ims_reference.py --cli "$ims_cli" --probe "$ims_probe" \
+  --work "$IMS_PCM_WORK" --drp "$DRP_BIN" --output "$IMS_PCM_REPORT"
+python3 scripts/check_ims_spatial_control.py --cli "$ims_cli" --probe "$ims_probe" \
+  --work "$IMS_CONTROL_WORK" --dee-win "$DEE_WIN_ROOT" --drp "$DRP_BIN" --output "$IMS_CONTROL_REPORT"
 ```

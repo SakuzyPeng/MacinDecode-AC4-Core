@@ -131,14 +131,16 @@ cargo run -p macindecode-ac4-cli --features audio-decode --bin macinac4 -- \
 
 ### `export-channel-pcm`
 
-此命令从原生 2.0、5.1、5.1.4 或 IMS presentation 导出 Full 声道 PCM。IMS 写 Lo/Ro，带 legacy 的双 presentation 文件须显式选择下标。命令需要
-`audio-decode`。输出是带真实扬声器掩码的 Float32 WAVE，幅度与 Rust Scene 一致，
-MP4 的 edit list 在写出前应用一次。用 `--presentation N` 选择 presentation 的零基下标；
-输出路径必须尚未存在。RIFF 的 32 位块长度限制了节目时长，48 kHz 的 5.1.4 输出最多约
+`export-channel-pcm` 在 v0.2.0 发布后加入。请从当前源码启用 `audio-decode` 运行，
+可从原生 2.0、5.1、5.1.4 或 IMS presentation 导出 Full 声道 PCM。IMS 写 Lo/Ro。
+用 `--presentation N` 选择零基下标，带 legacy 的双 presentation 文件须显式选择。
+输出是带真实扬声器掩码的 Float32 WAVE，幅度与 Rust Scene 一致，MP4 的 edit list 在写出前应用一次。
+请指定新的输出路径。RIFF 的 32 位块长度限制了节目时长，48 kHz 的 5.1.4 输出最多约
 37 分 17 秒。超过上限时，命令在分配整段声道缓冲前返回 `output.write_failed`。
 
 ```bash
-macinac4 export-channel-pcm input.m4a --output speakers.wav
+cargo run --release --locked -p macindecode-ac4-cli --features audio-decode --bin macinac4 -- \
+  export-channel-pcm input.m4a --output speakers.wav
 ```
 
 ### `export-objects-pcm`
@@ -344,8 +346,9 @@ DME A-JOC 的 Level/3DoF 输出名、隔离 DAMF 0.6.0/type 3dof、timing manife
 
 DME native 的 speaker WAVE 只从纯 bed case 的信号配方按 SMPTE 顺序重建，拒绝静默丢弃对象；
 DAMF IMS 直接读取 canonical DAMF。general 固定 24 fps、24 帧 I-frame 间隔及 -2000 samples
-offset；music 使用 native fps、关闭 Dialogue Intelligence 且 offset 为 0。当前六条 DME native
-媒体与两条 DEE IMS 都是 channel-based，PCM 由 native 阶段检查，对象轨迹按 manifest 具名跳过。
+offset。music 使用 native fps、关闭 Dialogue Intelligence 且 offset 为 0。各 `case.json` 共登记
+12 条 DME 原生声道、9 条 DME IMS 和 2 条 DEE IMS。native 阶段检查这 23 条码流的 PCM，
+对象轨迹检查按 manifest 具名跳过它们。
 `dme_native_check.py` 单独验证 `ch_mode`、帧数和 DE New/Keep/absence，`emdf_census.py` 则冻结
 六条非空 presentation EMDF 签名并逐条检查本地零路由媒体。详见
 [测试向量策略](TEST_VECTOR_STRATEGY.md)。
