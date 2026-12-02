@@ -16,6 +16,24 @@ pub struct ChannelMode {
 }
 
 impl ChannelMode {
+    /// Dolby AC-4 Online Delivery Kit §「Signaling immersive stereo content」。
+    /// v2 用这两个原始码字标记 IMS；音频与 metadata 的语法声道模式均为 stereo。
+    /// v1 继续使用 TS103190-2:v1.3.1:6.3.2.7.2 表 56。
+    #[must_use]
+    pub const fn effective_ch_mode(self, presentation_version: u32) -> u32 {
+        if presentation_version == 2 && self.is_ims_codeword() {
+            1
+        } else {
+            self.ch_mode
+        }
+    }
+
+    /// v2 presentation 中具有 IMS 含义的原始码字。
+    #[must_use]
+    pub const fn is_ims_codeword(self) -> bool {
+        matches!(self.codeword, 0b1111000 | 0b1111001)
+    }
+
     /// 声道模式的可读名称；保留取值返回 `None`。
     #[must_use]
     pub const fn label(&self) -> Option<&'static str> {

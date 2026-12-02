@@ -49,10 +49,11 @@ struct PresentationChannelAccumulator {
 }
 
 impl PresentationChannelAccumulator {
-    fn include(&mut self, substream: &SubstreamInfo) -> Option<()> {
+    fn include(&mut self, substream: &SubstreamInfo, presentation_version: u32) -> Option<()> {
         match *substream {
             SubstreamInfo::Chan(ref info) => {
-                let channel_mode = u8::try_from(info.channel_mode.ch_mode).ok()?;
+                let channel_mode =
+                    u8::try_from(info.channel_mode.effective_ch_mode(presentation_version)).ok()?;
                 self.presentation_channel_mode =
                     superset_channel_mode(self.presentation_channel_mode, Some(channel_mode));
 
@@ -326,7 +327,7 @@ impl Ac4Topology {
             n_audio_substreams =
                 n_audio_substreams.checked_add(u32::try_from(group.substreams().len()).ok()?)?;
             for info in group.substreams() {
-                channel.include(info)?;
+                channel.include(info, presentation.presentation_version)?;
             }
         }
         Some(PresentationSubstreamContext::new(

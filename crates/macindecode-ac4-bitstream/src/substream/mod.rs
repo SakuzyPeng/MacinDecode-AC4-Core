@@ -166,6 +166,17 @@ mod tests {
     }
 
     #[test]
+    fn ims_codewords_select_stereo_only_for_v2() {
+        for (bits, ordinary) in [("1111000", 5), ("1111001", 6)] {
+            let mode = channel_mode_of(bits);
+            assert_eq!(mode.effective_ch_mode(1), ordinary);
+            assert_eq!(mode.effective_ch_mode(2), 1);
+            assert_eq!(mode.ch_mode, ordinary);
+        }
+        assert_eq!(channel_mode_of("1111010").effective_ch_mode(2), 7);
+    }
+
+    #[test]
     fn channel_mode_consumes_exact_bit_count() {
         for (bits, expected) in [
             ("0", 1u64),

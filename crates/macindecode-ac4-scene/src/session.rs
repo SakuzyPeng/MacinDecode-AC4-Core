@@ -1042,6 +1042,7 @@ use macindecode_ac4_metadata::selection::{PresentationCandidate, select_candidat
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ResolvedPresentation {
     pub(crate) index: u32,
+    pub(crate) version: u32,
     pub(crate) id: Option<u32>,
     pub(crate) identity_occurrences: u32,
     pub(crate) group_mask: u8,
@@ -1324,53 +1325,32 @@ fn resolve_audio_source(
 
     if let Some((group, hsf, info)) = channel_source {
         // TS103190-2:v1.3.1:6.2.7.1。不同 presentation 或 group 可以引用同一物理载荷。
-        let mut references = topology.presentations().iter().filter(|other| {
-            other.group_indices().iter().any(|&group_index| {
-                if group_index == group {
-                    return true;
-                }
-                let (Some(index), Some(other_group)) = (
-                    info.substream_index(),
-                    topology.groups().get(group_index as usize),
-                ) else {
-                    return false;
-                };
-                other_group
-                    .substreams()
-                    .iter()
-                    .filter_map(SubstreamInfo::substream_index)
-                    .any(|base| {
-                        index
-                            .checked_sub(base)
-                            .is_some_and(|off| off < other_group.frame_rate_factor)
-                    })
-            })
-        });
-        let reason = if references.clone().any(|p| p.presentation_version == 2) {
-            Some(UnsupportedReason::ImsPresentation)
-        } else if decode_mode == DecodeMode::Core {
-            Some(UnsupportedReason::NativeCore)
-        } else if conflicting_channels
-            || hsf
-            || references.any(|p| p.substream.is_some_and(|s| s.alternative))
-        {
-            Some(UnsupportedReason::NativeChannelTool(
-                "multiple, HSF or alternative substreams",
-            ))
-        } else {
-            None
-        };
-        if let Some(reason) = reason {
-            return Err(SupportFailure::new(reason).with_group(group).into());
-        }
         let index = info.substream_index().ok_or_else(|| {
             SupportFailure::new(UnsupportedReason::NativeChannelTool(
                 "missing substream index",
             ))
             .with_group(group)
         })?;
+        let reason = if decode_mode == DecodeMode::Core {
+            Some(UnsupportedReason::NativeCore)
+        } else if conflicting_channels || hsf {
+            Some(UnsupportedReason::NativeChannelTool(
+                "multiple, HSF or alternative substreams",
+            ))
+        } else {
+            native_reference_failure(
+                topology,
+                index,
+                info.channel_mode
+                    .effective_ch_mode(presentation.presentation_version),
+            )
+        };
+        if let Some(reason) = reason {
+            return Err(SupportFailure::new(reason).with_group(group).into());
+        }
         return Ok(ResolvedPresentation {
             index: selected.index,
+            version: presentation.presentation_version,
             id: selected.id,
             identity_occurrences,
             group_mask,
@@ -1396,12 +1376,56 @@ fn resolve_audio_source(
 
     Ok(ResolvedPresentation {
         index: selected.index,
+        version: presentation.presentation_version,
         id: selected.id,
         identity_occurrences,
         group_mask,
         substream_index,
         source: SubstreamInfo::Ajoc(ajoc_info),
     })
+}
+
+fn native_reference_failure(
+    topology: &Ac4Topology,
+    index: u32,
+    effective_mode: u32,
+) -> Option<UnsupportedReason> {
+    for p in topology.presentations() {
+        for group in p
+            .group_indices()
+            .iter()
+            .filter_map(|&i| topology.groups().get(i as usize))
+        {
+            for reference in group.substreams() {
+                let Some(offset) = reference
+                    .substream_index()
+                    .and_then(|base| index.checked_sub(base))
+                else {
+                    continue;
+                };
+                if offset >= group.frame_rate_factor {
+                    continue;
+                }
+                if p.substream.is_some_and(|s| s.alternative) {
+                    return Some(UnsupportedReason::NativeChannelTool(
+                        "multiple, HSF or alternative substreams",
+                    ));
+                }
+                if p.presentation_version == 2 {
+                    let ims = matches!(reference, SubstreamInfo::Chan(c) if c.channel_mode.is_ims_codeword());
+                    if !ims
+                        || effective_mode != 1
+                        || p.pre_virtualized != Some(false)
+                        || group.hsf_ext
+                        || group.frame_rate_factor != 1
+                    {
+                        return Some(UnsupportedReason::ImsPresentation);
+                    }
+                }
+            }
+        }
+    }
+    None
 }
 
 const fn unsupported_dynamic_assignment(

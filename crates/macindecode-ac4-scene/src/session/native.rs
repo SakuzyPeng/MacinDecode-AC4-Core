@@ -72,7 +72,8 @@ pub(super) fn prepare_engine_input<'a>(
         return prepare_full_ajoc_input(raw, c, top, p, mode, groups).map(EngineInput::Ajoc);
     };
     let err = |s| native_error(NativeError::Unsupported(s), c, p);
-    let layout = match info.channel_mode.ch_mode {
+    let channel_mode = info.channel_mode.effective_ch_mode(p.version);
+    let layout = match channel_mode {
         1 => NativeLayout::Stereo,
         4 => NativeLayout::Surround51,
         12 if info.four_back_channels_present == Some(false)
@@ -100,7 +101,7 @@ pub(super) fn prepare_engine_input<'a>(
         sus_ver: 1,
         alternative: false,
         ajoc: false,
-        channel_mode: Some(info.channel_mode.ch_mode),
+        channel_mode: Some(channel_mode),
         b_iframe: Some(info.audio_ndot()),
         alternative_oamd: None,
     };

@@ -362,24 +362,28 @@ fn all_native_waves_match_session_planes_and_one_mp4_edit() {
 
 #[test]
 #[ignore = "需要共享物理音频子流的 DEE legacy IMS 样本"]
-fn both_views_of_the_same_ims_audio_remain_unsupported() {
+fn legacy_and_ims_presentations_deliver_identical_loro() {
     let input = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../vectors/probe_axes_single_object/encoded/master_ac4_ims_legacy_256K.m4a");
     let bytes = fs::read(&input).unwrap();
     let mp4 = Ac4Mp4::parse(&bytes).unwrap();
-    let au = mp4.access_units().next().unwrap().unwrap().payload;
-    for idx in [0, 1] {
-        let mut s =
-            Ac4DecoderSession::new(Ac4DecoderConfig::new(PresentationSelection::Index(idx)));
-        let e = s
-            .decode_access_unit(AccessUnit::new(au, AccessUnitContext::new(0)))
-            .unwrap_err();
-        assert!(matches!(
-            e.kind(),
-            macindecode_ac4_scene::DecodeErrorKind::Unsupported(
-                macindecode_ac4_scene::UnsupportedReason::ImsPresentation
-            )
-        ));
+    let mut ims = Ac4DecoderSession::new(Ac4DecoderConfig::new(PresentationSelection::Index(0)));
+    let mut legacy = Ac4DecoderSession::new(Ac4DecoderConfig::new(PresentationSelection::Id(1)));
+    for (i, sample) in mp4.access_units().enumerate() {
+        let au = AccessUnit::new(sample.unwrap().payload, AccessUnitContext::new(i as u64));
+        let a = ims.decode_access_unit(au).unwrap();
+        let b = legacy.decode_access_unit(au).unwrap();
+        let (a, b) = (a.frames().next().unwrap(), b.frames().next().unwrap());
+        assert_eq!(a.beds()[0].components().len(), 2);
+        assert_eq!(b.beds()[0].components().len(), 2);
+        for (j, speaker) in [SpeakerLabel::Left, SpeakerLabel::Right]
+            .into_iter()
+            .enumerate()
+        {
+            let (x, y) = (&a.beds()[0].components()[j], &b.beds()[0].components()[j]);
+            assert_eq!((x.speaker(), y.speaker()), (speaker, speaker));
+            assert_eq!(x.plane().samples(), y.plane().samples());
+        }
     }
 }
 

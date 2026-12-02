@@ -195,7 +195,7 @@ impl fmt::Display for UnsupportedReason {
                 formatter,
                 "Presentation {what} count {declared} exceeds the current scene implementation limit {limit}"
             ),
-            Self::ImsPresentation => formatter.write_str("Immersive Stereo presentation decoding is unsupported"),
+            Self::ImsPresentation => formatter.write_str("Unsupported Immersive Stereo presentation configuration"),
             Self::NativeCore => formatter.write_str("Native channel decoding requires Full mode"),
             Self::NativeChannelTool(tool) => write!(formatter, "Unsupported native channel configuration or tool: {tool}"),
             Self::ChannelBased => formatter.write_str("Unsupported channel-based scene"),
