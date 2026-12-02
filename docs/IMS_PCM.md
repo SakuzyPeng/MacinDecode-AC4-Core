@@ -47,7 +47,27 @@ DRP 4.3.0.19350 的立体声文件出口固定选 Lo/Ro、2.0 complexity、参�
 
 在同一份 320 kbps 高频载体的 AU 24、48、72、96 中，分别替入 Far 和默认渲染模式产生的四对 ID 18 长包。每对的附加参数开关均置位，16 位头及短包对应的全部共用位逐位相同。附加尾部的内容和封装边界同时变化。四处的 Far 包都比默认包长 1 字节，随后的 ID 29 起点后移 1 字节，填充载荷缩短 1 字节。例如在 AU 24，Far 的 ID 18 和 ID 29 载荷分别为 69 和 22 字节，默认模式分别为 68 和 23 字节。
 
-在 Lo/Ro 和扬声器模式下，两个版本的输出各自逐位相同。耳机模式下有 215,242 个采样帧改变，峰值差为 4,232 个 S16 单位。要单独测量尾部内容的作用，还需在相同的封装边界下比较。单个系数的量化单位仍待验证。[逐模式差分](experiments/ims_spatial_control.json)
+### 固定封装边界后的回放
+
+给四个默认 ID 18 各补一个 `00` 字节，使 ID 18 和 ID 29 的位置、长度与 Far 版本一致。与原默认版本相比，DRP 的 Lo/Ro、耳机和扬声器 PCM 均逐位相同。把这四个新增字节改为 `A5`，三个输出也都逐位相同。固定分界后再换入 Far 的尾部，耳机仍有 215,242 个采样帧改变，S16 峰值差仍为 4,232。Lo/Ro 和扬声器输出各自逐位相同。在这四个 AU 上，尾部内容足以复现原来的耳机差异。[逐模式差分](experiments/ims_spatial_control.json)
+
+每次只换一个 AU 的完整 Far 尾部，其余三个保持等长默认包。AU 24、48、72、96 的耳机峰值差分别为 3,675、2,576、2,119、4,233 个 S16 单位。四次对照中，Scene Lo/Ro、DRP Lo/Ro 和扬声器输出均逐位相同。
+
+### AU 48 的单比特对照
+
+AU 48 的 Far 和补齐后的默认载荷差异最少，共 5 位。在同一条音频上，每次只翻转其中一位，其余 AU 和封装字节保持一致。下表为 DRP 4.3.0.19350 相对各自起始版本的 S16 峰值差。位号自 ID 18 载荷首位按 MSB 从零计数。
+
+| 位号 | 默认包 0→1 耳机 | Far 包 1→0 耳机 | Far 包 1→0 Lo/Ro | Far 包 1→0 扬声器 |
+|---:|---:|---:|---:|---:|
+| 514 | 653 | 3,196 | 0 | 0 |
+| 516 | 1,251 | 3,214 | 0 | 0 |
+| 517 | 1,866 | 7,127 | 7,907 | 7,298 |
+| 518 | 144 | 3,219 | 0 | 0 |
+| 519 | 144 | 3,220 | 0 | 0 |
+
+从默认包出发，五次单位置换都只改变了 DRP 的耳机输出，每次的耳机波形都与完整 Far 尾部的结果有差异。从 Far 包清除位 517 时，DRP 的三种输出均有变化，Scene Lo/Ro 仍逐位相同。另将该 AU 的 ID 18 改标为填充用的 ID 29，保留其载荷与长度，得到省略这次空间更新的对照。十次单比特试验的耳机波形都与这一对照有差异。[完整波形比较、差异区间与输入摘要](experiments/ims_spatial_control.json)
+
+这些位号定位到这对载荷中会影响回放的编码位置。创作端的 Far 是对象的双耳渲染距离设置。要确定尾部的字段边界、系数含义和量化单位，还需要已知参数值与编码字段的对应关系。[Dolby 对创作端双耳距离设置的说明](https://professionalsupport.dolby.com/s/article/What-is-Binaural-Render-Mode-and-how-do-the-settings-affect-my-mix)
 
 ## 复验
 
@@ -67,4 +87,11 @@ python3 scripts/check_ims_reference.py --cli "$ims_cli" --probe "$ims_probe" \
   --work "$IMS_PCM_WORK" --drp "$DRP_BIN" --output "$IMS_PCM_REPORT"
 python3 scripts/check_ims_spatial_control.py --cli "$ims_cli" --probe "$ims_probe" \
   --work "$IMS_CONTROL_WORK" --dee-win "$DEE_WIN_ROOT" --drp "$DRP_BIN" --output "$IMS_CONTROL_REPORT"
+```
+
+使用报告中登记的编码器与播放器版本时，可逐字节核对重跑结果。
+
+```sh
+cmp "$IMS_PCM_REPORT" docs/experiments/ims_pcm_reference.json
+cmp "$IMS_CONTROL_REPORT" docs/experiments/ims_spatial_control.json
 ```

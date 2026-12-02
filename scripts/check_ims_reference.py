@@ -136,7 +136,7 @@ def replace_payload(frames, target, donor, expected_bits):
     return [*frames[:a], bytes(dst), *frames[a + 1:]], different
 
 
-def compare_playback_modes(directory, original):
+def playback_differences(directory, original):
     scene_hash = digest((directory / "scene.wav").read_bytes())
     if scene_hash != digest((original / "scene.wav").read_bytes()):
         raise ValueError("两份对照输入的 Scene Lo/Ro 输出有差异")
@@ -152,6 +152,11 @@ def compare_playback_modes(directory, original):
             "last": int(changes[-1]) if len(changes) else None,
             "peak_s16_difference": int(np.max(np.abs(a - b)) * 32768),
         }
+    return outputs
+
+
+def compare_playback_modes(directory, original):
+    outputs = playback_differences(directory, original)
     if outputs["loro"]["changed_sample_frames"] or not any(outputs[m]["changed_sample_frames"] for m in ("hp", "sp")):
         raise ValueError("参考输出未复现 Lo/Ro 相同且虚拟化路径可区分的对照")
     return outputs

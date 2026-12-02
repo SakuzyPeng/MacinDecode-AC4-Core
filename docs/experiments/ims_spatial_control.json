@@ -329,6 +329,358 @@
         "last": null,
         "peak_s16_difference": 0
       }
+    },
+    "fixed_boundaries": {
+      "bit_numbering": "msb0_from_id18_payload",
+      "whole_tail_bit_exact_outputs": [
+        "scene_loro",
+        "drp_loro",
+        "drp_sp"
+      ],
+      "annex_g_sha256": {
+        "far": "12decba0f6dd06409ebb5caef1e3ed9211454ff443eb9edb7a1579a0fefcdf9a",
+        "default": "2efbfd772631d75294d81634f8679940bcdd3192441946c23f8ca19de912d546",
+        "padded_default": "48d284ec7c7c4ee2a651ca44af0aad8779b3d11f0ca3a46181cb848f7daab8be"
+      },
+      "zero_pad_vs_default_hp": {
+        "changed_sample_frames": 0,
+        "first": null,
+        "last": null,
+        "peak_s16_difference": 0
+      },
+      "alternate_pad_vs_zero_pad_hp": {
+        "changed_sample_frames": 0,
+        "first": null,
+        "last": null,
+        "peak_s16_difference": 0
+      },
+      "far_vs_zero_pad_hp": {
+        "changed_sample_frames": 215242,
+        "first": 52095,
+        "last": 290346,
+        "peak_s16_difference": 4232
+      },
+      "single_au": [
+        {
+          "target_au": 24,
+          "differing_bits": 9,
+          "far_id18_bytes": 69,
+          "default_id18_bytes": 68,
+          "far_id29_bytes": 22,
+          "default_id29_bytes": 23,
+          "hp": {
+            "changed_sample_frames": 67920,
+            "first": 52095,
+            "last": 288059,
+            "peak_s16_difference": 3675
+          }
+        },
+        {
+          "target_au": 48,
+          "differing_bits": 5,
+          "far_id18_bytes": 68,
+          "default_id18_bytes": 67,
+          "far_id29_bytes": 23,
+          "default_id29_bytes": 24,
+          "hp": {
+            "changed_sample_frames": 67814,
+            "first": 101158,
+            "last": 290275,
+            "peak_s16_difference": 2576
+          }
+        },
+        {
+          "target_au": 72,
+          "differing_bits": 69,
+          "far_id18_bytes": 70,
+          "default_id18_bytes": 69,
+          "far_id29_bytes": 21,
+          "default_id29_bytes": 22,
+          "hp": {
+            "changed_sample_frames": 68263,
+            "first": 150371,
+            "last": 290346,
+            "peak_s16_difference": 2119
+          }
+        },
+        {
+          "target_au": 96,
+          "differing_bits": 9,
+          "far_id18_bytes": 69,
+          "default_id18_bytes": 68,
+          "far_id29_bytes": 22,
+          "default_id29_bytes": 23,
+          "hp": {
+            "changed_sample_frames": 67821,
+            "first": 199481,
+            "last": 290346,
+            "peak_s16_difference": 4233
+          }
+        }
+      ],
+      "single_bit_target_au": 48,
+      "omitted_vs_zero_pad": {
+        "loro": {
+          "changed_sample_frames": 0,
+          "first": null,
+          "last": null,
+          "peak_s16_difference": 0
+        },
+        "hp": {
+          "changed_sample_frames": 64378,
+          "first": 101184,
+          "last": 286414,
+          "peak_s16_difference": 1451
+        },
+        "sp": {
+          "changed_sample_frames": 53666,
+          "first": 100915,
+          "last": 290429,
+          "peak_s16_difference": 1705
+        }
+      },
+      "single_bit": [
+        {
+          "payload_bit": 514,
+          "default_value": 0,
+          "far_value": 1,
+          "from_default": {
+            "loro": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            },
+            "hp": {
+              "changed_sample_frames": 65328,
+              "first": 101284,
+              "last": 289710,
+              "peak_s16_difference": 653
+            },
+            "sp": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            }
+          },
+          "from_far": {
+            "loro": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            },
+            "hp": {
+              "changed_sample_frames": 68414,
+              "first": 101158,
+              "last": 289703,
+              "peak_s16_difference": 3196
+            },
+            "sp": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            }
+          },
+          "from_default_matches_whole_site_hp": false,
+          "from_default_matches_omitted_hp": false,
+          "from_far_matches_omitted_hp": false
+        },
+        {
+          "payload_bit": 516,
+          "default_value": 0,
+          "far_value": 1,
+          "from_default": {
+            "loro": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            },
+            "hp": {
+              "changed_sample_frames": 66615,
+              "first": 101158,
+              "last": 290275,
+              "peak_s16_difference": 1251
+            },
+            "sp": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            }
+          },
+          "from_far": {
+            "loro": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            },
+            "hp": {
+              "changed_sample_frames": 68405,
+              "first": 101158,
+              "last": 289710,
+              "peak_s16_difference": 3214
+            },
+            "sp": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            }
+          },
+          "from_default_matches_whole_site_hp": false,
+          "from_default_matches_omitted_hp": false,
+          "from_far_matches_omitted_hp": false
+        },
+        {
+          "payload_bit": 517,
+          "default_value": 0,
+          "far_value": 1,
+          "from_default": {
+            "loro": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            },
+            "hp": {
+              "changed_sample_frames": 67277,
+              "first": 101158,
+              "last": 290275,
+              "peak_s16_difference": 1866
+            },
+            "sp": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            }
+          },
+          "from_far": {
+            "loro": {
+              "changed_sample_frames": 4648,
+              "first": 98343,
+              "last": 103003,
+              "peak_s16_difference": 7907
+            },
+            "hp": {
+              "changed_sample_frames": 69617,
+              "first": 99116,
+              "last": 290275,
+              "peak_s16_difference": 7127
+            },
+            "sp": {
+              "changed_sample_frames": 55949,
+              "first": 98880,
+              "last": 290429,
+              "peak_s16_difference": 7298
+            }
+          },
+          "from_default_matches_whole_site_hp": false,
+          "from_default_matches_omitted_hp": false,
+          "from_far_matches_omitted_hp": false
+        },
+        {
+          "payload_bit": 518,
+          "default_value": 0,
+          "far_value": 1,
+          "from_default": {
+            "loro": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            },
+            "hp": {
+              "changed_sample_frames": 58041,
+              "first": 101366,
+              "last": 290275,
+              "peak_s16_difference": 144
+            },
+            "sp": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            }
+          },
+          "from_far": {
+            "loro": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            },
+            "hp": {
+              "changed_sample_frames": 68375,
+              "first": 101158,
+              "last": 283484,
+              "peak_s16_difference": 3219
+            },
+            "sp": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            }
+          },
+          "from_default_matches_whole_site_hp": false,
+          "from_default_matches_omitted_hp": false,
+          "from_far_matches_omitted_hp": false
+        },
+        {
+          "payload_bit": 519,
+          "default_value": 0,
+          "far_value": 1,
+          "from_default": {
+            "loro": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            },
+            "hp": {
+              "changed_sample_frames": 58042,
+              "first": 101366,
+              "last": 290275,
+              "peak_s16_difference": 144
+            },
+            "sp": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            }
+          },
+          "from_far": {
+            "loro": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            },
+            "hp": {
+              "changed_sample_frames": 68393,
+              "first": 101158,
+              "last": 290275,
+              "peak_s16_difference": 3220
+            },
+            "sp": {
+              "changed_sample_frames": 0,
+              "first": null,
+              "last": null,
+              "peak_s16_difference": 0
+            }
+          },
+          "from_default_matches_whole_site_hp": false,
+          "from_default_matches_omitted_hp": false,
+          "from_far_matches_omitted_hp": false
+        }
+      ]
     }
   }
 }

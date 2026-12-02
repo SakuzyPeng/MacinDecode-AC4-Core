@@ -1,11 +1,55 @@
-"""IMS 配对实验对非字节对齐载荷与边界的约束。"""
+"""IMS 配对实验对非字节对齐载荷、封装边界和参考输出的约束。"""
+import tempfile
 import unittest
+import wave
+from pathlib import Path
 
-from scripts.check_ims_reference import replace_payload
-from scripts.check_ims_spatial_control import pad_short_payload, read_field, write_field
+from scripts.check_ims_reference import compare_playback_modes, playback_differences, replace_payload
+from scripts.check_ims_spatial_control import pad_short_payload, padded_tail, read_field, write_field
 
 
 class ImsExperimentTests(unittest.TestCase):
+    def test_neutral_and_cross_mode_differences_preserve_the_strict_replacement_check(self):
+        with tempfile.TemporaryDirectory() as temp:
+            original, variant = Path(temp)/"original", Path(temp)/"variant"
+            for directory in (original, variant):
+                directory.mkdir()
+                for name in ("scene", "loro", "hp", "sp"):
+                    with wave.open(str(directory/f"{name}.wav"), "wb") as writer:
+                        writer.setparams((2, 2, 48000, 0, "NONE", "not compressed"))
+                        frame = "0300 ffff" if directory == variant and name == "loro" else "0100 ffff"
+                        writer.writeframes(bytes.fromhex(frame))
+            outputs = playback_differences(original, original)
+            self.assertEqual(set(outputs), {"loro", "hp", "sp"})
+            for row in outputs.values():
+                self.assertEqual(row, {"changed_sample_frames": 0, "first": None, "last": None,
+                                       "peak_s16_difference": 0})
+            with self.assertRaisesRegex(ValueError, "虚拟化路径"):
+                compare_playback_modes(original, original)
+            cross = playback_differences(variant, original)
+            self.assertEqual(cross["loro"], {"changed_sample_frames": 1, "first": 0, "last": 0,
+                                             "peak_s16_difference": 2})
+            with self.assertRaisesRegex(ValueError, "Lo/Ro"):
+                compare_playback_modes(variant, original)
+
+    def test_equal_length_tail_tracks_only_differences_beyond_unaligned_prefix(self):
+        prefix = "0000110000100000101"
+        default = prefix + "00001"
+        far = prefix + "01001" + "00001000"
+        self.assertEqual(padded_tail(far, default, len(prefix)), (default + "00000000", (20, 28)))
+
+    def test_equal_length_tail_rejects_changed_prefix_wrong_size_and_identical_controls(self):
+        default = "0" * 24
+        far = default + "10000000"
+        for candidate, short, prefix in (
+            ("1" + far[1:], default, 16), (far[:-8], default, 16),
+            (far[:-1], default[:-1], 16), (far, default, 25),
+            (far, default, 15), (default + "00000000", default, 16),
+        ):
+            with self.subTest(candidate=candidate, short=short, prefix=prefix):
+                with self.assertRaises(ValueError):
+                    padded_tail(candidate, short, prefix)
+
     def test_only_bounded_unaligned_body_changes(self):
         frames = [bytes.fromhex("c00240"), bytes.fromhex("a7b120")]
         dst = {"au": 0, "payload_bit": 3, "size": 1}
