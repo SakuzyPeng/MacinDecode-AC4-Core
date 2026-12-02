@@ -33,10 +33,19 @@ fn pack(s: &str) -> Vec<u8> {
         .collect()
 }
 fn synthetic(seq: u16, independent: bool, surround: bool) -> Vec<u8> {
+    native_frame(
+        seq,
+        independent,
+        "0",
+        if surround { "1110" } else { "10" },
+        &[0, 0x20],
+    )
+}
+fn native_frame(seq: u16, independent: bool, version: &str, ch: &str, metadata: &[u8]) -> Vec<u8> {
     // TS103190-1:v1.4.1:4.2.6.3/6，共用长窗，单个零码本谱带。
     let sf_data = "0000 00000 00000000 0";
     let pair = format!("1 1 000001 00 {sf_data} {sf_data}");
-    let audio = if surround {
+    let audio = if ch == "1110" {
         pack(&format!(
             "000 001 {sf_data} 00 0 {pair} {pair} 0 1 000001 {sf_data}"
         ))
@@ -47,11 +56,10 @@ fn synthetic(seq: u16, independent: bool, surround: bool) -> Vec<u8> {
         .to_be_bytes()
         .to_vec();
     sub.extend(audio);
-    sub.extend([0, 0x20]); // audio_size，metadata 与对齐
+    sub.extend_from_slice(metadata);
     let i = u8::from(independent);
-    let ch = if surround { "1110" } else { "10" };
     let mut au = pack(&format!(
-        "10 {seq:010b} 0 1 1101 {i} 1 0 0  1 0 000 0 00 000 0 00 00 0 000 0 0 0 1 00  1 0 1 1 {ch} 0 0 {i} 01 0  10 0 0000000011 0 {:010b}",
+        "10 {seq:010b} 0 1 1101 {i} 1 0 0  1 {version} 000 0 00 000 0 00 00 0 000 0 0 0 1 00  1 0 1 1 {ch} 0 0 {i} 01 0  10 0 0000000011 0 {:010b}",
         sub.len()
     ));
     au.extend([0x55, 4, 0]);
@@ -100,6 +108,90 @@ fn wave(bytes: &[u8]) -> (u16, u32, &[u8]) {
 }
 fn session() -> Ac4DecoderSession {
     Ac4DecoderSession::new(Ac4DecoderConfig::new(PresentationSelection::AutoUnique))
+}
+
+#[test]
+fn ims_preserves_inline_bits_and_cross_frame_timestamps() {
+    // 表 18：未对齐 ID 18，smpoffst=2049，duration=31；其后有未知 ID 19。
+    let metadata = pack(
+        "0 000 0000001 0 0 1
+        10010 1 00000000000 1 00000000001 0 1 00000011111 0 0 0 1 00000010 0 10100101 01011010
+        10011 0 0 0 0 1 00000001 0 11100111 00000",
+    );
+    let a = native_frame(0, true, "110", "1111001", &metadata);
+    let b = native_frame(1, false, "110", "1111001", &[0, 0x20]);
+    let mut decoder = session();
+    let ctx = AccessUnitContext::new(6).with_presentation_sample_start(-2048);
+    {
+        let decoded = decoder
+            .decode_access_unit(AccessUnit::new(&a, ctx))
+            .unwrap();
+        let frame = decoded.frames().next().unwrap();
+        let ims = frame.ims_metadata().unwrap();
+        assert_eq!(
+            (ims.source_access_unit_index(), ims.substream_index()),
+            (6, 1)
+        );
+        let mut payloads = ims.payloads();
+        assert_eq!(payloads.len(), 2);
+        let first = payloads.next().unwrap();
+        assert_eq!((first.id(), first.bytes()), (18, &[0xa5, 0x5a][..]));
+        assert_eq!(
+            (
+                first.codec_sample_start(),
+                first.presentation_sample_start()
+            ),
+            (2049, Some(1))
+        );
+        assert_eq!(
+            (first.config().sample_offset, first.config().duration),
+            (Some(2049), Some(31))
+        );
+        let second = payloads.next().unwrap();
+        assert_eq!(
+            (second.id(), second.bytes(), second.config().duration),
+            (19, &[0xe7][..], None)
+        );
+    }
+    let result = decoder
+        .decode_access_unit(AccessUnit::new(&b, AccessUnitContext::new(7)))
+        .unwrap();
+    assert_eq!(
+        result
+            .frames()
+            .next()
+            .unwrap()
+            .ims_metadata()
+            .unwrap()
+            .payloads()
+            .len(),
+        0
+    );
+    let bad = native_frame(2, false, "110", "1111001", &metadata[..metadata.len() - 2]);
+    assert!(
+        decoder
+            .decode_access_unit(AccessUnit::new(&bad, AccessUnitContext::new(8)))
+            .is_err()
+    );
+    assert!(
+        decoder
+            .decode_access_unit(AccessUnit::new(&b, AccessUnitContext::new(9)))
+            .unwrap()
+            .frames()
+            .next()
+            .is_none()
+    );
+    let recovered = decoder
+        .decode_access_unit(AccessUnit::new(&a, AccessUnitContext::new(10)))
+        .unwrap();
+    let recovered_frame = recovered.frames().next().unwrap();
+    assert_eq!(
+        recovered_frame
+            .ims_metadata()
+            .unwrap()
+            .source_access_unit_index(),
+        10
+    );
 }
 #[test]
 fn native_scene_tracks_reset_seek_and_recovery() {
@@ -374,6 +466,8 @@ fn legacy_and_ims_presentations_deliver_identical_loro() {
         let a = ims.decode_access_unit(au).unwrap();
         let b = legacy.decode_access_unit(au).unwrap();
         let (a, b) = (a.frames().next().unwrap(), b.frames().next().unwrap());
+        assert!(a.ims_metadata().is_some());
+        assert!(b.ims_metadata().is_none());
         assert_eq!(a.beds()[0].components().len(), 2);
         assert_eq!(b.beds()[0].components().len(), 2);
         for (j, speaker) in [SpeakerLabel::Left, SpeakerLabel::Right]
@@ -385,6 +479,97 @@ fn legacy_and_ims_presentations_deliver_identical_loro() {
             assert_eq!(x.plane().samples(), y.plane().samples());
         }
     }
+}
+
+#[test]
+#[ignore = "需要 11 条 DME/DEE IMS 实际码流"]
+fn every_ims_event_matches_the_physical_payload_and_external_sample_clock() {
+    use macindecode_ac4_bitstream::topology::Ac4Topology;
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../vectors");
+    let (mut files, mut frames, mut events) = (0, 0, 0);
+    for case in [
+        "probe_axes_single_object",
+        "probe_bed_only",
+        "probe_dme_native_highband",
+    ] {
+        let dir = root.join(case);
+        let manifest: Value =
+            serde_json::from_slice(&fs::read(dir.join("provenance.json")).unwrap()).unwrap();
+        for job in manifest["encode"]["jobs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|j| matches!(j["backend"].as_str(), Some("dme_ims" | "dee_ims")))
+        {
+            let file = fs::read(dir.join(job["output"].as_str().unwrap())).unwrap();
+            let mp4 = Ac4Mp4::parse(&file).unwrap();
+            let mut decoder =
+                Ac4DecoderSession::new(Ac4DecoderConfig::new(PresentationSelection::Index(0)));
+            let mut start = 0i64;
+            for (i, item) in mp4.access_units().enumerate() {
+                let au = item.unwrap().payload;
+                let top = Ac4Topology::parse(au).unwrap();
+                let n = match top.toc.frame_rate_index {
+                    1 => 2000,
+                    13 => 2048,
+                    _ => panic!("unexpected IMS rate"),
+                };
+                let context = AccessUnitContext::new(i as u64)
+                    .with_presentation_sample_start(start - i64::from(n));
+                let output = decoder
+                    .decode_access_unit(AccessUnit::new(au, context))
+                    .unwrap();
+                let frame = output.frames().next().unwrap();
+                let ims = frame.ims_metadata().unwrap();
+                assert_eq!(ims.source_access_unit_index(), i as u64);
+                assert_eq!(
+                    (
+                        frame.timeline().codec_sample_start(),
+                        frame.timeline().duration_samples()
+                    ),
+                    (start, n)
+                );
+                assert!(
+                    frame.beds()[0]
+                        .components()
+                        .iter()
+                        .all(|c| c.plane().samples().len() == n as usize)
+                );
+                let record = output.audio_metadata().unwrap();
+                assert_eq!(record.substream_index, ims.substream_index());
+                let (_, parsed) = record.result.unwrap();
+                let expected = parsed
+                    .emdf_payloads
+                    .as_ref()
+                    .map_or(&[][..], |e| e.payloads());
+                assert_eq!(ims.payloads().len(), expected.len());
+                let physical = top.substream_payload(au, record.substream_index).unwrap();
+                for (observed, source) in ims.payloads().zip(expected) {
+                    assert_eq!(observed.id(), 18);
+                    assert_eq!(observed.config(), source.config);
+                    assert!(
+                        source
+                            .bytes(physical)
+                            .unwrap()
+                            .iter()
+                            .eq(observed.bytes().iter().copied())
+                    );
+                    assert_eq!(
+                        (
+                            observed.codec_sample_start(),
+                            observed.presentation_sample_start()
+                        ),
+                        (start, Some(start - i64::from(n)))
+                    );
+                    events += 1;
+                }
+                start += i64::from(n);
+                frames += 1;
+            }
+            files += 1;
+        }
+    }
+    assert_eq!((files, frames, events), (11, 1381, 696));
 }
 
 #[test]

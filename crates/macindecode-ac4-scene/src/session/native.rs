@@ -21,6 +21,7 @@ impl<'a> EngineInput<'a> {
 }
 #[derive(Debug, Clone, Copy)]
 pub(super) struct NativeInput<'a> {
+    pub payload: &'a [u8],
     pub audio: &'a [u8],
     pub layout: NativeLayout,
     pub ctx: ChannelContext,
@@ -118,6 +119,7 @@ pub(super) fn prepare_engine_input<'a>(
         .audio_payload(payload)
         .ok_or_else(|| native_error(NativeError::Invalid("native audio_size"), c, p))?;
     Ok(EngineInput::Native(NativeInput {
+        payload,
         ctx,
         metadata,
         parsed,

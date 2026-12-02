@@ -39,6 +39,7 @@ mod error;
 mod full_engine;
 mod group_oamd;
 mod headphone;
+mod ims;
 mod model;
 #[cfg(all(test, feature = "audio-decode"))]
 mod oamd_timing_tests;
@@ -53,6 +54,8 @@ pub use headphone::{
     HeadTrackingPolicy, HeadphonePolicy, HeadphonePolicyIssue, HeadphonePolicyState,
     HeadphoneRenderMode,
 };
+pub use ims::{ImsMetadata, ImsPayload};
+pub use macindecode_ac4_bitstream::emdf::EmdfPayloadConfig;
 
 pub use macindecode_ac4_bitstream::{
     Ac4PresentationSubstream, PresentationDrcConfiguration, PresentationSubstreamCapacity,

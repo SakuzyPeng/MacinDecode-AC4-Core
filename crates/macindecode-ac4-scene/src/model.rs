@@ -1508,6 +1508,7 @@ impl FrameDiagnostics {
 /// Session 内复用的一份场景帧存储。
 #[derive(Debug)]
 pub(crate) struct SceneFrameStorage {
+    pub(crate) ims: crate::ImsMetadata,
     pub(crate) timeline: SceneTimeline,
     pub(crate) presentation: ScenePresentation,
     pub(crate) oamd_common_states: Vec<RawOamdCommonState>,
@@ -1524,6 +1525,14 @@ pub struct Ac4SceneFrame<'a> {
 }
 
 impl Ac4SceneFrame<'_> {
+    /// 选中 IMS v2 时交付当前源 AU 的内嵌 EMDF；空迭代器表示本帧没有新载荷。
+    #[must_use]
+    pub fn ims_metadata(&self) -> Option<&crate::ImsMetadata> {
+        (self.storage.presentation.path == ScenePath::ChannelBased
+            && self.storage.presentation.version == 2)
+            .then_some(&self.storage.ims)
+    }
+
     #[must_use]
     pub const fn timeline(&self) -> &SceneTimeline {
         &self.storage.timeline
