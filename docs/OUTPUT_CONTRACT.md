@@ -1,6 +1,6 @@
 # 渲染前输出契约
 
-> **状态：A-JOC Core/Full 子集的流式 Rust 场景入口已发布，core/A-SPX 诊断基线、CoreCAF、ADM/DAMF 诊断探针与三条 Full CLI batch 出口已落地。** M4 已收口容器、拓扑、OAMD、音频语法、core/A-SPX PCM 与受限的动态 A-JOC core 对象输出；M6 又完成 full A-JOC 上混、LFE 插回和对象 PCM 导出。`macindecode-ac4-scene` 现已定义 `Ac4SceneFrame` Rust 数据模型、presentation/mode 选择和结构化错误，并在 `audio-decode` 下由公开 `decode_access_unit` 按配置选择同一 A-JOC engine 的 Core 诊断出口或 Full 重建出口，把对应的对象/LFE PCM、group OAMD common、完整 downmix/upmix 对象状态、raw timing、changed mask 与跨帧事件队列放入 Session 自有、可复用的表 188 对齐存储后借用返回；`export-core-pcm`、`export-aspx-pcm`、`export-core-caf`、`export-adm-bwf`、`export-damf`、`export-objects-pcm`、`export-full-adm-bwf` 与 `export-full-damf` 已改为消费该 Session。batch adapter 在 Scene 外应用容器 edit 投影，需要历史量级的 PCM 时将 normalized 样本乘精确的 `2^15`，并保持既有轨序；pre-A-SPX 核心带通过 `DecodedAccessUnit` 上不属于 SceneFrame 的 normalized 诊断侧车传递，但必须显式启用，普通 renderer 默认不复制它。所选 presentation 的完整 `ac4_presentation_substream()` payload 也由 Session 在成功 AU 事务中复制，并通过 `DecodedAccessUnit::presentation_metadata` 发布只读侧车；本帧原始传输形态、有效 DRC 配置和 group-gain 码值保持可区分，但不执行任何 presentation processing，也不进入 `Ac4SceneFrame`。ADM/DAMF 诊断探针只保留已完整解码并完成控制对齐的场景元数据。所选 presentation 的 OAMD 更新继续投影到既有 writer 契约。audio-substream dialogue enhancement、alternative OAMD 与 opaque EMDF 仍只在 bitstream 层解析和保留，且都未应用到 PCM。实施进度以[路线图](ROADMAP.md)为准。
+> **状态：A-JOC Core/Full 子集的流式 Rust 场景入口已发布，core/A-SPX 诊断基线、CoreCAF、ADM/DAMF 诊断探针与三条 Full CLI batch 出口已落地。** M4 已收口容器、拓扑、OAMD、音频语法、core/A-SPX PCM 与受限的动态 A-JOC core 对象输出；M6 又完成 full A-JOC 上混、LFE 插回和对象 PCM 导出。`macindecode-ac4-scene` 现已定义 `Ac4SceneFrame` Rust 数据模型、presentation/mode 选择和结构化错误，并在 `audio-decode` 下由公开 `decode_access_unit` 按配置选择同一 A-JOC engine 的 Core 诊断出口或 Full 重建出口，把对应的对象/LFE PCM、group OAMD common、完整 downmix/upmix 对象状态、raw timing、changed mask 与跨帧事件队列放入 Session 自有、可复用的表 188 对齐存储后借用返回；`export-core-pcm`、`export-aspx-pcm`、`export-core-caf`、`export-adm-bwf`、`export-damf`、`export-objects-pcm`、`export-full-adm-bwf` 与 `export-full-damf` 已改为消费该 Session。batch adapter 在 Scene 外应用容器 edit 投影，需要历史量级的 PCM 时将 normalized 样本乘精确的 `2^15`，并保持既有轨序；pre-A-SPX 核心带通过 `DecodedAccessUnit` 上不属于 SceneFrame 的 normalized 诊断侧车传递，但必须显式启用，普通 renderer 默认不复制它。所选 presentation 的完整 `ac4_presentation_substream()` payload 也由 Session 在成功 AU 事务中复制，并通过 `DecodedAccessUnit::presentation_metadata` 发布只读侧车；本帧原始传输形态、有效 DRC 配置和 group-gain 码值保持可区分，但不执行任何 presentation processing，也不进入 `Ac4SceneFrame`。ADM/DAMF 诊断探针只保留已完整解码并完成控制对齐的场景元数据。所选 presentation 的 OAMD 更新继续投影到既有 writer 契约。IMS v2 通过 Scene 发布内嵌 EMDF 与已验证的空间控制头，Lo/Ro 可直接导出。其余音频子流元数据的公开范围见 2.7 节。实施进度以[路线图](ROADMAP.md)为准。
 
 ## 1. 目的
 
@@ -72,6 +72,8 @@ bed PCM 不在本项目内映射到最终设备布局。
 2.0、5.1、5.1.4 分别有 2、6、10 个 component，LFE 包含在布局内。
 原生输入请求低复杂度 Core 返回 `UnsupportedReason::NativeCore`。[覆盖范围](NATIVE_CHANNEL_PCM.md)
 
+IMS v2 交付 L、R 和 `Ac4SceneFrame::ims_metadata()`。共享同一物理子流的 legacy v1 交付相同的 Lo/Ro。载荷使用 EMDF 声明的 PCM 采样时间，原始字节可以跨解码器调用显式复制保存。[接口与验证](IMS_PCM.md)
+
 当前 A-JOC Core/Full 子集只把各自出口实际解出的 LFE component 作为原生 bed；ADM/DAMF
 writer 的九路静音 7.1.2 compatibility bed 不进入 Scene。
 
@@ -123,8 +125,7 @@ distance、divergence 等尚无可靠通用映射的字段只保留 raw。如果
 
 所选 presentation 的 `ac4_presentation_substream()` 解析结果现已通过
 `DecodedAccessUnit::presentation_metadata` 作为 AU 级侧车公开；`Ac4SceneFrame` 仍无对应字段。
-audio-substream dialogue enhancement、alternative OAMD 与 opaque EMDF 目前仍只在
-`macindecode-ac4-bitstream` Rust API 公开。现有侧车及未来其他回放端观察面必须保持以下契约：
+音频子流的 DE 由 AU 的 audio metadata 提供。IMS 选中子流的内嵌 EMDF 在场景帧上公开。其余不透明 EMDF 和 alternative OAMD 可以从 bitstream 层读取。
 
 - 侧车只有在 presentation payload、音频 DSP 与 Scene 组装全部成功提交后才可见；等待随机
   访问点或所选 presentation 没有 presentation substream 时返回 `None`。解析或 DSP 失败不得

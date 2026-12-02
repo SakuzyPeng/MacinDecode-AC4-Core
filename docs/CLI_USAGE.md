@@ -131,7 +131,7 @@ cargo run -p macindecode-ac4-cli --features audio-decode --bin macinac4 -- \
 
 ### `export-channel-pcm`
 
-当前源码提供这个命令，从已支持的原生 2.0、5.1 或 5.1.4 presentation 导出 Full 声道 PCM。命令需要
+此命令从原生 2.0、5.1、5.1.4 或 IMS presentation 导出 Full 声道 PCM。IMS 写 Lo/Ro，带 legacy 的双 presentation 文件须显式选择下标。命令需要
 `audio-decode`。输出是带真实扬声器掩码的 Float32 WAVE，幅度与 Rust Scene 一致，
 MP4 的 edit list 在写出前应用一次。用 `--presentation N` 选择 presentation 的零基下标；
 输出路径必须尚未存在。RIFF 的 32 位块长度限制了节目时长，48 kHz 的 5.1.4 输出最多约
@@ -327,7 +327,7 @@ core/A-SPX 两条 WAVE 是 A-JOC 前的诊断层；`export-objects-pcm` 是 full
 ./scripts/emdf_census.py
 ```
 
-本地逐位回归基线分 core/aspx/objects/native 四份，默认全部执行。原三段各覆盖十二条 A-JOC，native 覆盖十二条原生声道码流。基线已登记的媒体都必须存在且成功。自动发现时，检查器列出跳过的未登记、不支持的媒体，每段至少要成功解码一条。显式指定文件时，默认按实际 TOC 选择适用阶段，每个文件都必须通过相应检查。`--update` 在该阶段的全部检查通过后原子更新对应基线。
+本地逐位回归基线分 core/aspx/objects/native 四份，默认全部执行。前三段各覆盖十二条 A-JOC，native 覆盖十二条原生声道和十一条 IMS。基线已登记的媒体都必须存在且成功。自动发现时，检查器列出跳过的未登记、不支持的媒体，每段至少要成功解码一条。显式指定文件时，默认按实际 TOC 选择适用阶段，每个文件都必须通过相应检查。`--update` 在该阶段的全部检查通过后原子更新对应基线。
 
 ## 测试向量与集成测试
 
@@ -345,7 +345,7 @@ DME A-JOC 的 Level/3DoF 输出名、隔离 DAMF 0.6.0/type 3dof、timing manife
 DME native 的 speaker WAVE 只从纯 bed case 的信号配方按 SMPTE 顺序重建，拒绝静默丢弃对象；
 DAMF IMS 直接读取 canonical DAMF。general 固定 24 fps、24 帧 I-frame 间隔及 -2000 samples
 offset；music 使用 native fps、关闭 Dialogue Intelligence 且 offset 为 0。当前六条 DME native
-媒体与两条 DEE IMS 都是 channel-based，轨迹和 PCM 门禁按 manifest 具名跳过；
+媒体与两条 DEE IMS 都是 channel-based，PCM 由 native 阶段检查，对象轨迹按 manifest 具名跳过。
 `dme_native_check.py` 单独验证 `ch_mode`、帧数和 DE New/Keep/absence，`emdf_census.py` 则冻结
 六条非空 presentation EMDF 签名并逐条检查本地零路由媒体。详见
 [测试向量策略](TEST_VECTOR_STRATEGY.md)。

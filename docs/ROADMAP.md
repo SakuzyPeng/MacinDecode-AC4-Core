@@ -6,6 +6,8 @@
 
 ## 当前活动方向
 
+2026-12-01 已接通 IMS Lo/Ro、内嵌空间控制载荷和头部识别，覆盖 11 条真实码流。Windows 编码器与三种参考播放模式用于隔离空间控制参数。[IMS 独立验证](IMS_PCM.md)
+
 2026-11-30 已交付原生声道 Full 解码与带扬声器掩码的 WAVE 导出。立体声、5.1 与
 5.1.4 共 12 份 DME 输入建立独立声道基线；已测范围与高频差异见[原生声道验证](NATIVE_CHANNEL_PCM.md)。
 
@@ -881,7 +883,7 @@ direct-object 仍属于 M5，当前没有真实输入与公共场景出口。
 | SIMPLE codec mode | 当前 A-JOC 向量均为 A-SPX | 元素路由已区分 SIMPLE；终端 PCM 导出尚未放行 | SIMPLE 与 A-SPX 跨帧切换时的历史状态、绝对时间轴尚未裁决 | 不阻塞当前向量；当前显式拒绝 |
 | 1 024 及以下短帧 | 当前 A-JOC 向量均为 2 048 样本长帧 | 短帧语法与局部工具可处理；终端 PCM 导出尚未放行 | `ts_offset_hfgen = 3` 与全局 6 QMF 时隙历史的关系未明确 | 不阻塞当前向量；当前显式拒绝 |
 | A-JOC 静态 core（`b_static_dmx = 1`） | 当前没有真实正向样本 | 能识别该标志，音频数据重建未实现 | 下混改走 `audio_data_chan()`，不能复用当前动态对象路径 | 不阻塞动态 core；当前显式拒绝 |
-| Channel-based Full | 12 份 DME 码流，2.0、5.1、5.1.4 共 1,434 AU | 原生 ASF/SIMPLE、A-SPX、逆压扩、A-CPL、S-CPL；Scene 原生 bed 和 `export-channel-pcm` | IMS、原生低复杂度 Core 与其余 codec mode 另行验证。部分低码率高频压力向量仍有数值残差 | [支持子集与逐声道参考](NATIVE_CHANNEL_PCM.md) |
+| Channel-based Full | 12 份原生声道共 1,434 AU，11 份 IMS 共 1,381 AU | 原生 ASF/SIMPLE、A-SPX、逆压扩、A-CPL、S-CPL，以及 IMS Lo/Ro 与空间控制头 | 原生低复杂度 Core、其余 codec mode 与 IMS 空间系数仍待验证。部分低码率高频压力向量有数值残差 | [原生声道](NATIVE_CHANNEL_PCM.md) · [IMS](IMS_PCM.md) |
 
 详细证据和规范原因分别保留在[规范可追踪性](SPEC_TRACEABILITY.md)、[测试向量策略](TEST_VECTOR_STRATEGY.md)与
 [core 布局实验记录](experiments/core_decode_layout_observation.json)中。MDCT 声道矩阵修复前后的

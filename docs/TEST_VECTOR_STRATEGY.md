@@ -364,7 +364,7 @@ XML 复制到 `tmp_macinac4_ims.*` 隔离目录，编码 raw AC-4，经 GPAC `MP
 
 ### 6.5 编码路径
 
-- channel-based：**已有八条真实样本**。DEE IMS 两条为 `ch_mode = 6`（见 9.2j）；DME channel/native IMS 六条再覆盖 `1/4/5/6/12`（见 9.2m）。默认 profile 仍不产生该路径——纯 bed、零对象的 `probe_bed_only` 在该后端仍是 A-JOC（9.2e）；两者不矛盾，profile 不同而已。解析侧已能读出拓扑及 DE/EMDF metadata，**重建侧尚未实现**，故 PCM 门禁按 `unsupported.coding_path` 具名跳过。
+- channel-based：**已有八条真实样本**。DEE IMS 两条为 `ch_mode = 6`（见 9.2j）；DME channel/native IMS 六条再覆盖 `1/4/5/6/12`（见 9.2m）。默认 profile 仍不产生该路径——纯 bed、零对象的 `probe_bed_only` 在该后端仍是 A-JOC（9.2e）；两者不矛盾，profile 不同而已。当时已能读出拓扑及 DE/EMDF 元数据。当前 native PCM 门禁覆盖十二条原生声道和十一条 IMS。[原生声道](NATIVE_CHANNEL_PCM.md) · [IMS](IMS_PCM.md)
 - direct-object：**现有编码链不产生该路径**，已由 M2 的 TOC 拓扑解析确认，见 9.2a。解析侧的分支覆盖只能靠构造码流（见 `topology.rs` 的 `recognises_direct_object_path`）；重建侧在取得能产生 direct-object 的编码器或合法样本之前，不安排验证工作，缺口保留在支持矩阵中。
 - A-JOC full reconstruction。
 - A-JOC core/full 行为差异。
@@ -752,6 +752,8 @@ ASF 成帧与熵编码、声道元素、A-SPX 九个语法元素、`var_channel_
 `b_channel_coded = 1`，不存在可与 full A-JOC 对象槽位等价比较的轨迹。
 
 ### 9.2j IMS profile 产出 channel-based（M4）
+
+本节记录 M4 的首次拓扑观测。当前 Full 的 IMS Lo/Ro 和空间控制已使用十一条文件及独立 Windows 编码对照验证。[当前覆盖范围](IMS_PCM.md)
 
 **9.2a 与 9.2e 的「现有编码链不产生 channel-based」已被推翻。** 同一条 `probe_axes_single_object` 母版，改用 IMS profile 后端导出的两个 256 kbps 产物走的都是声道编码：
 

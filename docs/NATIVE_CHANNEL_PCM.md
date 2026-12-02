@@ -10,7 +10,7 @@
 | 5.1 | 96、128、256、768 | SIMPLE、A-SPX、A-SPX + A-CPL 模式 2 和模式 3，含原生 LFE。 |
 | 5.1.4 | 192（两份素材）、448、768 | S-CPL、A-SPX + A-CPL 模式 2。TOC 的 `ch_mode = 12` 结合后环绕、中心和顶部存在位给出十路布局。 |
 
-5.1 与 5.1.4 的真实样本均采用分组 0；四／五轨联合频域矩阵另有构造测试。首批实测为 48 kHz、2048 samples/AU，选定 presentation 对应一个原生音频子流。输出位于对白增强、DRC、响度和设备处理之前。IMS、低复杂度 Core、SSF、活动 FIC/TIC、连续时间线上的 codec mode 切换及其他未实现的 codec mode 返回结构化错误。
+5.1 与 5.1.4 的真实样本均采用分组 0，四／五轨联合频域矩阵另有构造测试。首批实测为 48 kHz、2048 samples/AU，选定 presentation 对应一个原生音频子流。输出位于对白增强、DRC、响度和设备处理之前。低复杂度 Core、SSF、活动 FIC/TIC、连续时间线上的 codec mode 切换及其他未实现的 codec mode 返回结构化错误。IMS 的 Lo/Ro、24 fps 输出时钟和空间载荷另有[独立验证](IMS_PCM.md)。
 
 ## 独立参考
 

@@ -23,6 +23,7 @@ Dolby、Dolby Atmos 与 AC-4 是其各自权利人的商标；文中名称仅用
 - **OAMD 时间线**：跨帧状态延续、帧内更新、ramp 和 seek 后完整性标记
 - **音频核心解码**：反量化、IMDCT、联合声道矩阵、A-SPX 频谱扩展与 QMF 合成
 - **原生声道 Full** 支持 2.0、5.1、5.1.4 扬声器 PCM 和带声道掩码的 Float32 WAVE。[支持与独立参考](docs/NATIVE_CHANNEL_PCM.md)
+- **IMS Full** 输出兼容双声道 Lo/Ro。Scene 同时提供带采样时间的内嵌 EMDF、源内容信令和经实测验证的空间控制头。[IMS 输出与独立验证](docs/IMS_PCM.md)
 - **A-JOC full 重建**：对象矩阵、wet/去相关、LFE 插回、终端 QMF 合成
 - **场景 Rust API**：容器无关的借用视图、Session 控制面、presentation 选择与结构化错误
 - **多格式导出**：PCM WAVE、ADM BWF (BW64/RF64)、DAMF (0.5.1/0.6.0)、Apple CAF

@@ -4,6 +4,8 @@
 `Ac4SceneFrame` 数据契约、presentation 选择、整数采样时间线、结构化错误和
 `Ac4DecoderSession`，并以借用视图发布对象/LFE PCM 与 OAMD 状态。
 
+IMS v2 在 Full 模式交付 L、R 两路 Lo/Ro。通过 `Ac4SceneFrame::ims_metadata` 可按采样时间取得内嵌载荷、Atmos 来源信令和 ID 18 的已验证空间控制头。
+
 成功解码的 AU 还可从 `DecodedAccessUnit::presentation_metadata` 借用所选 presentation 的
 完整 processing-metadata payload、当前帧解析视图、有效 DRC 配置和 substream-group gain
 码值。该 AU 级侧车只解析、验证和保留原值，不进入 `Ac4SceneFrame`，也不执行 DRC、gain、

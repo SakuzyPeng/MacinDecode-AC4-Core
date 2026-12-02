@@ -23,6 +23,7 @@ respective owners and are referenced only to describe compatibility.
 - **Metadata-only sessions**: Source-AU presentation/audio/OAMD observation without PCM reconstruction, with Core grid and speaker-layout reports
 - **OAMD timeline**: Cross-frame state continuity, intra-frame updates, ramps, and post-seek integrity marking
 - **Native Full channel decoding** produces labeled stereo, 5.1 and 5.1.4 speaker PCM through the Rust Scene API and Float32 WAVE export. [Coverage and reference results](docs/NATIVE_CHANNEL_PCM.md)
+- **IMS Full** produces compatible Lo/Ro stereo. The Scene API exposes timestamped inline EMDF, the source-content indication and verified spatial-control header fields. [IMS coverage and reference results](docs/IMS_PCM.md)
 - **Audio core decoding**: Dequantization, IMDCT, joint channel matrix, A-SPX spectral extension & QMF synthesis
 - **A-JOC full reconstruction**: Object matrix, wet/decorrelation, LFE reinsertion, terminal QMF synthesis
 - **Scene Rust API**: Container-independent borrowed views, session control plane, presentation selection, and structured errors

@@ -581,3 +581,4 @@ artifact 为 `channel_pcm_wave`，`scale = "normalized"`，`bandwidth = "full"`�
 `output_channel` 和 `speaker`。声道顺序为 L、R、C、LFE、Ls、Rs、Ltf、Rtf、Ltr、Rtr
 在布局中的有效子集。三种 WAVE 掩码分别为 `0x3`、`0x60f`、`0x2d60f`。
 布局变化、解码失败或目标路径已存在时不提交 WAV。
+IMS 使用 Lo/Ro 的 L、R 轨和掩码 `0x3`。v2 的空间控制载荷由 Rust Scene 提供，WAVE 仅含 PCM。
