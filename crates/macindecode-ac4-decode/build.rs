@@ -107,6 +107,7 @@ fn main() {
 
     // QMF 调制相位本身是数学量，仅完整音频路径需要。
     if audio_decode {
+        build_support::resampler::emit(&out_dir);
         emit_qmf_modulation();
     }
 

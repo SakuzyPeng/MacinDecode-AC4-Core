@@ -8,6 +8,7 @@
 mod asf;
 mod compand;
 mod coupling;
+pub mod resampler;
 
 pub use crate::native_syntax::{NativeLayout, Speaker, SyntaxError as NativeSyntaxError};
 use crate::{

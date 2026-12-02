@@ -305,6 +305,7 @@ pub struct SceneTimeline {
     pub(crate) priming_samples: Option<u64>,
     pub(crate) codec_delay: Option<CodecDelay>,
     pub(crate) pcm_alignment_delay_samples: u16,
+    pub(crate) output_filter_delay_internal_samples: u16,
     pub(crate) control_alignment_delay_frames: u8,
 }
 
@@ -369,6 +370,12 @@ impl SceneTimeline {
     #[must_use]
     pub const fn pcm_alignment_delay_samples(&self) -> u16 {
         self.pcm_alignment_delay_samples
+    }
+
+    /// 终端采样率转换器的群延迟，单位为转换前的 PCM 样本。
+    #[must_use]
+    pub const fn output_filter_delay_internal_samples(&self) -> u16 {
+        self.output_filter_delay_internal_samples
     }
 
     #[must_use]

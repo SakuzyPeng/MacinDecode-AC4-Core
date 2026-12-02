@@ -287,9 +287,19 @@ fn collect_batch(
     }
 }
 
-fn raw_frame_length(toc: &Ac4Toc) -> Result<u16, SceneBatchError> {
-    toc.codec_frame_len_base(1)
-        .ok_or_else(|| SceneBatchError::unsupported("Cannot derive raw AC-4 frame length"))
+fn raw_frame_length(toc: &Ac4Toc, native: bool) -> Result<u16, SceneBatchError> {
+    let base = toc
+        .codec_frame_len_base(1)
+        .ok_or_else(|| SceneBatchError::unsupported("Cannot derive raw AC-4 frame length"))?;
+    if native {
+        macindecode_ac4_decode::native::resampler::OutputRate::from_toc(toc)
+            .and_then(|rate| rate.frame_samples(base))
+            .ok_or_else(|| {
+                SceneBatchError::unsupported("Unsupported native output sample-rate conversion")
+            })
+    } else {
+        Ok(base)
+    }
 }
 
 /// 只读同步帧和 TOC 头，整段 WAV 的长度校验可以在首次分配声道缓冲前完成。
@@ -299,7 +309,7 @@ fn raw_duration_samples(data: &[u8]) -> Result<u64, SceneBatchError> {
         let toc =
             Ac4Toc::parse(frame.raw_frame).map_err(|e| SceneBatchError::Failed(e.to_string()))?;
         samples
-            .checked_add(u64::from(raw_frame_length(&toc)?))
+            .checked_add(u64::from(raw_frame_length(&toc, true)?))
             .ok_or_else(|| SceneBatchError::Failed("Raw AC-4 timeline overflow".to_owned()))
     })
 }
@@ -356,7 +366,7 @@ fn collect_raw(
             context,
         )?;
 
-        let frame_len = raw_frame_length(&toc)?;
+        let frame_len = raw_frame_length(&toc, collect_pcm == Some(ScenePath::ChannelBased))?;
         frame_start = frame_start
             .checked_add(i64::from(frame_len))
             .ok_or_else(|| SceneBatchError::Failed("Raw AC-4 timeline overflow".to_owned()))?;

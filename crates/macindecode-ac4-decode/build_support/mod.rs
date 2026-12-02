@@ -3,6 +3,7 @@
 pub(crate) mod math;
 pub(crate) mod noise;
 pub(crate) mod qmf;
+pub(crate) mod resampler;
 pub(crate) mod sha256;
 pub(crate) mod spec;
 pub(crate) mod spec_lock;

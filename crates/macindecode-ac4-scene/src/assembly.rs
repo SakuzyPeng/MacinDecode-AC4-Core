@@ -40,6 +40,8 @@ use crate::{
 };
 #[cfg(feature = "audio-decode")]
 use crate::{CommonMetadataUpdateOrigin, HeadphonePolicyState, headphone::HeadphoneContext};
+#[cfg(feature = "audio-decode")]
+use macindecode_ac4_decode::native::resampler::{OutputRate, OutputResampler};
 
 /// OAMD 更新起点最大为 `31 + 63 * 32 = 2_047` 个样本；表 188 支持的最短
 /// codec frame 为 384 个样本，因此同一输出帧最多汇合六批 raw AU 更新。
@@ -292,6 +294,8 @@ pub(crate) struct FullPcmAssemblyInput<'a> {
 #[cfg(feature = "audio-decode")]
 #[derive(Debug)]
 pub(crate) struct SceneAssembler {
+    output_resamplers: Vec<OutputResampler>,
+    resampled_pcm: Vec<f32>,
     next_element_id: u64,
     configured_generation: Option<u32>,
     configured_substream: Option<u32>,
@@ -309,6 +313,8 @@ impl SceneAssembler {
     pub(crate) const fn new() -> Self {
         Self {
             next_element_id: 1,
+            output_resamplers: Vec::new(),
+            resampled_pcm: Vec::new(),
             configured_generation: None,
             configured_substream: None,
             codec_sample_cursor: 0,
@@ -346,8 +352,13 @@ impl SceneAssembler {
         let control_au = output
             .aligned_side_information()
             .map(|side| side.provenance().access_unit_index());
-        let (frame, frame_start, next_cursor) =
-            self.begin_frame(frames, input, ScenePath::Ajoc, control_au)?;
+        let (frame, frame_start, next_cursor) = self.begin_frame(
+            frames,
+            input,
+            ScenePath::Ajoc,
+            control_au,
+            input.frame_length,
+        )?;
         let duration_samples = u32::from(input.frame_length);
         update_group_oamd_states(frame, input, input.presentation.group_mask, output)?;
         let needs_configuration = self.configured_generation != Some(input.transition.generation)
@@ -373,6 +384,7 @@ impl SceneAssembler {
         input: FullPcmAssemblyInput<'_>,
         path: ScenePath,
         control_au: Option<u64>,
+        output_samples: u16,
     ) -> Result<(&'a mut SceneFrameStorage, i64, i64), DecodeError> {
         let frame_length = input.frame_length;
 
@@ -395,7 +407,7 @@ impl SceneAssembler {
         } else {
             self.codec_sample_cursor
         };
-        let duration_samples = u32::from(frame_length);
+        let duration_samples = u32::from(output_samples);
         let next_cursor = frame_start
             .checked_add(i64::from(duration_samples))
             .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/timeline"))?;
@@ -432,12 +444,25 @@ impl SceneAssembler {
         pcm: &macindecode_ac4_decode::native::NativePcm<'_>,
     ) -> Result<usize, DecodeError> {
         use macindecode_ac4_decode::native::Speaker;
+        let rate = OutputRate::from_toc(&input.topology.toc);
+        let (rate, output_samples) = rate
+            .and_then(|r| Some((r, r.frame_samples(input.frame_length)?)))
+            .ok_or_else(|| {
+                DecodeError::new(
+                    DecodeErrorKind::Unsupported(crate::UnsupportedReason::NativeChannelTool(
+                        "native output sample-rate conversion",
+                    )),
+                    assembly_error_context(input, "Ac4SceneFrame/native_output_rate"),
+                )
+            })?;
         let (frame, _, next_cursor) = self.begin_frame(
             frames,
             input,
             ScenePath::ChannelBased,
             pcm.control_source_au(),
+            output_samples,
         )?;
+        frame.timeline.output_filter_delay_internal_samples = rate.filter_delay_internal_samples();
         let changed = self.configured_generation != Some(input.transition.generation)
             || self.configured_substream != Some(input.presentation.substream_index);
         if changed {
@@ -466,7 +491,18 @@ impl SceneAssembler {
             .beds
             .first_mut()
             .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/native_bed"))?;
-        for (i, (speaker, samples)) in pcm.channels().enumerate() {
+        if rate != OutputRate::Identity {
+            self.output_resamplers
+                .resize_with(pcm.layout().speakers().len(), OutputResampler::default);
+        }
+        for (i, (speaker, mut samples)) in pcm.channels().enumerate() {
+            if rate != OutputRate::Identity {
+                samples = self
+                    .output_resamplers
+                    .get_mut(i)
+                    .and_then(|r| r.process(rate, samples, &mut self.resampled_pcm))
+                    .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/native_output_rate"))?;
+            }
             let speaker = match speaker {
                 Speaker::Left => SpeakerLabel::Left,
                 Speaker::Right => SpeakerLabel::Right,
@@ -792,6 +828,7 @@ impl SceneAssembler {
     }
 
     fn clear_metadata_history(&mut self) {
+        self.output_resamplers.clear();
         self.oamd_states.fill(None);
         self.headphone_context = HeadphoneContext::EMPTY;
         self.last_metadata_update_samples.fill(None);
@@ -1654,6 +1691,7 @@ fn timeline(
         priming_samples: input.context.priming_samples(),
         codec_delay: input.topology.toc.decoding_delay().map(map_codec_delay),
         pcm_alignment_delay_samples: alignment.pcm_delay(),
+        output_filter_delay_internal_samples: 0,
         control_alignment_delay_frames: alignment.control_delay_frames(),
     }
 }
