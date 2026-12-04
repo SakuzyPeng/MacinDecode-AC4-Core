@@ -5,9 +5,9 @@
 //! 插回位置。OAMD 对象继承也只按控制到期顺序推进，并保留帧前、逐块与帧末
 //! 状态；有效 timing 同时按显式值、group、derive 标志和到期历史合并。控制
 //! 到期后，A-SPX 的 `Q_out,ASPX` 先按 `Pseudocode 14a` 形成 `Qin_AJOC`，再经对象矩阵
-//! 重建、`Pseudocode 15` LFE 插回和终端 QMF 合成。诊断出口仍把 `Qin_AJOC`
-//! 直接合成，并与 full 对象出口共用同一条 AC-4 PCM/QMF 增益边界；两者的
-//! 声道语义保持独立。
+//! 重建、`Pseudocode 15` LFE 插回和终端 QMF 合成。除 `RequireFull` 外，诊断出口
+//! 仍把 `Qin_AJOC` 直接合成，并与 full 对象出口共用同一条 AC-4 PCM/QMF 增益边界；
+//! 两者的声道语义保持独立。`RequireFull` 只交付对象出口，不做诊断合成。
 //!
 //! # 终端合成属于这一层
 //!
@@ -642,7 +642,7 @@ pub enum FullAjocDecodeMode {
     RequireCore,
     /// 支持时执行 Full；Full blocker 不抹掉诊断 PCM，下游失败保留前端 census 历史。
     ObserveFull,
-    /// Full blocker 立即报错，且不提交本帧状态。
+    /// Full blocker 立即报错，且不提交本帧状态；只交付对象出口，不产生诊断 PCM。
     RequireFull,
 }
 
@@ -1747,7 +1747,7 @@ impl<'a> DecodedFullAjocFrame<'a> {
         self.aligned_side_information
     }
 
-    /// A-SPX 诊断出口的路数。
+    /// A-SPX 诊断出口的路数；[`FullAjocDecodeMode::RequireFull`] 下恒为零。
     #[must_use]
     pub const fn diagnostic_channels(&self) -> usize {
         self.diagnostic_sources.len()
@@ -2692,86 +2692,96 @@ where
         format!("Substream {substream}: {timeslots} QMF timeslots exceed the A-JOC frame interface")
     })?;
 
+    // 诊断出口只服务 A-SPX 诊断、Core 对象与 census；`RequireFull` 只交付对象，
+    // 不读这份 PCM，也绑定了模式不能中途切换，所以连同其终端合成历史一起跳过，
+    // 诊断路数为零。对象矩阵直接消费 QMF 子带，与这份 PCM 无关。
+    //
     // 诊断出口也先整帧暂存。后续 full 重建或任一路终端合成失败时，不会向 sink
     // 留下半帧；调用方随后 reset 所有已局部推进的状态。
-    let fullband = usize::from(output_element.n_dmx_signals);
-    let diagnostic_channels = fullband.saturating_add(usize::from(output_element.b_has_lfe));
     diagnostic_sources.clear();
-    diagnostic_pcm.resize_with(diagnostic_channels, Vec::new);
-    diagnostic_pcm.truncate(diagnostic_channels);
-    // 来源语义与「哪个迭代器供出这一帧」同源：LFE 的标签就挂在追加它的那次
-    // `then_some` 上，而不是回头拿 `slot` 与 `fullband` 再比一次。后者是同一
-    // 件事的第二份推导，两处任一改动就会让 LFE 冒充 A-JOC 输入下标。
-    for slot in 0..diagnostic_channels {
-        let frame = if slot < fullband {
-            out.get(slot).ok_or_else(|| {
-                format!("Substream {substream}: A-JOC input QMF is missing for channel {slot}")
-            })?
-        } else {
-            &*lfe
-        };
-        if drive.synthesis.get(slot).is_none() {
-            return Err(
-                format!("Substream {substream}: channel {slot} lacks synthesis state").into(),
-            );
+    if full_requirement != FullAjocDecodeMode::RequireFull {
+        let fullband = usize::from(output_element.n_dmx_signals);
+        let diagnostic_channels = fullband.saturating_add(usize::from(output_element.b_has_lfe));
+        diagnostic_pcm.resize_with(diagnostic_channels, Vec::new);
+        diagnostic_pcm.truncate(diagnostic_channels);
+        // 来源语义与「哪个迭代器供出这一帧」同源：LFE 的标签就挂在追加它的那次
+        // `then_some` 上，而不是回头拿 `slot` 与 `fullband` 再比一次。后者是同一
+        // 件事的第二份推导，两处任一改动就会让 LFE 冒充 A-JOC 输入下标。
+        for slot in 0..diagnostic_channels {
+            let frame = if slot < fullband {
+                out.get(slot).ok_or_else(|| {
+                    format!("Substream {substream}: A-JOC input QMF is missing for channel {slot}")
+                })?
+            } else {
+                &*lfe
+            };
+            if drive.synthesis.get(slot).is_none() {
+                return Err(
+                    format!("Substream {substream}: channel {slot} lacks synthesis state").into(),
+                );
+            }
+            let target = diagnostic_pcm.get_mut(slot).ok_or_else(|| {
+                format!(
+                    "Substream {substream}: diagnostic PCM buffer is missing for channel {slot}"
+                )
+            })?;
+            target.resize(samples, 0.0);
+            if frame.get(..timeslots).is_none() {
+                return Err(
+                    format!("Substream {substream}: channel {slot} has too few timeslots").into(),
+                );
+            }
         }
-        let target = diagnostic_pcm.get_mut(slot).ok_or_else(|| {
-            format!("Substream {substream}: diagnostic PCM buffer is missing for channel {slot}")
-        })?;
-        target.resize(samples, 0.0);
-        if frame.get(..timeslots).is_none() {
-            return Err(
-                format!("Substream {substream}: channel {slot} has too few timeslots").into(),
-            );
-        }
-    }
 
-    let states = drive.synthesis.get_mut(..diagnostic_channels).ok_or_else(|| {
-        format!(
-            "Substream {substream}: diagnostic synthesis workspace has fewer than {diagnostic_channels} channels"
-        )
-    })?;
-    let outputs = diagnostic_pcm
-        .get_mut(..diagnostic_channels)
-        .ok_or_else(|| {
+        let states = drive.synthesis.get_mut(..diagnostic_channels).ok_or_else(|| {
             format!(
-                "Substream {substream}: diagnostic PCM workspace has fewer than {diagnostic_channels} channels"
+                "Substream {substream}: diagnostic synthesis workspace has fewer than {diagnostic_channels} channels"
             )
         })?;
-    let inputs = out.get(..fullband).ok_or_else(|| {
-        format!("Substream {substream}: A-JOC input QMF has fewer than {fullband} channels")
-    })?;
-    let (fullband_states, lfe_states) = states.split_at_mut(fullband);
-    let (fullband_outputs, lfe_outputs) = outputs.split_at_mut(fullband);
-    synthesise_ac4_pcm_channels(inputs, timeslots, fullband_states, fullband_outputs).map_err(
-        |error| format!("Substream {substream}: diagnostic batch synthesis failed: {error:?}"),
-    )?;
-    if output_element.b_has_lfe {
-        let Some(lfe_state) = lfe_states.first_mut() else {
-            return Err(format!("Substream {substream}: diagnostic LFE state is missing").into());
-        };
-        let Some(lfe_output) = lfe_outputs.first_mut() else {
-            return Err(format!("Substream {substream}: diagnostic LFE PCM is missing").into());
-        };
-        let lfe_frame = lfe.get(..timeslots).ok_or_else(|| {
-            format!("Substream {substream}: diagnostic LFE has too few timeslots")
+        let outputs = diagnostic_pcm
+            .get_mut(..diagnostic_channels)
+            .ok_or_else(|| {
+                format!(
+                    "Substream {substream}: diagnostic PCM workspace has fewer than {diagnostic_channels} channels"
+                )
+            })?;
+        let inputs = out.get(..fullband).ok_or_else(|| {
+            format!("Substream {substream}: A-JOC input QMF has fewer than {fullband} channels")
         })?;
-        synthesise_ac4_pcm(lfe_frame, lfe_state, lfe_output).map_err(|error| {
-            format!("Substream {substream}: diagnostic LFE synthesis failed: {error:?}")
-        })?;
-    }
-
-    for (slot, target) in outputs.iter().enumerate() {
-        if let Some(sample) = target.iter().position(|value| !value.is_finite()) {
-            return Err(format!(
-                "Substream {substream}: diagnostic PCM for channel {slot} is non-finite at sample {sample}"
-            )
-            .into());
+        let (fullband_states, lfe_states) = states.split_at_mut(fullband);
+        let (fullband_outputs, lfe_outputs) = outputs.split_at_mut(fullband);
+        synthesise_ac4_pcm_channels(inputs, timeslots, fullband_states, fullband_outputs).map_err(
+            |error| format!("Substream {substream}: diagnostic batch synthesis failed: {error:?}"),
+        )?;
+        if output_element.b_has_lfe {
+            let Some(lfe_state) = lfe_states.first_mut() else {
+                return Err(
+                    format!("Substream {substream}: diagnostic LFE state is missing").into(),
+                );
+            };
+            let Some(lfe_output) = lfe_outputs.first_mut() else {
+                return Err(format!("Substream {substream}: diagnostic LFE PCM is missing").into());
+            };
+            let lfe_frame = lfe.get(..timeslots).ok_or_else(|| {
+                format!("Substream {substream}: diagnostic LFE has too few timeslots")
+            })?;
+            synthesise_ac4_pcm(lfe_frame, lfe_state, lfe_output).map_err(|error| {
+                format!("Substream {substream}: diagnostic LFE synthesis failed: {error:?}")
+            })?;
         }
-    }
-    diagnostic_sources.extend((0..fullband).map(|_| FullAjocPcmSource::AjocInput));
-    if output_element.b_has_lfe {
-        diagnostic_sources.push(FullAjocPcmSource::Lfe);
+
+        for (slot, target) in outputs.iter().enumerate() {
+            if let Some(sample) = target.iter().position(|value| !value.is_finite()) {
+                return Err(format!(
+                    "Substream {substream}: diagnostic PCM for channel {slot} is non-finite at sample {sample}"
+                )
+                .into());
+            }
+        }
+        diagnostic_sources.extend((0..fullband).map(|_| FullAjocPcmSource::AjocInput));
+        if output_element.b_has_lfe {
+            diagnostic_sources.push(FullAjocPcmSource::Lfe);
+        }
     }
 
     let observation = if matches!(

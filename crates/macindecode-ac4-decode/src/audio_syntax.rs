@@ -986,6 +986,20 @@ mod tests {
         }
     }
 
+    fn with_mode(
+        mut input: crate::full_ajoc::FullAjocAudioFrameInput<'_>,
+        mode: crate::full_ajoc::FullAjocDecodeMode,
+    ) -> crate::full_ajoc::FullAjocAudioFrameInput<'_> {
+        input.mode = mode;
+        input
+    }
+
+    /// 只出对象的 `RequireFull` 与同时保留诊断出口的 `ObserveFull`。
+    const OUTPUT_MODES: [crate::full_ajoc::FullAjocDecodeMode; 2] = [
+        crate::full_ajoc::FullAjocDecodeMode::RequireFull,
+        crate::full_ajoc::FullAjocDecodeMode::ObserveFull,
+    ];
+
     fn audio_input<'a>(payload: &'a [u8]) -> crate::full_ajoc::FullAjocAudioFrameInput<'a> {
         audio_input_with_context(payload, context(), None)
     }
@@ -994,10 +1008,11 @@ mod tests {
         crate::full_ajoc::FullAjocObservation,
         Option<crate::full_ajoc::FullAjocFrameProvenance>,
         Vec<u32>,
-        Vec<u32>,
+        Option<Vec<u32>>,
         Vec<u32>,
     );
 
+    /// 诊断 PCM 只在非 `RequireFull` 模式下存在，所以快照里它是可选的。
     fn audio_frame_snapshot(
         decoded: &crate::full_ajoc::DecodedFullAjocAudioFrame<'_>,
     ) -> AudioFrameSnapshot {
@@ -1016,13 +1031,10 @@ mod tests {
                     .expect("应有一路 ASF PCM")
                     .samples(),
             ),
-            bits(
-                decoded
-                    .output()
-                    .diagnostic_channel(0)
-                    .expect("应有一路诊断 PCM")
-                    .samples(),
-            ),
+            decoded
+                .output()
+                .diagnostic_channel(0)
+                .map(|channel| bits(channel.samples())),
             bits(
                 decoded
                     .output()
@@ -1219,21 +1231,19 @@ mod tests {
         assert!(decoded.output().observation().warmup());
         assert!(decoded.output().aligned_side_information().is_none());
         assert!(!decoded.output().observation().reconstructed());
-        assert_eq!(decoded.output().diagnostic_channels(), 1);
+        assert_eq!(
+            decoded.output().diagnostic_channels(),
+            0,
+            "RequireFull 只交付对象，不得产生诊断 PCM"
+        );
+        assert!(decoded.output().diagnostic_channel(0).is_none());
         assert_eq!(decoded.output().reconstructed_channels(), 1);
-        for channel in [
-            decoded
-                .output()
-                .diagnostic_channel(0)
-                .expect("应有一路诊断 PCM"),
-            decoded
-                .output()
-                .reconstructed_channel(0)
-                .expect("预热期也应有一路对象 PCM"),
-        ] {
-            assert_eq!(channel.samples().len(), 1920);
-            assert!(channel.samples().iter().all(|sample| sample.is_finite()));
-        }
+        let channel = decoded
+            .output()
+            .reconstructed_channel(0)
+            .expect("预热期也应有一路对象 PCM");
+        assert_eq!(channel.samples().len(), 1920);
+        assert!(channel.samples().iter().all(|sample| sample.is_finite()));
     }
 
     #[test]
@@ -1452,76 +1462,101 @@ mod tests {
 
     #[test]
     fn audio_frame_input_exhaustion_preserves_all_history_for_retry() {
-        let iframe = payload_for_frame_with_spectrum(true, true);
-        let dependent = payload_for_frame_with_spectrum(false, true);
-        let iframe_provenance = crate::full_ajoc::FullAjocFrameProvenance::new(70);
-        let dependent_provenance = crate::full_ajoc::FullAjocFrameProvenance::new(71);
+        for mode in OUTPUT_MODES {
+            let iframe = payload_for_frame_with_spectrum(true, true);
+            let dependent = payload_for_frame_with_spectrum(false, true);
+            let iframe_provenance = crate::full_ajoc::FullAjocFrameProvenance::new(70);
+            let dependent_provenance = crate::full_ajoc::FullAjocFrameProvenance::new(71);
 
-        let mut reference = crate::full_ajoc::FullAjocDecoder::new();
-        reference
-            .decode_audio_frame(audio_input_with_provenance(
-                iframe.as_slice(),
-                context(),
-                None,
-                iframe_provenance,
-            ))
-            .expect("参考解码器的 I 帧应成功");
-        let expected = {
-            let decoded = reference
-                .decode_audio_frame(audio_input_with_provenance(
-                    dependent.as_slice(),
-                    dependent_context(),
-                    None,
-                    dependent_provenance,
+            let mut reference = crate::full_ajoc::FullAjocDecoder::new();
+            reference
+                .decode_audio_frame(with_mode(
+                    audio_input_with_provenance(
+                        iframe.as_slice(),
+                        context(),
+                        None,
+                        iframe_provenance,
+                    ),
+                    mode,
                 ))
-                .expect("参考解码器的依赖帧应成功");
-            audio_frame_snapshot(&decoded)
-        };
+                .expect("参考解码器的 I 帧应成功");
+            let expected = {
+                let decoded = reference
+                    .decode_audio_frame(with_mode(
+                        audio_input_with_provenance(
+                            dependent.as_slice(),
+                            dependent_context(),
+                            None,
+                            dependent_provenance,
+                        ),
+                        mode,
+                    ))
+                    .expect("参考解码器的依赖帧应成功");
+                audio_frame_snapshot(&decoded)
+            };
 
-        let mut retried = crate::full_ajoc::FullAjocDecoder::new();
-        retried
-            .decode_audio_frame(audio_input_with_provenance(
-                iframe.as_slice(),
-                context(),
-                None,
-                iframe_provenance,
-            ))
-            .expect("重试路径的 I 帧应成功");
-        let truncated = dependent.as_slice().get(..4).expect("依赖帧载荷至少四字节");
-        let error = retried
-            .decode_audio_frame(audio_input_with_provenance(
-                truncated,
-                dependent_context(),
-                None,
-                dependent_provenance,
-            ))
-            .expect_err("截断的依赖帧必须失败");
-        assert!(
-            error.is_input_exhausted(),
-            "完整入口必须把可重试的输入耗尽与坏帧区分开"
-        );
-        assert!(
-            retried.last_syntax_observation().is_none(),
-            "失败调用不得把上一帧语法 observation 冒充为当前帧"
-        );
-        assert!(
-            retried.last_asf_observation().is_none(),
-            "语法尚未完成时不得暴露上一帧 ASF observation"
-        );
-
-        let actual = {
-            let decoded = retried
-                .decode_audio_frame(audio_input_with_provenance(
-                    dependent.as_slice(),
-                    dependent_context(),
-                    None,
-                    dependent_provenance,
+            let mut retried = crate::full_ajoc::FullAjocDecoder::new();
+            retried
+                .decode_audio_frame(with_mode(
+                    audio_input_with_provenance(
+                        iframe.as_slice(),
+                        context(),
+                        None,
+                        iframe_provenance,
+                    ),
+                    mode,
                 ))
-                .expect("补全同一依赖帧后应能重试");
-            audio_frame_snapshot(&decoded)
-        };
+                .expect("重试路径的 I 帧应成功");
+            let truncated = dependent.as_slice().get(..4).expect("依赖帧载荷至少四字节");
+            let error = retried
+                .decode_audio_frame(with_mode(
+                    audio_input_with_provenance(
+                        truncated,
+                        dependent_context(),
+                        None,
+                        dependent_provenance,
+                    ),
+                    mode,
+                ))
+                .expect_err("截断的依赖帧必须失败");
+            assert!(
+                error.is_input_exhausted(),
+                "完整入口必须把可重试的输入耗尽与坏帧区分开"
+            );
+            assert!(
+                retried.last_syntax_observation().is_none(),
+                "失败调用不得把上一帧语法 observation 冒充为当前帧"
+            );
+            assert!(
+                retried.last_asf_observation().is_none(),
+                "语法尚未完成时不得暴露上一帧 ASF observation"
+            );
 
-        assert_eq!(actual, expected, "截断重试不得改变 PCM、控制或 AU 来源");
+            let actual = {
+                let decoded = retried
+                    .decode_audio_frame(with_mode(
+                        audio_input_with_provenance(
+                            dependent.as_slice(),
+                            dependent_context(),
+                            None,
+                            dependent_provenance,
+                        ),
+                        mode,
+                    ))
+                    .expect("补全同一依赖帧后应能重试");
+                audio_frame_snapshot(&decoded)
+            };
+
+            assert_eq!(
+                actual, expected,
+                "{mode:?}：截断重试不得改变 PCM、控制或 AU 来源"
+            );
+            assert_eq!(
+                actual.3.is_some(),
+                mode != crate::full_ajoc::FullAjocDecodeMode::RequireFull,
+                "{mode:?}：诊断 PCM 只在非 RequireFull 模式下存在"
+            );
+        }
     }
 
     #[test]
@@ -1826,47 +1861,55 @@ mod tests {
     #[test]
     fn stable_audio_frames_reuse_all_borrowed_output_buffers() {
         let payload = payload();
-        let mut decoder = crate::full_ajoc::FullAjocDecoder::new();
-        let decode_layout = |decoder: &mut crate::full_ajoc::FullAjocDecoder| {
-            let decoded = decoder
-                .decode_audio_frame(audio_input(payload.as_slice()))
-                .expect("稳定完整帧应能解码");
-            (
-                decoded.output().observation(),
+        for mode in OUTPUT_MODES {
+            let mut decoder = crate::full_ajoc::FullAjocDecoder::new();
+            let decode_layout = |decoder: &mut crate::full_ajoc::FullAjocDecoder| {
+                let decoded = decoder
+                    .decode_audio_frame(with_mode(audio_input(payload.as_slice()), mode))
+                    .expect("稳定完整帧应能解码");
                 (
-                    decoded.frontend().syntax().elements().as_ptr(),
-                    decoded.frontend().syntax().aspx().as_ptr(),
-                    decoded
-                        .frontend()
-                        .asf()
-                        .channel(0)
-                        .expect("应有一路 ASF PCM")
-                        .samples()
-                        .as_ptr(),
-                    decoded
-                        .output()
-                        .diagnostic_channel(0)
-                        .expect("应有一路诊断 PCM")
-                        .samples()
-                        .as_ptr(),
-                    decoded
-                        .output()
-                        .reconstructed_channel(0)
-                        .expect("应有一路对象 PCM")
-                        .samples()
-                        .as_ptr(),
-                ),
-            )
-        };
+                    decoded.output().observation(),
+                    (
+                        decoded.frontend().syntax().elements().as_ptr(),
+                        decoded.frontend().syntax().aspx().as_ptr(),
+                        decoded
+                            .frontend()
+                            .asf()
+                            .channel(0)
+                            .expect("应有一路 ASF PCM")
+                            .samples()
+                            .as_ptr(),
+                        decoded
+                            .output()
+                            .diagnostic_channel(0)
+                            .map(|channel| channel.samples().as_ptr()),
+                        decoded
+                            .output()
+                            .reconstructed_channel(0)
+                            .expect("应有一路对象 PCM")
+                            .samples()
+                            .as_ptr(),
+                    ),
+                )
+            };
 
-        let first = decode_layout(&mut decoder);
-        let second = decode_layout(&mut decoder);
-        let third = decode_layout(&mut decoder);
-        assert!(first.0.warmup());
-        assert!(second.0.reconstructed());
-        assert!(third.0.reconstructed());
-        assert_eq!(second.1, first.1, "第二帧不得扩容任一借用缓冲");
-        assert_eq!(third.1, first.1, "控制到期后也不得扩容任一借用缓冲");
+            let first = decode_layout(&mut decoder);
+            let second = decode_layout(&mut decoder);
+            let third = decode_layout(&mut decoder);
+            assert!(first.0.warmup());
+            assert!(second.0.reconstructed());
+            assert!(third.0.reconstructed());
+            assert_eq!(
+                first.1.3.is_some(),
+                mode != crate::full_ajoc::FullAjocDecodeMode::RequireFull,
+                "{mode:?}：诊断 PCM 只在非 RequireFull 模式下存在"
+            );
+            assert_eq!(second.1, first.1, "{mode:?}：第二帧不得扩容任一借用缓冲");
+            assert_eq!(
+                third.1, first.1,
+                "{mode:?}：控制到期后也不得扩容任一借用缓冲"
+            );
+        }
     }
 
     #[test]

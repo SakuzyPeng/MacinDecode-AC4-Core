@@ -2836,21 +2836,18 @@ mod tests {
             assert_eq!(decoded.frontend().asf().channels(), 1);
             assert!(decoded.output().observation().warmup());
             assert!(decoded.output().aligned_side_information().is_none());
-            assert_eq!(decoded.output().diagnostic_channels(), 1);
+            assert_eq!(
+                decoded.output().diagnostic_channels(),
+                0,
+                "Full Session 走 RequireFull，只交付对象，不合成诊断 PCM"
+            );
             assert_eq!(decoded.output().reconstructed_channels(), 1);
-            for channel in [
-                decoded
-                    .output()
-                    .diagnostic_channel(0)
-                    .expect("预热期应有一路诊断 PCM"),
-                decoded
-                    .output()
-                    .reconstructed_channel(0)
-                    .expect("预热期应有一路对象 PCM"),
-            ] {
-                assert_eq!(channel.samples().len(), 1_920);
-                assert!(channel.samples().iter().all(|sample| sample.is_finite()));
-            }
+            let channel = decoded
+                .output()
+                .reconstructed_channel(0)
+                .expect("预热期应有一路对象 PCM");
+            assert_eq!(channel.samples().len(), 1_920);
+            assert!(channel.samples().iter().all(|sample| sample.is_finite()));
         }
 
         assert_eq!(
