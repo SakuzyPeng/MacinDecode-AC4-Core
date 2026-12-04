@@ -20,6 +20,7 @@
 - [A-JOC rolling 拓扑可达遍历 A/B JSON](experiments/m4_pro_ajoc_topology_reachable_rolling_ab.json)
 - [A-JOC 跨对象 f64 lane A/B JSON](experiments/m4_pro_ajoc_cross_object_f64_lane_ab.json)
 - [A-JOC rolling 对象对主存储筛选 JSON](experiments/m4_pro_ajoc_direct_rolling_aosoa_probe.json)
+- [2026-12-04 与 DRP 的同码流对照](#drp-同码流对照)
 
 ## 结论
 
@@ -524,6 +525,31 @@ A/B 使用两个冻结的 portable release 二进制，before SHA-256 为
 位置聚集。由于主收益只有 0.186%，远小于测量门槛，即使其余护栏均通过也按约定撤销候选；
 这说明 `synthesise` 的函数级热点不能归因于该 10 项多相尾段。结合运算规模，下一步应先把
 `128 × 64` 合成调制与窗尾分开归因，再决定是否立项快速调制分解，而不是继续微调临时数组。
+
+## DRP 同码流对照
+
+2026-12-04，在同一台 Apple M4 Pro（macOS 27.2.1）上，DRP 4.3.0.19350 arm64 的 Full 解码吞吐是 MacinDecode 的 **8.99–9.71 倍**。MacinDecode 使用提交 `072695e`、Rust 1.98.0、默认目标 CPU 的 release 构建。两边接收逐 AU 字节一致的 A-JOC 输入，48 kHz，每 AU 2,048 个样本，最终输出 21 路 PCM（含 LFE）。[计时、输入摘要与采样计数](experiments/m4_pro_drp_decode_comparison.json)
+
+| 输入 | AU | 音频时长 | MacinDecode Full 平均耗时 | DRP Full 平均耗时 | 吞吐比（DRP / MacinDecode） |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 768 kbps 音乐 | 3,460 | 147.627 s | 15.331 s | 1.579 s | 9.71× |
+| DME L4 1500 kbps 宽带 PRBS | 190 | 8.107 s | 0.950 s | 0.106 s | 8.99× |
+
+每项先完整预热一遍，再测五遍。表内耗时为五遍逐 AU 调用耗时之和除以五，吞吐比用未舍入的总耗时计算。MacinDecode 复用并重置 Session，计时覆盖 `decode_access_unit` 返回 Scene PCM 和元数据。DRP 每遍新建解码器，累计底层解码调用至 PCM 返回的耗时，关闭 DAP、DRC 和限幅。文件读取、初始化、扬声器渲染及 PCM 写盘均在比较范围外。DRP 另测了 5.1.4 输出的 A-JOC Core，五遍中位数在音乐和 PRBS 上分别为 160.7×、118.0× 实时。
+
+### 768 kbps 音乐的 Full 热点
+
+预热后在普通 release 解码循环中用 macOS `sample` 采样 10 秒，取得 8,055 个主线程栈样本。按包含子调用的栈归类，同一栈在每个阶段只计一次。
+
+| 阶段 | 栈样本 | 占主线程样本 |
+| --- | ---: | ---: |
+| QMF 合成 | 3,880 | 48.2% |
+| QMF 分析 | 1,155 | 14.3% |
+| A-JOC 对象重建（含插值与去相关） | 1,621 | 20.1% |
+
+QMF 合成的 3,880 个样本中，2,522 个来自最终对象与 LFE 输出，1,358 个来自对象重建前的诊断 PCM，分别占主线程的 31.3% 和 16.9%。Full 路径在提交对象 PCM 前也会为 9 路下混信号及 LFE 单独合成诊断 PCM；对象矩阵本身直接消费 QMF 子带。上述占比描述 MacinDecode 在这段音乐上的成本，DRP 的数据只覆盖完整解码调用。[Full 合成路径](../crates/macindecode-ac4-decode/src/full_ajoc/decoder.rs)
+
+本地 QMF 的成对调制使用固定顺序的 f64 累加。早期 128 点 FFT 合成原型在调制微基准上达到 3.339×，同时改变了部分 f32 输出的末位。此前对 DRP 音乐窗口的独立捕获还确认了分析端的前旋转、FFT 和后旋转，以及主信号 48 带、LFE 8 带的内部宽度。这些记录给出了两边工作量不同的具体环节，单项对整曲速度差的贡献仍待同口径分段计时。[合成调制实验](decisions/0008-paired-qmf-synthesis-modulation.md) · [参考 QMF 分析](QMF_ANALYSIS_BOUNDARY_INVESTIGATION.md) · [参考短 IMDCT](ASF_IMDCT_BOUNDARY_INVESTIGATION.md)
 
 ## 复现命令
 

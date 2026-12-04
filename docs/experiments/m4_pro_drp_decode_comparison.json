@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-04",
+  "machine": {
+    "cpu": "Apple M4 Pro",
+    "arch": "arm64",
+    "macos": "27.2.1"
+  },
+  "commit": "072695ee2d9473a7c74ff900484bc273bc219e8b",
+  "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+  "build_profile": "release",
+  "target_cpu": "portable-default",
+  "drp": "DRP 4.3.0.19350 arm64",
+  "sample_rate_hz": 48000,
+  "samples_per_au": 2048,
+  "warmup_passes": 1,
+  "measured_passes": 5,
+  "cases": [
+    {
+      "input": "music_768k",
+      "annex_g_sha256": "6f360fcf1d8fa02b247214d73e98c23bd2bf7a12640034cbd2032f2936e708c4",
+      "access_units": 3460,
+      "drp": {
+        "full": {
+          "channels": 21,
+          "decode_ns_per_pass": [
+            1572682748,
+            1579470873,
+            1589593266,
+            1585392079,
+            1565449336
+          ]
+        },
+        "core": {
+          "channels": 10,
+          "decode_ns_per_pass": [
+            931178085,
+            910534679,
+            935556238,
+            918541986,
+            913851873
+          ]
+        }
+      },
+      "macindecode_full": {
+        "total_decode_ns": 76653300285,
+        "p99_au_ns": 7746542,
+        "deadline_misses": 5
+      },
+      "full_throughput_ratio": 9.7121
+    },
+    {
+      "input": "probe_dme_dense_prbs/master_ac4_dme_l4_1500K.m4a",
+      "annex_g_sha256": "144342c75217c4215b1368059e6d095bce7ad9502ed3577c90085a1f87e6d457",
+      "access_units": 190,
+      "drp": {
+        "full": {
+          "channels": 21,
+          "decode_ns_per_pass": [
+            106004081,
+            105821297,
+            104139049,
+            107073251,
+            105059709
+          ]
+        },
+        "core": {
+          "channels": 10,
+          "decode_ns_per_pass": [
+            83000713,
+            67674166,
+            67491378,
+            72343832,
+            68722671
+          ]
+        }
+      },
+      "macindecode_full": {
+        "total_decode_ns": 4748859499,
+        "p99_au_ns": 8167167,
+        "deadline_misses": 0
+      },
+      "full_throughput_ratio": 8.9924
+    }
+  ],
+  "music_full_profile": {
+    "duration_seconds": 10,
+    "requested_interval_ms": 1,
+    "main_thread_samples": 8055,
+    "inclusive_samples": {
+      "synthesis": 3880,
+      "analysis": 1155,
+      "reconstruction": 1621
+    },
+    "synthesis_samples_by_output": {
+      "object_synthesis": 2522,
+      "diagnostic_synthesis": 1358
+    }
+  }
+}
