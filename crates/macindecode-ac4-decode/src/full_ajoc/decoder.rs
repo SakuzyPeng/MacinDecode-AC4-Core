@@ -5,9 +5,9 @@
 //! 插回位置。OAMD 对象继承也只按控制到期顺序推进，并保留帧前、逐块与帧末
 //! 状态；有效 timing 同时按显式值、group、derive 标志和到期历史合并。控制
 //! 到期后，A-SPX 的 `Q_out,ASPX` 先按 `Pseudocode 14a` 形成 `Qin_AJOC`，再经对象矩阵
-//! 重建、`Pseudocode 15` LFE 插回和终端 QMF 合成。除 `RequireFull` 外，诊断出口
-//! 仍把 `Qin_AJOC` 直接合成，并与 full 对象出口共用同一条 AC-4 PCM/QMF 增益边界；
-//! 两者的声道语义保持独立。`RequireFull` 只交付对象出口，不做诊断合成。
+//! 重建、`Pseudocode 15` LFE 插回和终端 QMF 合成。诊断出口直接合成 `Qin_AJOC`，
+//! 与 Full 对象出口共用同一条 AC-4 PCM/QMF 增益边界。只消费对象的调用方可以在
+//! 构造 decoder 时关闭 `RequireFull` 的诊断合成。
 //!
 //! # 终端合成属于这一层
 //!
@@ -37,7 +37,7 @@ use crate::{
         Ajoc, AjocObjectControl, AjocObjectMatrix,
         reconstruction::{
             AjocReconstructionState, AjocWorkspace as AjocReconstructionWorkspace,
-            MAX_RECONSTRUCTED_OBJECTS, reconstruct_frame,
+            MAX_RECONSTRUCTED_OBJECTS, reconstruct_frame, validate_input,
         },
     },
     aspx::{
@@ -642,7 +642,7 @@ pub enum FullAjocDecodeMode {
     RequireCore,
     /// 支持时执行 Full；Full blocker 不抹掉诊断 PCM，下游失败保留前端 census 历史。
     ObserveFull,
-    /// Full blocker 立即报错，且不提交本帧状态；只交付对象出口，不产生诊断 PCM。
+    /// Full blocker 立即报错，且不提交本帧状态。默认同时交付对象与诊断 PCM。
     RequireFull,
 }
 
@@ -971,9 +971,6 @@ impl FullAjocSubstreamState {
         if self.intermediates.len() < channels {
             self.intermediates
                 .resize_with(channels, AspxIntermediates::default);
-        }
-        if self.synthesis.len() < channels {
-            self.synthesis.resize_with(channels, QmfSynthesisState::new);
         }
         if self.alignment.len() < channels {
             self.alignment
@@ -1747,7 +1744,7 @@ impl<'a> DecodedFullAjocFrame<'a> {
         self.aligned_side_information
     }
 
-    /// A-SPX 诊断出口的路数；[`FullAjocDecodeMode::RequireFull`] 下恒为零。
+    /// A-SPX 诊断出口的路数。显式关闭 Full 诊断时，`RequireFull` 返回零路。
     #[must_use]
     pub const fn diagnostic_channels(&self) -> usize {
         self.diagnostic_sources.len()
@@ -1847,6 +1844,26 @@ impl FullAjocWorkspace {
         self.diagnostic_sources.clear();
         self.object_sources.clear();
     }
+
+    fn output<'a>(
+        &'a self,
+        state: &'a FullAjocSubstreamState,
+        observation: FullAjocObservation,
+    ) -> DecodedFullAjocFrame<'a> {
+        DecodedFullAjocFrame {
+            observation,
+            aligned_side_information: state.aligned_side_information(),
+            diagnostic_sources: &self.diagnostic_sources,
+            // 工作区为后续诊断帧保留分配，借用视图只包含当前帧的样本。
+            diagnostic_pcm: if self.diagnostic_sources.is_empty() {
+                &[]
+            } else {
+                &self.diagnostic_pcm
+            },
+            reconstructed_sources: &self.object_sources,
+            reconstructed_pcm: &self.object_pcm,
+        }
+    }
 }
 
 /// 无整文件 sink 的逐帧 Full A-JOC QMF 解码器。
@@ -1857,6 +1874,7 @@ impl FullAjocWorkspace {
 /// OAMD 更新缓冲，后续成功帧循环复用到期槽。
 #[derive(Debug)]
 pub struct FullAjocDecoder {
+    full_diagnostics: bool,
     syntax: FullAjocSyntaxDecoder,
     asf: FullAjocAsfDecoder,
     substreams: Vec<FullAjocSubstreamState>,
@@ -1864,10 +1882,18 @@ pub struct FullAjocDecoder {
 }
 
 impl FullAjocDecoder {
-    /// 建立没有任何历史的新 decoder。
+    /// 建立全新的 decoder。`RequireFull` 同时交付对象与 A-SPX 诊断 PCM。
     #[must_use]
     pub fn new() -> Self {
+        Self::with_full_diagnostics(true)
+    }
+
+    /// 构造时选择 `RequireFull` 是否合成 A-SPX 诊断 PCM。此配置跨 reset 保留。
+    /// `AspxOnly`、`RequireCore` 与 `ObserveFull` 总是合成其诊断出口。
+    #[must_use]
+    pub fn with_full_diagnostics(enabled: bool) -> Self {
         Self {
+            full_diagnostics: enabled,
             syntax: FullAjocSyntaxDecoder::new(),
             asf: FullAjocAsfDecoder::new(),
             substreams: Vec::new(),
@@ -2232,6 +2258,7 @@ impl FullAjocDecoder {
                 dmx_num_obj_info_blocks: parsed.audio.dmx_num_obj_info_blocks,
                 umx_num_obj_info_blocks: parsed.audio.umx_num_obj_info_blocks,
             },
+            self.full_diagnostics,
         );
         let observation = match result {
             Ok(observation) => observation,
@@ -2248,20 +2275,12 @@ impl FullAjocDecoder {
             }
         };
 
-        let aligned_side_information = state.aligned_side_information();
         Ok(DecodedFullAjocAudioFrame {
             frontend: DecodedFullAjocFrontendFrame {
                 syntax: syntax_frame,
                 asf: asf_frame,
             },
-            output: DecodedFullAjocFrame {
-                observation,
-                aligned_side_information,
-                diagnostic_sources: &workspace.diagnostic_sources,
-                diagnostic_pcm: &workspace.diagnostic_pcm,
-                reconstructed_sources: &workspace.object_sources,
-                reconstructed_pcm: &workspace.object_pcm,
-            },
+            output: workspace.output(state, observation),
         })
     }
 
@@ -2290,6 +2309,7 @@ impl FullAjocDecoder {
             workspace,
             input,
             FullAjocInputSideInformation::empty(),
+            self.full_diagnostics,
         );
         let observation = match result {
             Ok(observation) => observation,
@@ -2301,15 +2321,7 @@ impl FullAjocDecoder {
                 return Err(error);
             }
         };
-        let aligned_side_information = state.aligned_side_information();
-        Ok(DecodedFullAjocFrame {
-            observation,
-            aligned_side_information,
-            diagnostic_sources: &workspace.diagnostic_sources,
-            diagnostic_pcm: &workspace.diagnostic_pcm,
-            reconstructed_sources: &workspace.object_sources,
-            reconstructed_pcm: &workspace.object_pcm,
-        })
+        Ok(workspace.output(state, observation))
     }
 }
 
@@ -2358,7 +2370,7 @@ fn prepare_decode_state(
     })
 }
 
-fn validate_pcm_shape<P>(
+fn validate_core_pcm<P>(
     frame_pcm: &[P],
     channels: usize,
     frame_length: u16,
@@ -2387,6 +2399,15 @@ where
                 "Substream {substream}: channel {channel} has {} samples in this frame, while channel 0 has {samples}",
                 data.len()
             )));
+        }
+    }
+    // 先检查整帧，包含表 188 将留给下一帧的 PCM 尾部。
+    for (channel, data) in frame_pcm.iter().enumerate() {
+        if let Some(sample) = data.as_ref().iter().position(|value| !value.is_finite()) {
+            return Err(format!(
+                "Substream {substream}: core PCM for channel {channel} is non-finite at sample {sample}"
+            )
+            .into());
         }
     }
     Ok(samples)
@@ -2444,6 +2465,7 @@ fn drive_frame<P>(
     scratch: &mut FullAjocWorkspace,
     input: FullAjocFrameInput<'_, P>,
     side_information: FullAjocInputSideInformation<'_>,
+    full_diagnostics: bool,
 ) -> Result<FullAjocObservation, FullAjocDecodeError>
 where
     P: AsRef<[f32]>,
@@ -2541,7 +2563,7 @@ where
     let aspx = validate_aspx_payload(aspx, element, substream)?;
 
     let channels = input_topology.channels();
-    let samples = validate_pcm_shape(frame_pcm, channels, frame_length, substream)?;
+    let samples = validate_core_pcm(frame_pcm, channels, frame_length, substream)?;
     drive.bind_decode_mode(full_requirement, substream)?;
     drive.recycle_aligned_control();
     drive.prepare_control_buffers();
@@ -2692,64 +2714,22 @@ where
         format!("Substream {substream}: {timeslots} QMF timeslots exceed the A-JOC frame interface")
     })?;
 
-    // 诊断出口只服务 A-SPX 诊断、Core 对象与 census；`RequireFull` 只交付对象，
-    // 不读这份 PCM，也绑定了模式不能中途切换，所以连同其终端合成历史一起跳过，
-    // 诊断路数为零。对象矩阵直接消费 QMF 子带，与这份 PCM 无关。
-    //
-    // 诊断出口也先整帧暂存。后续 full 重建或任一路终端合成失败时，不会向 sink
-    // 留下半帧；调用方随后 reset 所有已局部推进的状态。
+    let fullband = usize::from(output_element.n_dmx_signals);
+    let inputs = out.get(..fullband).ok_or_else(|| {
+        format!("Substream {substream}: A-JOC input QMF has fewer than {fullband} channels")
+    })?;
     diagnostic_sources.clear();
-    if full_requirement != FullAjocDecodeMode::RequireFull {
-        let fullband = usize::from(output_element.n_dmx_signals);
+    if full_diagnostics || full_requirement != FullAjocDecodeMode::RequireFull {
         let diagnostic_channels = fullband.saturating_add(usize::from(output_element.b_has_lfe));
+        drive
+            .synthesis
+            .resize_with(diagnostic_channels, QmfSynthesisState::new);
         diagnostic_pcm.resize_with(diagnostic_channels, Vec::new);
-        diagnostic_pcm.truncate(diagnostic_channels);
-        // 来源语义与「哪个迭代器供出这一帧」同源：LFE 的标签就挂在追加它的那次
-        // `then_some` 上，而不是回头拿 `slot` 与 `fullband` 再比一次。后者是同一
-        // 件事的第二份推导，两处任一改动就会让 LFE 冒充 A-JOC 输入下标。
-        for slot in 0..diagnostic_channels {
-            let frame = if slot < fullband {
-                out.get(slot).ok_or_else(|| {
-                    format!("Substream {substream}: A-JOC input QMF is missing for channel {slot}")
-                })?
-            } else {
-                &*lfe
-            };
-            if drive.synthesis.get(slot).is_none() {
-                return Err(
-                    format!("Substream {substream}: channel {slot} lacks synthesis state").into(),
-                );
-            }
-            let target = diagnostic_pcm.get_mut(slot).ok_or_else(|| {
-                format!(
-                    "Substream {substream}: diagnostic PCM buffer is missing for channel {slot}"
-                )
-            })?;
+        for target in diagnostic_pcm.iter_mut() {
             target.resize(samples, 0.0);
-            if frame.get(..timeslots).is_none() {
-                return Err(
-                    format!("Substream {substream}: channel {slot} has too few timeslots").into(),
-                );
-            }
         }
-
-        let states = drive.synthesis.get_mut(..diagnostic_channels).ok_or_else(|| {
-            format!(
-                "Substream {substream}: diagnostic synthesis workspace has fewer than {diagnostic_channels} channels"
-            )
-        })?;
-        let outputs = diagnostic_pcm
-            .get_mut(..diagnostic_channels)
-            .ok_or_else(|| {
-                format!(
-                    "Substream {substream}: diagnostic PCM workspace has fewer than {diagnostic_channels} channels"
-                )
-            })?;
-        let inputs = out.get(..fullband).ok_or_else(|| {
-            format!("Substream {substream}: A-JOC input QMF has fewer than {fullband} channels")
-        })?;
-        let (fullband_states, lfe_states) = states.split_at_mut(fullband);
-        let (fullband_outputs, lfe_outputs) = outputs.split_at_mut(fullband);
+        let (fullband_states, lfe_states) = drive.synthesis.split_at_mut(fullband);
+        let (fullband_outputs, lfe_outputs) = diagnostic_pcm.split_at_mut(fullband);
         synthesise_ac4_pcm_channels(inputs, timeslots, fullband_states, fullband_outputs).map_err(
             |error| format!("Substream {substream}: diagnostic batch synthesis failed: {error:?}"),
         )?;
@@ -2770,7 +2750,7 @@ where
             })?;
         }
 
-        for (slot, target) in outputs.iter().enumerate() {
+        for (slot, target) in diagnostic_pcm.iter().enumerate() {
             if let Some(sample) = target.iter().position(|value| !value.is_finite()) {
                 return Err(format!(
                     "Substream {substream}: diagnostic PCM for channel {slot} is non-finite at sample {sample}"
@@ -2782,6 +2762,12 @@ where
         if output_element.b_has_lfe {
             diagnostic_sources.push(FullAjocPcmSource::Lfe);
         }
+    } else if due_control.is_none() {
+        // 预热对象使用零 QMF。此时也要核对真实下混，再提交表 188 和滤波历史。
+        // 控制到期后 reconstruct_frame 自身核对同一输入，LFE 由对象出口直接合成。
+        validate_input(inputs, timeslots).map_err(|error| {
+            FullAjocDecodeError::reconstruction(format!("Substream {substream}: {error}"))
+        })?;
     }
 
     let observation = if matches!(
@@ -3524,23 +3510,23 @@ mod tests {
     fn pcm_shape_is_bound_to_the_credential_frame_length() {
         let short = [vec![0.0; 1_024]];
         let error =
-            validate_pcm_shape(&short, 1, 2_048, 2).expect_err("短 PCM 不得借用长帧凭证进入 A-SPX");
+            validate_core_pcm(&short, 1, 2_048, 2).expect_err("短 PCM 不得借用长帧凭证进入 A-SPX");
         assert_eq!(error.kind(), FullAjocDecodeErrorKind::ObjectShapeMismatch);
         assert!(error.detail().contains("token frame length is 2048"));
 
         let missing: Vec<Vec<f32>> = Vec::new();
         let error =
-            validate_pcm_shape(&missing, 1, 2_048, 2).expect_err("PCM 路数不足必须归入形状错误");
+            validate_core_pcm(&missing, 1, 2_048, 2).expect_err("PCM 路数不足必须归入形状错误");
         assert_eq!(error.kind(), FullAjocDecodeErrorKind::ObjectShapeMismatch);
 
         let ragged = [vec![0.0; 2_048], vec![0.0; 1_984]];
         let error =
-            validate_pcm_shape(&ragged, 2, 2_048, 2).expect_err("逐路帧长不一致必须归入形状错误");
+            validate_core_pcm(&ragged, 2, 2_048, 2).expect_err("逐路帧长不一致必须归入形状错误");
         assert_eq!(error.kind(), FullAjocDecodeErrorKind::ObjectShapeMismatch);
 
         let valid = [vec![0.0; 2_048], vec![0.0; 2_048]];
         assert_eq!(
-            validate_pcm_shape(&valid, 2, 2_048, 2).expect("匹配凭证的 PCM 应通过"),
+            validate_core_pcm(&valid, 2, 2_048, 2).expect("匹配凭证的 PCM 应通过"),
             2_048
         );
     }

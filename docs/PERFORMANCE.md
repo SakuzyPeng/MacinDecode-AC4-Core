@@ -549,7 +549,7 @@ A/B 使用两个冻结的 portable release 二进制，before SHA-256 为
 
 QMF 合成的 3,880 个样本中，2,522 个来自最终对象与 LFE 输出，1,358 个来自对象重建前的诊断 PCM，分别占主线程的 31.3% 和 16.9%。Full 路径在提交对象 PCM 前也会为 9 路下混信号及 LFE 单独合成诊断 PCM；对象矩阵本身直接消费 QMF 子带。上述占比描述 MacinDecode 在这段音乐上的成本，DRP 的数据只覆盖完整解码调用。[Full 合成路径](../crates/macindecode-ac4-decode/src/full_ajoc/decoder.rs)
 
-上述对照之后，`FullAjocDecodeMode::RequireFull`（Scene 的 `DecodeMode::Full`）不再合成这份诊断 PCM，`diagnostic_channels()` 在该模式下恒为零；`AspxOnly`、`RequireCore` 与 `ObserveFull` 不变。对象 PCM 逐位不变：合成平台一致性夹具在两种模式下的对象位相同，并与冻结摘要一致。按上表，可省去的是主线程约 16.9% 的样本；实际吞吐变化须用同一口径在本机重测，本节的计时与采样数字不随之改写。
+上述对照之后，Scene Full 使用 `FullAjocDecoder::with_full_diagnostics(false)` 跳过下混诊断 PCM 的终端合成。`FullAjocDecoder::new()` 的 `RequireFull` 继续同时交付诊断 PCM 和对象 PCM。两种配置的严格支持门禁相同，预热期也会检查真实下混。平台一致性夹具在两种配置下取得的对象 PCM 均与冻结摘要逐位一致。上表的 16.9% 是优化前诊断合成在这段音乐上的主线程采样占比。
 
 本地 QMF 的成对调制使用固定顺序的 f64 累加。早期 128 点 FFT 合成原型在调制微基准上达到 3.339×，同时改变了部分 f32 输出的末位。此前对 DRP 音乐窗口的独立捕获还确认了分析端的前旋转、FFT 和后旋转，以及主信号 48 带、LFE 8 带的内部宽度。这些记录给出了两边工作量不同的具体环节，单项对整曲速度差的贡献仍待同口径分段计时。[合成调制实验](decisions/0008-paired-qmf-synthesis-modulation.md) · [参考 QMF 分析](QMF_ANALYSIS_BOUNDARY_INVESTIGATION.md) · [参考短 IMDCT](ASF_IMDCT_BOUNDARY_INVESTIGATION.md)
 

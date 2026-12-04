@@ -96,7 +96,7 @@ impl Ac4DecoderSession {
             audio_metadata: Default::default(),
             audio_metadata_record: None,
             #[cfg(feature = "audio-decode")]
-            full_decoder: FullAjocDecoder::new(),
+            full_decoder: FullAjocDecoder::with_full_diagnostics(false),
             #[cfg(feature = "audio-decode")]
             native_decoder: Default::default(),
             #[cfg(feature = "audio-decode")]
@@ -2839,7 +2839,7 @@ mod tests {
             assert_eq!(
                 decoded.output().diagnostic_channels(),
                 0,
-                "Full Session 走 RequireFull，只交付对象，不合成诊断 PCM"
+                "Scene Full 只消费对象，应在构造 engine 时关闭诊断合成"
             );
             assert_eq!(decoded.output().reconstructed_channels(), 1);
             let channel = decoded

@@ -39,18 +39,7 @@ fn valid_pcm(bytes: &[u8], channels: usize, frames: usize) -> bool {
     nonzero.into_iter().all(|value| value)
 }
 
-/// 三层同时冻结需要诊断 PCM，因此用 `ObserveFull`；`RequireFull` 只交付对象，
-/// 其对象位与此逐位相同由 `require_full_objects_match_and_skip_diagnostic` 钉住。
 fn input(frame: &fixture::Frame, case: Case, index: usize) -> FullAjocAudioFrameInput<'_> {
-    input_with_mode(frame, case, index, FullAjocDecodeMode::ObserveFull)
-}
-
-fn input_with_mode(
-    frame: &fixture::Frame,
-    case: Case,
-    index: usize,
-    mode: FullAjocDecodeMode,
-) -> FullAjocAudioFrameInput<'_> {
     FullAjocAudioFrameInput {
         syntax: FullAjocSyntaxFrameInput {
             payload: &frame.payload,
@@ -62,7 +51,7 @@ fn input_with_mode(
             .with_source_sample_start((index * FRAME_SAMPLES) as i64)
             .with_presentation_sample_start((index * FRAME_SAMPLES) as i64),
         lfe_position: case.lfe.then_some(0),
-        mode,
+        mode: FullAjocDecodeMode::RequireFull,
     }
 }
 
@@ -167,22 +156,17 @@ fn synthetic_pcm_matches_frozen_bits() {
     }
 }
 
-/// 只出对象的 `RequireFull`：对象位必须与三层冻结的对象层逐位相同，且不产生诊断路。
+/// 同一严格模式关闭诊断合成后，对象 PCM 仍与冻结值逐位相同。
 #[test]
 fn require_full_objects_match_and_skip_diagnostic() {
     for case in CASES {
         let frozen = decode(&mut FullAjocDecoder::new(), case);
-        let mut decoder = FullAjocDecoder::new();
+        let mut decoder = FullAjocDecoder::with_full_diagnostics(false);
         let mut objects = Vec::new();
         for index in 0..FRAMES {
             let frame = fixture::frame(case, index);
             let decoded = decoder
-                .decode_complete_audio_frame(input_with_mode(
-                    &frame,
-                    case,
-                    index,
-                    FullAjocDecodeMode::RequireFull,
-                ))
+                .decode_complete_audio_frame(input(&frame, case, index))
                 .unwrap_or_else(|error| panic!("{} frame {index}: {error}", case.name));
             let output = decoded.output();
             assert_eq!(output.diagnostic_channels(), 0, "{}", case.name);

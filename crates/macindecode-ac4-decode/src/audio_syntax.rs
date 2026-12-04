@@ -994,7 +994,7 @@ mod tests {
         input
     }
 
-    /// 只出对象的 `RequireFull` 与同时保留诊断出口的 `ObserveFull`。
+    /// 关闭 Full 诊断时，`RequireFull` 只出对象，`ObserveFull` 仍交付诊断 PCM。
     const OUTPUT_MODES: [crate::full_ajoc::FullAjocDecodeMode; 2] = [
         crate::full_ajoc::FullAjocDecodeMode::RequireFull,
         crate::full_ajoc::FullAjocDecodeMode::ObserveFull,
@@ -1012,7 +1012,7 @@ mod tests {
         Vec<u32>,
     );
 
-    /// 诊断 PCM 只在非 `RequireFull` 模式下存在，所以快照里它是可选的。
+    /// 截断重试需比对同一输出配置下的每一路 PCM。
     fn audio_frame_snapshot(
         decoded: &crate::full_ajoc::DecodedFullAjocAudioFrame<'_>,
     ) -> AudioFrameSnapshot {
@@ -1231,19 +1231,98 @@ mod tests {
         assert!(decoded.output().observation().warmup());
         assert!(decoded.output().aligned_side_information().is_none());
         assert!(!decoded.output().observation().reconstructed());
-        assert_eq!(
-            decoded.output().diagnostic_channels(),
-            0,
-            "RequireFull 只交付对象，不得产生诊断 PCM"
-        );
-        assert!(decoded.output().diagnostic_channel(0).is_none());
+        assert_eq!(decoded.output().diagnostic_channels(), 1);
         assert_eq!(decoded.output().reconstructed_channels(), 1);
-        let channel = decoded
-            .output()
-            .reconstructed_channel(0)
-            .expect("预热期也应有一路对象 PCM");
-        assert_eq!(channel.samples().len(), 1920);
-        assert!(channel.samples().iter().all(|sample| sample.is_finite()));
+        for channel in [
+            decoded
+                .output()
+                .diagnostic_channel(0)
+                .expect("默认交付诊断 PCM"),
+            decoded
+                .output()
+                .reconstructed_channel(0)
+                .expect("预热期交付对象 PCM"),
+        ] {
+            assert_eq!(channel.samples().len(), 1920);
+            assert!(channel.samples().iter().all(|sample| sample.is_finite()));
+        }
+    }
+
+    #[test]
+    fn invalid_warmup_pcm_is_rejected_before_the_next_parsed_frame() {
+        use crate::full_ajoc::{FullAjocDecodeMode, FullAjocDecoder, FullAjocFrameInput};
+
+        let payload = payload();
+        let mut syntax = FullAjocSyntaxDecoder::new();
+        let frame = syntax.decode_frame(input(payload.as_slice())).unwrap();
+        let parsed = frame.parsed();
+        let length = frame.context().params.context.frame_len_base;
+        let silence = alloc::vec![0.0; usize::from(length)];
+        let overflow = alloc::vec![f32::MAX; usize::from(length)];
+        let mut delayed_nan = silence.clone();
+        *delayed_nan.last_mut().unwrap() = f32::NAN;
+
+        for full_diagnostics in [true, false] {
+            for invalid in [&overflow, &delayed_nan] {
+                let mut decoder = FullAjocDecoder::with_full_diagnostics(full_diagnostics);
+                let mut decode = |pcm: &[f32]| {
+                    decoder
+                        .decode_frame(FullAjocFrameInput {
+                            parsed: &parsed,
+                            frame_length: length,
+                            sampling_frequency_hz: frame
+                                .context()
+                                .params
+                                .context
+                                .sampling_frequency_hz,
+                            aspx: frame.aspx(),
+                            aspx_config: frame.aspx_config(),
+                            object_controls: frame.object_controls(),
+                            matrices: frame.matrices(),
+                            core_pcm: &[pcm],
+                            substream_index: 0,
+                            physical_substreams: 1,
+                            lfe_position: None,
+                            aspx_support: frame.aspx_support(),
+                            full_support: frame.full_support(),
+                            mode: FullAjocDecodeMode::RequireFull,
+                        })
+                        .map(|output| output.observation())
+                };
+                decode(invalid).expect_err("坏样本或溢出 QMF 必须在预热当帧报告");
+                assert!(decode(&silence).unwrap().warmup());
+                assert!(decode(&silence).unwrap().reconstructed());
+            }
+        }
+    }
+
+    #[test]
+    fn full_frame_debug_after_reset_excludes_previous_diagnostic_samples() {
+        use crate::full_ajoc::{FullAjocDecodeMode, FullAjocDecoder};
+
+        let nonzero = payload_for_frame_with_spectrum(true, true);
+        let silent = payload();
+        for mode in [
+            FullAjocDecodeMode::AspxOnly,
+            FullAjocDecodeMode::RequireCore,
+            FullAjocDecodeMode::ObserveFull,
+        ] {
+            let mut decoder = FullAjocDecoder::with_full_diagnostics(false);
+            let decoded = decoder
+                .decode_audio_frame(with_mode(audio_input(nonzero.as_slice()), mode))
+                .unwrap();
+            let samples = decoded.output().diagnostic_channel(0).unwrap().samples();
+            assert!(samples.iter().any(|&v| v != 0.0));
+            let previous = alloc::format!("{samples:?}");
+
+            decoder.reset();
+            let decoded = decoder
+                .decode_complete_audio_frame(audio_input(silent.as_slice()))
+                .unwrap();
+            assert_eq!(decoded.output().diagnostic_channels(), 0);
+            assert!(decoded.output().diagnostic_channel(0).is_none());
+            assert!(!alloc::format!("{:?}", decoded.output()).contains(&previous));
+        }
     }
 
     #[test]
@@ -1468,7 +1547,7 @@ mod tests {
             let iframe_provenance = crate::full_ajoc::FullAjocFrameProvenance::new(70);
             let dependent_provenance = crate::full_ajoc::FullAjocFrameProvenance::new(71);
 
-            let mut reference = crate::full_ajoc::FullAjocDecoder::new();
+            let mut reference = crate::full_ajoc::FullAjocDecoder::with_full_diagnostics(false);
             reference
                 .decode_audio_frame(with_mode(
                     audio_input_with_provenance(
@@ -1495,7 +1574,7 @@ mod tests {
                 audio_frame_snapshot(&decoded)
             };
 
-            let mut retried = crate::full_ajoc::FullAjocDecoder::new();
+            let mut retried = crate::full_ajoc::FullAjocDecoder::with_full_diagnostics(false);
             retried
                 .decode_audio_frame(with_mode(
                     audio_input_with_provenance(
@@ -1554,7 +1633,7 @@ mod tests {
             assert_eq!(
                 actual.3.is_some(),
                 mode != crate::full_ajoc::FullAjocDecodeMode::RequireFull,
-                "{mode:?}：诊断 PCM 只在非 RequireFull 模式下存在"
+                "{mode:?}：关闭 Full 诊断后仍应保留 ObserveFull 的诊断出口"
             );
         }
     }
@@ -1862,7 +1941,7 @@ mod tests {
     fn stable_audio_frames_reuse_all_borrowed_output_buffers() {
         let payload = payload();
         for mode in OUTPUT_MODES {
-            let mut decoder = crate::full_ajoc::FullAjocDecoder::new();
+            let mut decoder = crate::full_ajoc::FullAjocDecoder::with_full_diagnostics(false);
             let decode_layout = |decoder: &mut crate::full_ajoc::FullAjocDecoder| {
                 let decoded = decoder
                     .decode_audio_frame(with_mode(audio_input(payload.as_slice()), mode))
@@ -1902,7 +1981,7 @@ mod tests {
             assert_eq!(
                 first.1.3.is_some(),
                 mode != crate::full_ajoc::FullAjocDecodeMode::RequireFull,
-                "{mode:?}：诊断 PCM 只在非 RequireFull 模式下存在"
+                "{mode:?}：关闭 Full 诊断后仍应保留 ObserveFull 的诊断出口"
             );
             assert_eq!(second.1, first.1, "{mode:?}：第二帧不得扩容任一借用缓冲");
             assert_eq!(

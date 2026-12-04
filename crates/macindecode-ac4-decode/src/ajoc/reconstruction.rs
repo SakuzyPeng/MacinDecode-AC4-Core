@@ -647,7 +647,7 @@ fn validate_frame(
         *enabled = ajoc.decorr_enable(decorrelator).unwrap_or(false);
     }
 
-    validate_input(input, num_dmx, timeslots)?;
+    validate_input(&input[..num_dmx], timeslots)?;
 
     Ok(FrameDimensions {
         objects,
@@ -661,17 +661,14 @@ fn validate_frame(
 }
 
 #[cfg_attr(feature = "ajoc-reconstruction-split-profile", inline(never))]
-fn validate_input(
+pub(crate) fn validate_input(
     input: &[QmfChannelFrame],
-    num_dmx: usize,
     timeslots: usize,
 ) -> Result<(), ReconstructionError> {
-    for channel in 0..num_dmx {
-        for timeslot in 0..timeslots {
+    for (channel, frame) in input.iter().enumerate() {
+        for (timeslot, slot) in frame.iter().take(timeslots).enumerate() {
             for subband in 0..NUM_QMF_SUBBANDS {
-                if !input[channel][timeslot].re[subband].is_finite()
-                    || !input[channel][timeslot].im[subband].is_finite()
-                {
+                if !slot.re[subband].is_finite() || !slot.im[subband].is_finite() {
                     return Err(ReconstructionError::NonFiniteInput {
                         channel,
                         timeslot,
