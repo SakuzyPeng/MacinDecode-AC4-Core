@@ -315,6 +315,46 @@ fn cli_pcm_matches_engine_and_tracks() {
                 "{command} {}",
                 case.name
             );
+            if stage == 2 {
+                let fast_path = scratch.path().join(format!("{}-fast.wav", case.name));
+                let fast = Command::new(env!("CARGO_BIN_EXE_macinac4"))
+                    .arg(&command)
+                    .arg(&source)
+                    .args(["--ajoc-full-dsp", "fast", "--output"])
+                    .arg(&fast_path)
+                    .output()
+                    .unwrap();
+                assert!(
+                    fast.status.success(),
+                    "{}",
+                    String::from_utf8_lossy(&fast.stderr)
+                );
+                let report: Value = serde_json::from_slice(&fast.stdout).unwrap();
+                assert_eq!(report["result"]["tracks"], json!(tracks));
+                let fast_wave = fs::read(fast_path).unwrap();
+                let fast_pcm = wave_data(&fast_wave, channels);
+                assert_eq!(actual.len(), fast_pcm.len());
+                let frame_bytes = channels * FRAME_SAMPLES * 4;
+                for (strict, fast) in actual
+                    .chunks_exact(frame_bytes)
+                    .zip(fast_pcm.chunks_exact(frame_bytes))
+                {
+                    for channel in 0..channels {
+                        let plane = |bytes: &[u8]| {
+                            bytes
+                                .as_chunks::<4>()
+                                .0
+                                .iter()
+                                .skip(channel)
+                                .step_by(channels)
+                                .map(|s| f32::from_le_bytes(*s) / 32768.0)
+                                .collect::<Vec<_>>()
+                        };
+                        assert_close_plane(&plane(strict), &plane(fast));
+                    }
+                }
+                assert_ne!(actual, fast_pcm, "公开 CLI 应实际选择快速内核");
+            }
         }
     }
 }

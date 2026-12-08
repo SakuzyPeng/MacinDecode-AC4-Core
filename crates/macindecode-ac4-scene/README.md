@@ -4,6 +4,15 @@
 `Ac4SceneFrame` 数据契约、presentation 选择、整数采样时间线、结构化错误和
 `Ac4DecoderSession`，并以借用视图发布对象/LFE PCM 与 OAMD 状态。
 
+A-JOC Full 的默认数值模式为 `AjocFullDsp::BitExact`。创建会话时可显式选择 `Fast`，允许浮点舍入差异。选择跨 `reset()` 保留，仅对 A-JOC Full 生效。
+
+```rust
+use macindecode_ac4_scene::{Ac4DecoderConfig, Ac4DecoderSession, AjocFullDsp};
+
+let config = Ac4DecoderConfig::default().with_ajoc_full_dsp(AjocFullDsp::Fast);
+let mut session = Ac4DecoderSession::new(config);
+```
+
 IMS v2 在 Full 模式交付 L、R 两路 Lo/Ro。通过 `Ac4SceneFrame::ims_metadata` 可按采样时间取得内嵌载荷、Atmos 来源信令和 ID 18 的已验证空间控制头。
 
 成功解码的 AU 还可从 `DecodedAccessUnit::presentation_metadata` 借用所选 presentation 的

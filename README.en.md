@@ -118,6 +118,8 @@ cargo run -p macindecode-ac4-cli --features audio-decode --bin macinac4 -- \
   export-objects-pcm path/to/input.m4a --output path/to/objects.wav
 ```
 
+Object export defaults to bit-exact DSP. Add `--ajoc-full-dsp fast` to use the single-threaded fast path, which preserves objects, LFE and sample timing while allowing floating-point rounding differences. Use a release build for performance measurements.
+
 **Export ADM BWF** — full objects and OAMD packaged as standard BW64:
 
 ```bash

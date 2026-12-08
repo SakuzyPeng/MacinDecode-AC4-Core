@@ -116,6 +116,8 @@ cargo run -p macindecode-ac4-cli --features audio-decode --bin macinac4 -- \
   export-objects-pcm path/to/input.m4a --output path/to/objects.wav
 ```
 
+对象导出默认使用逐位一致的 DSP。加上 `--ajoc-full-dsp fast` 可启用单线程快速模式，保留全部对象、LFE 和采样时序，允许 PCM 舍入差异。性能测量使用 release 构建。
+
 **导出 ADM BWF**——真实 full 对象与 OAMD 封装为标准 BW64：
 
 ```bash
