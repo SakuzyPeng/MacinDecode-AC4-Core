@@ -90,6 +90,7 @@ impl Default for QmfSlot {
 /// 分析滤波器组的跨帧状态，即 `Pseudocode 65` 的 `qmf_filt`。
 #[derive(Debug, PartialEq)]
 pub struct QmfAnalysisState {
+    fast_modulation: bool,
     filt: [f32; NUM_QMF_WIN_COEF],
 }
 
@@ -98,8 +99,12 @@ impl QmfAnalysisState {
     #[must_use]
     pub const fn new() -> Self {
         Self {
+            fast_modulation: false,
             filt: [0.0; NUM_QMF_WIN_COEF],
         }
+    }
+    pub(crate) fn enable_fast_modulation(&mut self) {
+        self.fast_modulation = true;
     }
 }
 
@@ -186,6 +191,15 @@ pub fn analyse(
     state: &mut QmfAnalysisState,
     slots: &mut [QmfSlot],
 ) -> Result<(), QmfError> {
+    analyse_with(pcm, state, slots, modulate_analysis_slot)
+}
+
+fn analyse_with(
+    pcm: &[f32],
+    state: &mut QmfAnalysisState,
+    slots: &mut [QmfSlot],
+    modulate: impl Fn(&[f64; FOLDED], &mut QmfSlot),
+) -> Result<(), QmfError> {
     if !pcm.len().is_multiple_of(SUBBANDS) {
         return Err(QmfError::UnalignedInput { samples: pcm.len() });
     }
@@ -217,7 +231,7 @@ pub fn analyse(
             *cell = sum;
         }
 
-        modulate_analysis_slot(&folded, slot);
+        modulate(&folded, slot);
     }
     Ok(())
 }
@@ -381,6 +395,11 @@ pub(crate) fn analyse_ac4_pcm_pair(
                 provided,
             });
         }
+    }
+
+    if left_state.fast_modulation || right_state.fast_modulation {
+        analyse_ac4_pcm(left_pcm, left_state, left_slots)?;
+        return analyse_ac4_pcm(right_pcm, right_state, right_slots);
     }
 
     let mut pair = AnalysisChannelPair::new();
@@ -655,7 +674,11 @@ pub fn analyse_ac4_pcm(
     state: &mut QmfAnalysisState,
     slots: &mut [QmfSlot],
 ) -> Result<(), QmfError> {
-    analyse(pcm, state, slots)?;
+    if state.fast_modulation {
+        analyse_with(pcm, state, slots, fast::analysis)?;
+    } else {
+        analyse(pcm, state, slots)?;
+    }
     for slot in slots {
         for value in slot.re.iter_mut().chain(slot.im.iter_mut()) {
             *value /= AC4_PCM_INTERFACE_GAIN;

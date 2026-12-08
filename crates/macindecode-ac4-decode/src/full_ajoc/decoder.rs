@@ -971,7 +971,12 @@ impl FullAjocSubstreamState {
 
     fn ensure_input(&mut self, channels: usize) {
         if self.states.len() < channels {
-            self.states.resize_with(channels, ElementChannelState::new);
+            let new_state = if self.fast_full_dsp {
+                ElementChannelState::with_fast_analysis
+            } else {
+                ElementChannelState::new
+            };
+            self.states.resize_with(channels, new_state);
         }
         if self.intermediates.len() < channels {
             self.intermediates

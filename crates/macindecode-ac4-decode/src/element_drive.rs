@@ -98,6 +98,12 @@ impl ElementChannelState {
         }
     }
 
+    pub(crate) fn with_fast_analysis() -> Self {
+        let mut state = Self::new();
+        state.aspx.analysis.enable_fast_modulation();
+        state
+    }
+
     /// 丢弃全部历史，允许从新的随机访问点以任一 codec mode 起解。
     pub fn reset(&mut self) {
         *self = Self::new();

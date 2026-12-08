@@ -77,10 +77,42 @@ pub(super) fn synthesis(slot: &QmfSlot, state: &mut QmfSynthesisState) {
     }
 }
 
+/// (2s+1)(2n−1) = 4sn + 2n − (2s+1)。先旋转折叠向量，再取前 64 个频点。
+pub(super) fn analysis(folded: &[f64; FOLDED], slot: &mut QmfSlot) {
+    let mut fft = Fft128::zero();
+    for (n, &x) in folded.iter().enumerate() {
+        let [cos, sin] = QMF_MODULATION[2 * n].map(f64::from);
+        let index = bit_reversed(n);
+        fft.re[index] = x * cos;
+        fft.im[index] = x * sin;
+    }
+    fft.transform();
+    for sb in 0..SUBBANDS {
+        let [cos, sin] = QMF_MODULATION[2 * sb + 1].map(f64::from);
+        slot.re[sb] = (fft.re[sb] * cos + fft.im[sb] * sin) as f32;
+        slot.im[sb] = (fft.im[sb] * cos - fft.re[sb] * sin) as f32;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::aspx::qmf::tests::{deterministic_slots, modulate_synthesis_slot_direct};
+
+    #[test]
+    fn analysis_matches_positive_phase_for_every_folded_impulse() {
+        for n in 0..FOLDED {
+            let mut input = [0.0; FOLDED];
+            input[n] = 1.0;
+            let mut output = QmfSlot::zero();
+            analysis(&input, &mut output);
+            for sb in 0..SUBBANDS {
+                let (re, im) = super::super::analysis_phase(sb, n);
+                assert!((f64::from(output.re[sb]) - re).abs() < 4e-7);
+                assert!((f64::from(output.im[sb]) - im).abs() < 4e-7);
+            }
+        }
+    }
 
     #[test]
     fn synthesis_matches_complex_bases_and_signal_with_the_literal_gain() {
