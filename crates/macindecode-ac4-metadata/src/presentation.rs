@@ -11,7 +11,7 @@ use macindecode_ac4_bitstream::{
 /// 该视图只观察码流原值，不执行 DRC、gain、pan、downmix、loudness correction 或任何
 /// renderer 处理。`payload` 借用 Session 自持的已验证副本，因此与
 /// `MetadataAccessUnit` 一样只在下一次 Session 可变调用前有效。
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PresentationSubstreamMetadata<'a> {
     payload: &'a [u8],
     record: PresentationSubstreamMetadataRecord,
@@ -122,7 +122,7 @@ impl<'a> PresentationSubstreamMetadata<'a> {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PresentationSubstreamMetadataRecord {
     pub access_unit_index: u64,
     pub presentation_index: u32,

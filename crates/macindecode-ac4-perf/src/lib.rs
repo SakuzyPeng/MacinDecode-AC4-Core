@@ -1,9 +1,11 @@
 //! MacinDecode AC-4 的内部性能测量支撑。
 //!
-//! 本 crate 只负责准备已定界的 MP4 access unit、驱动公开 Scene Session，
+//! 本 crate 只负责准备 MP4 或 Annex G 中的 access unit、驱动公开 Scene Session，
 //! 以及生成可复核的性能 JSON。容器读取、JSON 和报告整理都不进入计时区。
 
-use macindecode_ac4_bitstream::Ac4Toc;
+pub mod compare;
+
+use macindecode_ac4_bitstream::{Ac4Toc, SyncFrameIter};
 use macindecode_ac4_mp4::{Ac4Mp4, Ac4Mp4Error};
 use macindecode_ac4_scene::{
     Ac4DecoderConfig, Ac4DecoderSession, AccessUnit, AccessUnitContext, DecodeMode, DecodeStatus,
@@ -157,7 +159,10 @@ impl PreparedCase {
     }
 
     fn parse(key: String, data: Vec<u8>, presentation: PresentationSelection) -> PerfResult<Self> {
-        let (sample_rate, access_units) = parse_mp4_access_units(&data)?;
+        let (sample_rate, access_units) = match data.as_slice() {
+            [0xac, 0x40 | 0x41, ..] => parse_sync_access_units(&data)?,
+            _ => parse_mp4_access_units(&data)?,
+        };
         if access_units.is_empty() {
             return Err(format!("benchmark input {key:?} has no AC-4 access units"));
         }
@@ -1039,6 +1044,44 @@ fn command_output(program: &str, args: &[&str]) -> Option<String> {
     let value = String::from_utf8(output.stdout).ok()?;
     let trimmed = value.trim();
     (!trimmed.is_empty()).then(|| trimmed.to_owned())
+}
+
+fn parse_sync_access_units(data: &[u8]) -> PerfResult<(u32, Vec<AccessUnitDescriptor>)> {
+    let mut sample_rate = None;
+    let mut start_sample = 0i64;
+    let mut units = Vec::new();
+    for item in SyncFrameIter::new(data) {
+        let frame = item.map_err(|error| error.to_string())?;
+        let toc = Ac4Toc::parse(frame.raw_frame).map_err(|error| error.to_string())?;
+        let rate = toc
+            .base_sampling_frequency_hz()
+            .ok_or("unsupported sample rate")?;
+        if sample_rate
+            .replace(rate)
+            .is_some_and(|previous| previous != rate)
+        {
+            return Err("benchmark input changes sample rate".into());
+        }
+        let samples = toc
+            .codec_frame_len_base(1)
+            .ok_or("unsupported frame length")?;
+        let range = data
+            .subslice_range(frame.raw_frame)
+            .ok_or("invalid sync frame range")?;
+        let context =
+            AccessUnitContext::new(u64::try_from(units.len()).map_err(|e| e.to_string())?)
+                .with_source_sample_start(start_sample)
+                .with_presentation_sample_start(start_sample);
+        units.push(AccessUnitDescriptor {
+            range: range.into(),
+            context,
+            codec_samples: u32::from(samples),
+        });
+        start_sample = start_sample
+            .checked_add(i64::from(samples))
+            .ok_or("sync frame timeline overflow")?;
+    }
+    Ok((sample_rate.ok_or("empty sync stream")?, units))
 }
 
 fn parse_mp4_access_units(data: &[u8]) -> PerfResult<(u32, Vec<AccessUnitDescriptor>)> {

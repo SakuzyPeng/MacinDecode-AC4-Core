@@ -1,0 +1,272 @@
+//! 在同一整数时间轴上比较两个 Full Session，内存占用与曲长无关。
+
+use super::{BenchmarkMode, PerfResult, PreparedCase};
+use macindecode_ac4_scene::{
+    Ac4DecoderSession, Ac4SceneFrame, SceneElementId, SceneElementSource, ScenePath,
+};
+use serde::Serialize;
+use std::collections::BTreeMap;
+
+#[derive(Debug, Default)]
+struct Energy {
+    count: u64,
+    reference: f64,
+    error: f64,
+    reference_peak: f64,
+    peak: f64,
+    peak_sample: usize,
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "有限 f32 样本转 f64 后做误差能量统计"
+)]
+impl Energy {
+    fn measure(reference: &[f32], candidate: &[f32]) -> PerfResult<Self> {
+        if reference.is_empty() || reference.len() != candidate.len() {
+            return Err("empty or different PCM plane lengths".into());
+        }
+        let mut energy = Self {
+            count: reference.len() as u64,
+            ..Self::default()
+        };
+        for (index, (&a, &b)) in reference.iter().zip(candidate).enumerate() {
+            if !a.is_finite() || !b.is_finite() {
+                return Err(format!("nonfinite PCM at sample {index}"));
+            }
+            let a = f64::from(a);
+            let delta = (a - f64::from(b)).abs();
+            energy.reference += a * a;
+            energy.error += delta * delta;
+            energy.reference_peak = energy.reference_peak.max(a.abs());
+            if delta > energy.peak {
+                energy.peak = delta;
+                energy.peak_sample = index;
+            }
+        }
+        Ok(energy)
+    }
+
+    fn rms_limit_ratio(&self) -> f64 {
+        let rms = (self.error / self.count as f64).sqrt();
+        rms / (1e-5 * (self.reference / self.count as f64).sqrt()).max(1e-8)
+    }
+
+    fn peak_limit_ratio(&self) -> f64 {
+        self.peak / (1e-4 * self.reference_peak.max(1.0))
+    }
+}
+
+#[derive(Debug, Default, Serialize)]
+pub struct PlaneReport {
+    element_id: u64,
+    plane: usize,
+    source: String,
+    samples: u64,
+    reference_energy: f64,
+    error_energy: f64,
+    rms_error: f64,
+    relative_rms: Option<f64>,
+    peak_error: f64,
+    peak_au: u64,
+    peak_sample_in_frame: usize,
+    worst_rms_limit_ratio: f64,
+    worst_rms_au: u64,
+    worst_peak_limit_ratio: f64,
+    failed_frames: u64,
+}
+
+#[allow(
+    clippy::arithmetic_side_effects,
+    reason = "按有限输入累计 f64 能量并输出归一化 RMS"
+)]
+impl PlaneReport {
+    fn update(&mut self, au: u64, block: Energy) {
+        self.samples += block.count;
+        self.reference_energy += block.reference;
+        self.error_energy += block.error;
+        self.rms_error = (self.error_energy / self.samples as f64).sqrt();
+        self.relative_rms = (self.reference_energy > 0.0)
+            .then(|| (self.error_energy / self.reference_energy).sqrt());
+        if block.peak > self.peak_error {
+            self.peak_error = block.peak;
+            self.peak_au = au;
+            self.peak_sample_in_frame = block.peak_sample;
+        }
+        let rms = block.rms_limit_ratio();
+        let peak = block.peak_limit_ratio();
+        if rms > self.worst_rms_limit_ratio {
+            self.worst_rms_limit_ratio = rms;
+            self.worst_rms_au = au;
+        }
+        self.worst_peak_limit_ratio = self.worst_peak_limit_ratio.max(peak);
+        self.failed_frames += u64::from(rms > 1.0 || peak > 1.0);
+    }
+}
+
+#[derive(Debug, Serialize)]
+pub struct Comparison {
+    input: String,
+    access_units: usize,
+    pub passed: bool,
+    planes: Vec<PlaneReport>,
+}
+
+#[derive(Default)]
+struct Accumulator(BTreeMap<(u64, usize), PlaneReport>);
+
+impl Accumulator {
+    fn plane(
+        &mut self,
+        au: u64,
+        id: SceneElementId,
+        plane: usize,
+        source: SceneElementSource,
+        reference: &[f32],
+        candidate: &[f32],
+    ) -> PerfResult<()> {
+        let energy = Energy::measure(reference, candidate)
+            .map_err(|e| format!("AU {au} element {id:?} plane {plane}: {e}"))?;
+        let report = self
+            .0
+            .entry((id.get(), plane))
+            .or_insert_with(|| PlaneReport {
+                element_id: id.get(),
+                plane,
+                source: format!("{source:?}"),
+                ..PlaneReport::default()
+            });
+        report.update(au, energy);
+        Ok(())
+    }
+
+    fn frame(&mut self, a: Ac4SceneFrame<'_>, b: Ac4SceneFrame<'_>) -> PerfResult<()> {
+        let au = a.timeline().access_unit_index();
+        if a.presentation().path() != ScenePath::Ajoc
+            || a.timeline() != b.timeline()
+            || a.presentation() != b.presentation()
+            || a.diagnostics() != b.diagnostics()
+            || a.metadata_updates() != b.metadata_updates()
+            || a.oamd_common_states() != b.oamd_common_states()
+            || a.objects().len() != b.objects().len()
+            || a.beds().len() != b.beds().len()
+        {
+            return Err(format!(
+                "AU {au}: Full scene timeline, topology, OAMD or diagnostics differ"
+            ));
+        }
+        for (a, b) in a.objects().iter().zip(b.objects()) {
+            if a.element_id() != b.element_id()
+                || a.source() != b.source()
+                || a.kind() != b.kind()
+                || a.has_signal() != b.has_signal()
+                || a.initial_state() != b.initial_state()
+                || a.content_classifier() != b.content_classifier()
+                || a.pcm().planes().len() != b.pcm().planes().len()
+            {
+                return Err(format!(
+                    "AU {au}: object identity, state or shape differs at {:?}",
+                    a.element_id()
+                ));
+            }
+            for (i, (x, y)) in a.pcm().planes().iter().zip(b.pcm().planes()).enumerate() {
+                self.plane(au, a.element_id(), i, a.source(), x.samples(), y.samples())?;
+            }
+        }
+        for (a, b) in a.beds().iter().zip(b.beds()) {
+            if a.element_id() != b.element_id()
+                || a.kind() != b.kind()
+                || a.source() != b.source()
+                || a.content_classifier() != b.content_classifier()
+                || a.initial_state() != b.initial_state()
+                || a.components().len() != b.components().len()
+            {
+                return Err(format!(
+                    "AU {au}: bed identity, state or shape differs at {:?}",
+                    a.element_id()
+                ));
+            }
+            for (i, (x, y)) in a.components().iter().zip(b.components()).enumerate() {
+                if x.speaker() != y.speaker() || x.has_signal() != y.has_signal() {
+                    return Err(format!(
+                        "AU {au}: bed component {i} differs at {:?}",
+                        a.element_id()
+                    ));
+                }
+                self.plane(
+                    au,
+                    a.element_id(),
+                    i,
+                    a.source(),
+                    x.plane().samples(),
+                    y.plane().samples(),
+                )?;
+            }
+        }
+        Ok(())
+    }
+}
+
+pub fn compare(
+    prepared: &PreparedCase,
+    candidate: &mut Ac4DecoderSession,
+) -> PerfResult<Comparison> {
+    let mut reference = prepared.new_session(BenchmarkMode::Full);
+    let mut accumulator = Accumulator::default();
+    for unit in &prepared.access_units {
+        let a = prepared.decode_descriptor(&mut reference, unit)?;
+        let b = prepared.decode_descriptor(candidate, unit)?;
+        if a.frame_count() != b.frame_count()
+            || a.status() != b.status()
+            || a.presentation_metadata() != b.presentation_metadata()
+            || a.audio_metadata() != b.audio_metadata()
+        {
+            return Err(format!(
+                "AU {}: decode status, metadata or frame count differs",
+                unit.context.index()
+            ));
+        }
+        for (a, b) in a.frames().zip(b.frames()) {
+            accumulator.frame(a, b)?;
+        }
+    }
+    let planes: Vec<_> = accumulator.0.into_values().collect();
+    let passed = !planes.is_empty() && planes.iter().all(|p| p.failed_frames == 0);
+    Ok(Comparison {
+        input: prepared.key.clone(),
+        access_units: prepared.access_unit_count(),
+        passed,
+        planes,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn checks_quiet_planes_at_the_original_gain_and_sample_index() {
+        let reference = [0.0, 2e-6, -5e-4, 1.1];
+        for wrong in [[2e-6, -5e-4, 1.1, 0.0], [0.0; 4]] {
+            assert!(
+                Energy::measure(&reference, &wrong)
+                    .unwrap()
+                    .rms_limit_ratio()
+                    > 1.0
+            );
+        }
+        assert!(
+            Energy::measure(&[0.0; 4], &[2e-7; 4])
+                .unwrap()
+                .rms_limit_ratio()
+                > 1.0
+        );
+        assert!(Energy::measure(&reference, &[f32::NAN; 4]).is_err());
+        assert_eq!(
+            Energy::measure(&reference, &reference)
+                .unwrap()
+                .peak_limit_ratio(),
+            0.0
+        );
+    }
+}

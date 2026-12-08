@@ -1,9 +1,9 @@
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use macindecode_ac4_perf::{
-    BenchmarkMode, Consumption, ConsumptionReport, PerfResult, PreparedCase, ProfileReportSettings,
-    ProfileResult, REPORT_SCHEMA, REPORT_SCHEMA_VERSION, TimingReport, TimingReportSettings,
-    TimingSettings, WORST_ACCESS_UNIT_LIMIT, environment_report, load_manifest, run_timing_case,
-    summarize_qmf_sample,
+    BenchmarkMode, Consumption, ConsumptionReport, ManifestCase, PerfResult, PreparedCase,
+    ProfileReportSettings, ProfileResult, REPORT_SCHEMA, REPORT_SCHEMA_VERSION, TimingReport,
+    TimingReportSettings, TimingSettings, WORST_ACCESS_UNIT_LIMIT, environment_report,
+    load_manifest, run_timing_case, summarize_qmf_sample,
 };
 use macindecode_ac4_scene::PresentationSelection;
 use serde::{Deserialize, Serialize};
@@ -38,6 +38,8 @@ struct Cli {
 enum Command {
     /// Measure cold first-AU and steady-state Session decode latency.
     Timing(TimingArgs),
+    /// Compare Full scene metadata and PCM against a separate strict Session.
+    Compare(CompareArgs),
     /// Count steady-state heap operations after one complete warm-up pass.
     Allocations(AllocationArgs),
     /// Run one prepared input repeatedly so an external sampling profiler can attach.
@@ -62,7 +64,7 @@ impl From<ModeArg> for BenchmarkMode {
 }
 
 #[derive(Debug, Args)]
-struct BatchArgs {
+struct InputArgs {
     /// Baseline manifest whose entries define the exact benchmark corpus.
     #[arg(long, default_value = "vectors/objects_baseline.json")]
     manifest: PathBuf,
@@ -71,9 +73,74 @@ struct BatchArgs {
     #[arg(long, default_value = "vectors")]
     vectors_root: PathBuf,
 
+    /// Measure one MP4/M4A or Annex G stream.
+    #[arg(long, conflicts_with = "manifest")]
+    input: Option<PathBuf>,
+
+    /// Report identifier for a single input.
+    #[arg(long, requires = "input")]
+    label: Option<String>,
+
+    /// Explicit zero-based presentation for a single input.
+    #[arg(long, requires = "input")]
+    presentation: Option<u32>,
+}
+
+#[derive(Debug, Args)]
+struct BatchArgs {
+    #[command(flatten)]
+    inputs: InputArgs,
     /// Scene reconstruction modes to measure.
     #[arg(long, value_enum, value_delimiter = ',', default_value = "core,full")]
     modes: Vec<ModeArg>,
+}
+
+impl InputArgs {
+    fn cases(&self) -> PerfResult<Vec<ManifestCase>> {
+        if let Some(path) = &self.input {
+            return Ok(vec![ManifestCase {
+                key: self.source_label(),
+                path: path.clone(),
+                presentation: self.presentation.map_or(
+                    PresentationSelection::AutoUnique,
+                    PresentationSelection::Index,
+                ),
+            }]);
+        }
+        load_manifest(&self.manifest, &self.vectors_root)
+    }
+
+    fn source_label(&self) -> String {
+        self.label
+            .clone()
+            .unwrap_or_else(|| manifest_label(self.input.as_ref().unwrap_or(&self.manifest)))
+    }
+}
+
+#[derive(Debug, Args)]
+struct CompareArgs {
+    #[command(flatten)]
+    inputs: InputArgs,
+    #[arg(long)]
+    output: Option<PathBuf>,
+}
+
+fn run_compare(args: CompareArgs) -> PerfResult<()> {
+    let mut reports = Vec::new();
+    for item in args.inputs.cases()? {
+        let prepared = PreparedCase::load(&item)?;
+        let mut candidate = prepared.new_session(BenchmarkMode::Full);
+        reports.push(macindecode_ac4_perf::compare::compare(
+            &prepared,
+            &mut candidate,
+        )?);
+    }
+    write_json(&reports, args.output.as_deref())?;
+    if reports.iter().all(|r| r.passed) {
+        Ok(())
+    } else {
+        Err("Full PCM exceeded the numerical limits".into())
+    }
 }
 
 #[derive(Debug, Args)]
@@ -177,6 +244,7 @@ fn main() -> ExitCode {
 
 fn run(cli: Cli) -> PerfResult<()> {
     match cli.command {
+        Command::Compare(args) => run_compare(args),
         Command::Timing(args) => run_timing(args),
         Command::Allocations(args) => run_allocations(args),
         Command::Profile(args) => run_profile(args),
@@ -208,7 +276,7 @@ fn run_timing(args: TimingArgs) -> PerfResult<()> {
         max_passes: args.max_passes,
     }
     .validate()?;
-    let manifest = load_manifest(&args.batch.manifest, &args.batch.vectors_root)?;
+    let manifest = args.batch.inputs.cases()?;
     let modes = checked_modes(&args.batch.modes)?;
     let total = manifest
         .len()
@@ -230,7 +298,7 @@ fn run_timing(args: TimingArgs) -> PerfResult<()> {
     }
     let report = TimingReport::new(
         TimingReportSettings {
-            manifest: manifest_label(&args.batch.manifest),
+            manifest: args.batch.inputs.source_label(),
             modes,
             cold_runs: settings.cold_runs,
             warmup_passes: 1,
@@ -267,7 +335,7 @@ fn run_allocations(args: AllocationArgs) -> PerfResult<()> {
 
     #[cfg(feature = "allocation-stats")]
     {
-        let manifest = load_manifest(&args.batch.manifest, &args.batch.vectors_root)?;
+        let manifest = args.batch.inputs.cases()?;
         let modes = checked_modes(&args.batch.modes)?;
         let total = manifest
             .len()
@@ -289,7 +357,7 @@ fn run_allocations(args: AllocationArgs) -> PerfResult<()> {
         }
         let report = AllocationReport::new(
             AllocationReportSettings {
-                manifest: manifest_label(&args.batch.manifest),
+                manifest: args.batch.inputs.source_label(),
                 modes,
                 warmup_passes: 1,
                 measured_passes: 1,

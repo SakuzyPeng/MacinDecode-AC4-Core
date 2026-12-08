@@ -112,7 +112,7 @@ pub struct MetadataObjectUpdate {
     pub ramp_duration_samples: Option<u32>,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct AudioMetadataRecord {
     pub substream_index: u32,
     pub result: Result<(SubstreamContext, Ac4AudioSubstream), MetadataError>,
