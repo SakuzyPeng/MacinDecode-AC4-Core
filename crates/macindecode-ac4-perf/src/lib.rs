@@ -1167,6 +1167,39 @@ fn parse_mp4_access_units(data: &[u8]) -> PerfResult<(u32, Vec<AccessUnitDescrip
 mod tests {
     use super::*;
 
+    #[test]
+    fn sync_inputs_preserve_payload_ranges_and_integer_sample_starts() {
+        // 48 kHz，帧率索引 2。第二个同步帧使用扩展长度并携带 CRC。
+        let data = [
+            0xac, 0x40, 0, 3, 0x80, 0x04, 0xb0, 0xac, 0x41, 0xff, 0xff, 0, 0, 3, 0x80, 0x04, 0xb0,
+            0, 0,
+        ];
+        let (rate, units) = parse_sync_access_units(&data).unwrap();
+        let [first, second] = units.as_slice() else {
+            panic!("expected two AUs")
+        };
+        assert_eq!(rate, 48_000);
+        assert_eq!(first.range, 4..7);
+        assert_eq!(second.range, 14..17);
+        assert_eq!(first.codec_samples, 2_048);
+        assert_eq!(second.context.index(), 1);
+        assert_eq!(second.context.source_sample_start(), Some(2_048));
+        assert_eq!(second.context.presentation_sample_start(), Some(2_048));
+        assert!(parse_sync_access_units(data.get(..18).unwrap()).is_err());
+    }
+
+    #[test]
+    fn sync_inputs_reject_reserved_frame_rate_and_rate_changes() {
+        assert!(parse_sync_access_units(&[0xac, 0x40, 0, 3, 0x80, 0x07, 0xb0]).is_err());
+        let data = [
+            0xac, 0x40, 0, 3, 0x80, 0x07, 0x70, 0xac, 0x40, 0, 3, 0x80, 0x03, 0x70,
+        ];
+        assert_eq!(
+            parse_sync_access_units(&data).unwrap_err(),
+            "benchmark input changes sample rate"
+        );
+    }
+
     fn manifest(json: &str) -> BaselineManifest {
         serde_json::from_str(json).expect("test manifest must parse")
     }
