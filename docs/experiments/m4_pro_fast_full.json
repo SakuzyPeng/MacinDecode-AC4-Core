@@ -1,0 +1,2051 @@
+{
+  "experiment": "fast A-JOC Full, 21-plane primary inputs",
+  "date_local": "2026-12-08",
+  "machine": {
+    "cpu": "Apple M4 Pro",
+    "arch": "arm64",
+    "macos": "27.2.1",
+    "rust": "1.98.0",
+    "target_cpu": "portable-default",
+    "build": "release, audio-decode, single stream/thread"
+  },
+  "methods": {
+    "timing_boundary": "PreparedCase::decode_descriptor around Scene decode_access_unit; prepared AU, no file IO or PCM comparison",
+    "protocol": "One full warmup per launch, 3 cold first calls separately; 3 measured passes; fixed variant order reversed on even rounds. For a case use median(round total)/3.",
+    "timing_variants": {
+      "strict": {
+        "decoder_revision": "9ddfd4c",
+        "binary_sha256": "144337a67a06faa18beba48759aa5986332ce8bbf10a470624e5b14f563ce305"
+      },
+      "synth": {
+        "decoder_revision": "97683ad",
+        "binary_sha256": "426c594238702c63f16ac6e3028f059927be032ffab826123f39241dbc27a118"
+      },
+      "qmf": {
+        "decoder_revision": "82658f7",
+        "binary_sha256": "e7f094bd235b113dfdc21f5e0eaebe142de3c458ec60f7f9a9d8f95c552d224b"
+      },
+      "bands": {
+        "decoder_revision": "95bccee",
+        "binary_sha256": "571e8289c7065abf4b7736a4e83c288c2e56f25a2e01ee63f866853116cbcbd4"
+      },
+      "final": {
+        "decoder_revision": "2d6d187",
+        "binary_sha256": "4e0f8a7316fc4a806990cd882001459d95da5db06e1a95cf31a195289f061964"
+      },
+      "strict-new": {
+        "decoder_revision": "2d6d187",
+        "binary_sha256": "4e0f8a7316fc4a806990cd882001459d95da5db06e1a95cf31a195289f061964"
+      }
+    },
+    "baseline_note": "Baseline executable adds raw timing input only to the frozen decoder. Intermediate executable digests identify the measured builds; decoder revisions identify their production DSP.",
+    "worst_missed_au_columns": ["round", "pass_index", "au_index", "latency_ns"],
+    "quality_binary_sha256": "5bc9b7862ecd64a68e375ddab3ff3b44d8ddf2e6a5ccc5b33d64e8ae82cdf6bc",
+    "allocation_binary_sha256": "d425ed8932fa8868da94e8f5bb64e7383a0b5f4ce74d8c50ddfc9b0458bf1430",
+    "primary_file_sha256": {
+      "music": "6f360fcf1d8fa02b247214d73e98c23bd2bf7a12640034cbd2032f2936e708c4",
+      "prbs": "cd33441476a65576130ce273e126c73d7f36a7604c8f731ad7c26554ca63647f"
+    },
+    "thresholds": {
+      "rms_relative": 1e-05,
+      "rms_absolute_floor": 1e-08,
+      "peak_relative_to_max_of_unity_and_reference_peak": 0.0001,
+      "candidate_primary_min_reduction_pct": 5,
+      "corpus_max_regression_pct": 2,
+      "corpus_max_p99_regression_pct": 3
+    },
+    "plane_columns": ["element_id", "source", "samples", "rms_error", "relative_rms", "absolute_peak", "peak_au", "peak_sample_in_au", "max_rms_limit_ratio", "worst_rms_au", "failed_aus"],
+    "verification_revision": "c6729e9"
+  },
+  "gates": {
+    "strict to synth": {
+      "min_primary_time_reduction_pct": 26.034,
+      "max_corpus_time_change_pct": -27.88,
+      "max_corpus_p99_change_pct": -26.645,
+      "over_limit": []
+    },
+    "synth to qmf": {
+      "min_primary_time_reduction_pct": 18.396,
+      "max_corpus_time_change_pct": -17.522,
+      "max_corpus_p99_change_pct": -13.272,
+      "over_limit": []
+    },
+    "qmf to bands": {
+      "min_primary_time_reduction_pct": 7.785,
+      "max_corpus_time_change_pct": -6.88,
+      "max_corpus_p99_change_pct": -4.895,
+      "over_limit": []
+    },
+    "bands to final": {
+      "min_primary_time_reduction_pct": 17.261,
+      "max_corpus_time_change_pct": -18.07,
+      "max_corpus_p99_change_pct": -14.937,
+      "over_limit": []
+    },
+    "strict to final": {
+      "min_primary_time_reduction_pct": 54.88,
+      "max_corpus_time_change_pct": -59.544,
+      "max_corpus_p99_change_pct": -56.623,
+      "over_limit": []
+    },
+    "strict to strict-new": {
+      "min_primary_time_reduction_pct": 1.464,
+      "max_corpus_time_change_pct": -1.025,
+      "max_corpus_p99_change_pct": 1.371,
+      "over_limit": []
+    }
+  },
+  "gates_after_five_rounds": {
+    "strict to synth": {
+      "min_primary_time_reduction_pct": 26.034,
+      "max_corpus_time_change_pct": -27.912,
+      "max_corpus_p99_change_pct": -25.728,
+      "over_limit": []
+    },
+    "synth to qmf": {
+      "min_primary_time_reduction_pct": 18.253,
+      "max_corpus_time_change_pct": -17.522,
+      "max_corpus_p99_change_pct": -13.165,
+      "over_limit": []
+    },
+    "qmf to bands": {
+      "min_primary_time_reduction_pct": 7.785,
+      "max_corpus_time_change_pct": -6.88,
+      "max_corpus_p99_change_pct": -2.408,
+      "over_limit": []
+    },
+    "bands to final": {
+      "min_primary_time_reduction_pct": 17.28,
+      "max_corpus_time_change_pct": -18.043,
+      "max_corpus_p99_change_pct": -15.829,
+      "over_limit": []
+    },
+    "strict to final": {
+      "min_primary_time_reduction_pct": 54.88,
+      "max_corpus_time_change_pct": -59.501,
+      "max_corpus_p99_change_pct": -55.838,
+      "over_limit": []
+    },
+    "strict to strict-new": {
+      "min_primary_time_reduction_pct": 1.704,
+      "max_corpus_time_change_pct": -1.24,
+      "max_corpus_p99_change_pct": 1.393,
+      "over_limit": []
+    }
+  },
+  "targeted_rechecks": {},
+  "f32_matrix_probe": {
+    "probe_axes_single_object/master_ac4_1500K.m4a": {
+      "exit_code": 1,
+      "diagnostic": "macinac4-perf: probe_axes_single_object/master_ac4_1500K.m4a: AU 119: object SceneElementId(3) has_signal differs (reference false, candidate true)"
+    },
+    "probe_axes_single_object/master_ac4_dme_l4_1500K.m4a": {
+      "exit_code": 1,
+      "diagnostic": "macinac4-perf: probe_axes_single_object/master_ac4_dme_l4_1500K.m4a: AU 120: object SceneElementId(3) has_signal differs (reference false, candidate true)"
+    }
+  },
+  "profile": {
+    "music": {
+      "strict": {
+        "decode_stack_samples": 3890,
+        "stage_samples": {
+          "QMF synthesis": 1477,
+          "A-JOC": 947,
+          "QMF analysis": 667,
+          "A-SPX/element": 224,
+          "ASF": 406,
+          "syntax": 42,
+          "other": 89,
+          "Scene assembly": 38
+        }
+      },
+      "qmf": {
+        "decode_stack_samples": 3812,
+        "stage_samples": {
+          "A-JOC": 1569,
+          "QMF synthesis": 543,
+          "QMF analysis": 294,
+          "A-SPX/element": 372,
+          "ASF": 753,
+          "syntax": 82,
+          "other": 132,
+          "Scene assembly": 67
+        }
+      },
+      "bands": {
+        "decode_stack_samples": 3850,
+        "stage_samples": {
+          "A-JOC": 1407,
+          "QMF synthesis": 666,
+          "other": 145,
+          "QMF analysis": 349,
+          "A-SPX/element": 383,
+          "ASF": 738,
+          "syntax": 87,
+          "Scene assembly": 75
+        }
+      },
+      "final": {
+        "decode_stack_samples": 3792,
+        "stage_samples": {
+          "A-JOC": 1717,
+          "QMF synthesis": 481,
+          "QMF analysis": 219,
+          "A-SPX/element": 360,
+          "other": 147,
+          "ASF": 690,
+          "syntax": 116,
+          "Scene assembly": 62
+        }
+      }
+    },
+    "prbs": {
+      "strict": {
+        "decode_stack_samples": 3976,
+        "stage_samples": {
+          "QMF synthesis": 1333,
+          "A-JOC": 983,
+          "QMF analysis": 724,
+          "A-SPX/element": 268,
+          "ASF": 503,
+          "syntax": 52,
+          "other": 76,
+          "Scene assembly": 37
+        }
+      },
+      "qmf": {
+        "decode_stack_samples": 3917,
+        "stage_samples": {
+          "A-JOC": 1583,
+          "QMF synthesis": 529,
+          "QMF analysis": 344,
+          "A-SPX/element": 412,
+          "ASF": 801,
+          "syntax": 77,
+          "other": 117,
+          "Scene assembly": 54
+        }
+      },
+      "bands": {
+        "decode_stack_samples": 3793,
+        "stage_samples": {
+          "A-JOC": 1365,
+          "QMF synthesis": 526,
+          "QMF analysis": 335,
+          "A-SPX/element": 444,
+          "other": 152,
+          "ASF": 838,
+          "syntax": 80,
+          "Scene assembly": 53
+        }
+      },
+      "final": {
+        "decode_stack_samples": 3733,
+        "stage_samples": {
+          "A-JOC": 1586,
+          "QMF synthesis": 472,
+          "QMF analysis": 257,
+          "A-SPX/element": 323,
+          "ASF": 762,
+          "syntax": 111,
+          "other": 172,
+          "Scene assembly": 50
+        }
+      }
+    }
+  },
+  "screening_single_round_ns_per_pass": {
+    "strict": {
+      "music": 12640933420,
+      "prbs": 772241157,
+      "corpus": 3817014632
+    },
+    "synth": {
+      "music": 8824561386,
+      "prbs": 572820253,
+      "corpus": 3362187219
+    },
+    "analysis": {
+      "music": 10914257548,
+      "prbs": 933921223
+    },
+    "qmf": {
+      "music": 7421998187,
+      "prbs": 477297016,
+      "corpus": 2089335711
+    },
+    "matrix": {
+      "music": 6797661257,
+      "prbs": 436257188,
+      "corpus": 1967912582
+    },
+    "rolling": {
+      "prbs": 413033942
+    },
+    "ajoc": {
+      "prbs": 401088734
+    },
+    "bands": {
+      "music": 6583606229,
+      "prbs": 423834900,
+      "corpus": 1913649044
+    },
+    "radix": {
+      "music": 6270745141,
+      "prbs": 404094305,
+      "corpus": 1806088557
+    },
+    "front": {
+      "music": 5990379977,
+      "prbs": 375807679
+    },
+    "ship": {
+      "music": 5516002882,
+      "prbs": 346953347
+    }
+  },
+  "cases": {
+    "music_768k": {
+      "access_units": 3460,
+      "codec_samples": 7086080,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [37774099064, 38877379876, 37476371060, 37575486686, 37508797227, 37603709945, 37493821156],
+          "round_p50_au_ns": [3591333, 3598416, 3583833, 3586417, 3580667, 3584917, 3581125],
+          "round_p95_au_ns": [3832375, 4016792, 3782250, 3784750, 3778250, 3793000, 3789958],
+          "round_cold_p50_ns": [3276208, 3214208, 3274125, 3197708, 3093958, 3197333, 3077625],
+          "round_p99_au_ns": [4340292, 7675000, 3917833, 3967375, 3926084, 4087042, 4083125],
+          "round_deadline_misses": [0, 1, 0, 0, 0, 0, 0],
+          "max_au_ns": 54885375,
+          "worst_missed_aus": [
+            [2, 0, 3094, 54885375]
+          ],
+          "median_p50_au_ns": 3584917,
+          "median_p95_au_ns": 3789958,
+          "median_cold_p50_ns": 3197708
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [26710917824, 26394625460, 26720325752, 26438417684, 26444439071, 26422383262, 26524877788],
+          "round_p50_au_ns": [2528000, 2520500, 2526209, 2519333, 2516541, 2514833, 2520541],
+          "round_p95_au_ns": [2724166, 2679917, 2733958, 2698916, 2699541, 2706375, 2714000],
+          "round_cold_p50_ns": [1842625, 1859958, 1725292, 1830916, 1864583, 1869917, 1853084],
+          "round_p99_au_ns": [3769833, 2854542, 3865958, 2831625, 2853917, 2880792, 2918666],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 16478458,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2520500,
+          "median_p95_au_ns": 2706375,
+          "median_cold_p50_ns": 1853084
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [22004686795, 21452038777, 21502338384, 21520831018, 21461135466, 21601203595, 21436683232],
+          "round_p50_au_ns": [2052000, 2041709, 2041417, 2042792, 2038542, 2034500, 2039959],
+          "round_p95_au_ns": [2295458, 2192125, 2220708, 2220333, 2217250, 2228208, 2211917],
+          "round_cold_p50_ns": [1371584, 1309375, 1422791, 1310958, 1223417, 1360584, 1265667],
+          "round_p99_au_ns": [3548500, 2389667, 2369833, 2360708, 2336625, 2577791, 2312916],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 1, 0],
+          "max_au_ns": 75186583,
+          "worst_missed_aus": [
+            [6, 0, 1607, 75186583]
+          ],
+          "median_p50_au_ns": 2041417,
+          "median_p95_au_ns": 2220333,
+          "median_cold_p50_ns": 1310958
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [20134390821, 21604214505, 19792528690, 19828416249, 19780739619, 19801493144, 19846981618],
+          "round_p50_au_ns": [1894791, 1983125, 1865042, 1883291, 1879667, 1882708, 1883250],
+          "round_p95_au_ns": [2106625, 2424209, 2058375, 2057500, 2053875, 2051708, 2056833],
+          "round_cold_p50_ns": [1484542, 1296792, 1323959, 1282125, 1351042, 1316750, 1310750],
+          "round_p99_au_ns": [3028208, 3989958, 2344375, 2196000, 2154833, 2169000, 2187583],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 27915625,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1883250,
+          "median_p95_au_ns": 2057500,
+          "median_cold_p50_ns": 1316750
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [17684814973, 17280115409, 16340827005, 16316255571, 16402106125, 16446393641, 16405830550],
+          "round_p50_au_ns": [1568750, 1575208, 1545666, 1544875, 1550542, 1552166, 1551000],
+          "round_p95_au_ns": [2167584, 1874959, 1710917, 1713250, 1722500, 1729667, 1713958],
+          "round_cold_p50_ns": [1087834, 974334, 1052792, 940166, 1058250, 1046125, 1020334],
+          "round_p99_au_ns": [4027958, 3561292, 1852917, 1825166, 1839625, 1991958, 1834292],
+          "round_deadline_misses": [2, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 55185500,
+          "worst_missed_aus": [
+            [1, 1, 1761, 55185500],
+            [1, 1, 1862, 46985666]
+          ],
+          "median_p50_au_ns": 1551000,
+          "median_p95_au_ns": 1722500,
+          "median_cold_p50_ns": 1046125
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [36930786493, 36833909578, 36863994856, 37020561662, 36909378532, 36883907506, 36800750865],
+          "round_p50_au_ns": [3522291, 3517708, 3517541, 3518125, 3521834, 3523375, 3518083],
+          "round_p95_au_ns": [3729292, 3720208, 3715250, 3739250, 3715417, 3721208, 3713250],
+          "round_cold_p50_ns": [2989125, 3154833, 2986750, 3251000, 3238375, 5658041, 3107833],
+          "round_p99_au_ns": [3963208, 3864958, 3907292, 4209084, 3928042, 3898000, 3828250],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 21270083,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3518125,
+          "median_p95_au_ns": 3720208,
+          "median_cold_p50_ns": 3154833
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 3308,
+        "worst_rms_element_id": 18,
+        "worst_rms_limit_ratio": 0.6807017062270722,
+        "max_abs_error": 1.7881393432617188e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 7086080, 8.66845573469237e-10, 5.659166343062696e-08, 1.1175870895385742e-08, 622, 1745, 0.007606318899093437, 1939, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 7086080, 7.916281339933843e-09, 8.425523927080595e-08, 1.1920928955078125e-07, 2982, 179, 0.01400900863127049, 3238, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 7086080, 1.5423658619502517e-09, 7.618823253746816e-08, 5.960464477539063e-08, 671, 1465, 0.24777605051063684, 3310, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 7086080, 1.3931522280587954e-09, 7.320339885996814e-08, 5.960464477539063e-08, 2580, 619, 0.05998035341271488, 1192, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 7086080, 9.171442754445515e-09, 8.511951356179314e-08, 8.940696716308594e-08, 588, 579, 0.019829422268576806, 3308, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 7086080, 1.3961772501072709e-08, 8.88973140737513e-08, 1.7881393432617188e-07, 569, 195, 0.02108995455216321, 3310, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 7086080, 1.1771745025018733e-09, 8.535271001111907e-08, 5.960464477539063e-08, 906, 394, 0.03492478782165884, 1071, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 7086080, 1.3549043646474892e-09, 8.31536169888406e-08, 5.960464477539063e-08, 881, 870, 0.07533113075990362, 2458, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 7086080, 1.3468022145336966e-09, 8.109180641074398e-08, 5.960464477539063e-08, 2212, 140, 0.07790983828720005, 835, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 7086080, 7.609187157702699e-09, 8.248152738019069e-08, 8.940696716308594e-08, 1005, 510, 0.02174824133681056, 3310, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 7086080, 1.906716769337651e-09, 9.121213935225934e-08, 1.4901161193847656e-08, 434, 1539, 0.025729085691749573, 3308, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 7086080, 1.4948311726796612e-09, 8.67908776276373e-08, 1.4901161193847656e-08, 715, 2034, 0.03435940661373339, 3308, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 7086080, 1.3776271242441228e-09, 7.545219406614195e-08, 5.960464477539063e-08, 1625, 1986, 0.1109613335444115, 2169, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 7086080, 8.360749258567682e-09, 8.505690113371155e-08, 8.940696716308594e-08, 605, 243, 0.012055167550815475, 3238, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 7086080, 2.363032461257095e-09, 8.536464808808207e-08, 2.2351741790771484e-08, 647, 569, 0.03343139763843102, 3359, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 7086080, 1.8542715249688737e-09, 9.042664966331866e-08, 2.2351741790771484e-08, 780, 653, 0.03167709175989265, 3310, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 7086080, 1.3772477847855048e-09, 8.763369891509507e-08, 1.4901161193847656e-08, 731, 359, 0.025814045062030683, 3310, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 7086080, 1.3301132160698957e-09, 9.021437095891829e-08, 5.960464477539063e-08, 1475, 754, 0.6807017062270722, 3308, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 7086080, 2.3051475593571884e-09, 8.564934233690313e-08, 2.2351741790771484e-08, 643, 2046, 0.0544238979685765, 3310, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 7086080, 1.3797145219235608e-09, 8.144862859630085e-08, 5.960464477539063e-08, 1542, 650, 0.1926070080278105, 2403, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 7086080, 1.1103383940111262e-09, 7.804499301688578e-08, 4.470348358154297e-08, 1508, 1835, 0.05810187429093475, 1419, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_dme_dense_prbs/master_ac4_dme_l4_1500K.m4a": {
+      "access_units": 190,
+      "codec_samples": 389120,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [2334414045, 2311389715, 2325859439, 2318858265, 2301822782, 2334319125, 2303089834],
+          "round_p50_au_ns": [4064542, 4043667, 4061333, 4050417, 4035042, 4059375, 4037291],
+          "round_p95_au_ns": [4293958, 4198458, 4295917, 4247958, 4225292, 4293458, 4224750],
+          "round_cold_p50_ns": [3371875, 3260625, 3242583, 3466833, 3472750, 3412375, 3322250],
+          "round_p99_au_ns": [4450167, 4338542, 4411125, 4420708, 4353542, 5256583, 4300834],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 12994000,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 4050417,
+          "median_p95_au_ns": 4247958,
+          "median_cold_p50_ns": 3371875
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1715177160, 1711532820, 1732143174, 1715146293, 1718315710, 1723683067, 1699614538],
+          "round_p50_au_ns": [2996792, 2992334, 3009084, 2995000, 2999750, 2985375, 2974875],
+          "round_p95_au_ns": [3191708, 3185459, 3278958, 3196666, 3175833, 3194792, 3161000],
+          "round_cold_p50_ns": [2043375, 2100625, 2064250, 2020459, 2104625, 2038667, 2023167],
+          "round_p99_au_ns": [3289375, 3336000, 3510917, 3290250, 3316042, 3519375, 3249792],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 10055208,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2995000,
+          "median_p95_au_ns": 3191708,
+          "median_cold_p50_ns": 2043375
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1436086839, 1402112546, 1429425004, 1388936423, 1393621719, 1385060450, 1399655921],
+          "round_p50_au_ns": [2409375, 2434208, 2409000, 2416292, 2428542, 2416000, 2436625],
+          "round_p95_au_ns": [2678000, 2669334, 2639667, 2614125, 2617416, 2605458, 2615167],
+          "round_cold_p50_ns": [1562208, 1654166, 1497959, 1430916, 1438375, 1449208, 1352333],
+          "round_p99_au_ns": [6092875, 2849625, 3696583, 2854042, 2751459, 2747125, 2797334],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 19943708,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2416292,
+          "median_p95_au_ns": 2617416,
+          "median_cold_p50_ns": 1449208
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1276797923, 1283081053, 1263306234, 1264197086, 1285533041, 1268688697, 1278348959],
+          "round_p50_au_ns": [2213041, 2233959, 2206125, 2209167, 2230541, 2217291, 2197500],
+          "round_p95_au_ns": [2415000, 2458666, 2380042, 2374792, 2442667, 2404708, 2414583],
+          "round_cold_p50_ns": [1339584, 1468125, 1437042, 1449625, 1450542, 1520083, 1377125],
+          "round_p99_au_ns": [2562959, 2619917, 2488375, 2485708, 2607833, 2501209, 3363125],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8313084,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2213041,
+          "median_p95_au_ns": 2414583,
+          "median_cold_p50_ns": 1449625
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1035884506, 1046265696, 1047887690, 1039774987, 1061827415, 1042916248, 1099481863],
+          "round_p50_au_ns": [1809167, 1823458, 1810084, 1807500, 1836083, 1818667, 1832833],
+          "round_p95_au_ns": [1978375, 1964792, 1993000, 1951958, 2043583, 2009042, 2279958],
+          "round_cold_p50_ns": [1063708, 886083, 1234833, 922416, 1257500, 888708, 1063459],
+          "round_p99_au_ns": [2056917, 2157583, 2349333, 2066500, 2387792, 2095542, 5044500],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 6937875,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1818667,
+          "median_p95_au_ns": 1993000,
+          "median_cold_p50_ns": 1063459
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [2279338389, 2269653786, 2322323515, 2289305991, 2272935051, 2293164006, 2284904587],
+          "round_p50_au_ns": [3978500, 3953792, 3985167, 4003333, 3978000, 4000417, 3986458],
+          "round_p95_au_ns": [4186750, 4144292, 4232250, 4204334, 4185125, 4234458, 4212459],
+          "round_cold_p50_ns": [3046959, 3410833, 3184875, 3333791, 3456334, 3351459, 3229375],
+          "round_p99_au_ns": [4333875, 4347041, 5747584, 4297958, 4291375, 4445583, 4481792],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 21973667,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3985167,
+          "median_p95_au_ns": 4204334,
+          "median_cold_p50_ns": 3333791
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 140,
+        "worst_rms_element_id": 7,
+        "worst_rms_limit_ratio": 0.2747225962973055,
+        "max_abs_error": 1.1920928955078125e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 389120, 1.1113624907029345e-09, 5.13659000899882e-08, 7.450580596923828e-09, 32, 937, 0.006369403748717612, 36, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 389120, 1.3273174340557373e-09, 5.971525592152797e-08, 7.450580596923828e-09, 6, 1263, 0.01010206097742406, 119, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 389120, 6.091486411439278e-09, 1.0117325430879482e-07, 8.940696716308594e-08, 102, 284, 0.15285105647435349, 141, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 389120, 2.8587242938643663e-09, 1.2848890731066335e-07, 5.4016709327697754e-08, 117, 293, 0.07206576614314228, 117, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 389120, 1.9806624019038327e-09, 8.96046564793064e-08, 1.1175870895385742e-08, 181, 1272, 0.01302216888798505, 101, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 389120, 6.138625431211171e-09, 9.672759107644392e-08, 8.940696716308594e-08, 108, 732, 0.09490189943761698, 126, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 389120, 6.922824473041088e-09, 1.0411680992825663e-07, 1.1920928955078125e-07, 123, 1130, 0.2747225962973055, 140, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 389120, 6.078723368410118e-09, 1.0091072846704643e-07, 6.332993507385254e-08, 132, 491, 0.14929403893030116, 140, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 389120, 1.8251644555315912e-09, 8.186311017180202e-08, 3.5390257835388184e-08, 117, 292, 0.04967585571195127, 117, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 389120, 2.335372586075732e-09, 1.0266850986309017e-07, 4.0046870708465576e-08, 117, 293, 0.05326404825272691, 117, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 389120, 2.0736384882855387e-09, 9.351057772209852e-08, 2.0489096641540527e-08, 101, 866, 0.02249058746295101, 101, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 389120, 2.256994369627485e-09, 1.0056818749607041e-07, 1.1175870895385742e-08, 3, 1129, 0.016184056930529867, 100, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 389120, 5.771861921487352e-09, 9.408404784437878e-08, 1.1920928955078125e-07, 134, 1506, 0.08933617143094619, 141, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 389120, 5.60149395588199e-09, 9.208545784864978e-08, 8.940696716308594e-08, 104, 1586, 0.08013002353282955, 140, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 389120, 7.2395926697217905e-09, 1.061336373174701e-07, 1.1920928955078125e-07, 137, 1897, 0.08373393760241084, 141, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 389120, 7.8445863249828e-09, 1.0604740817106538e-07, 1.1920928955078125e-07, 116, 907, 0.07571168629373967, 124, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 389120, 2.542137544857077e-09, 1.1621398624434252e-07, 5.4016709327697754e-08, 117, 292, 0.07213938401388809, 117, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 389120, 2.2039733960828904e-09, 8.936915866132353e-08, 1.1175870895385742e-08, 5, 409, 0.012222852259019755, 100, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 389120, 1.421821339426081e-10, 1.0569949889615805e-05, 2.416939537397411e-09, 119, 221, 0.048775736632920515, 117, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 389120, 1.421821339426081e-10, 1.0569949889615805e-05, 2.416939537397411e-09, 119, 221, 0.048775736632920515, 117, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 389120, 1.421821339426081e-10, 1.0569949889615805e-05, 2.416939537397411e-09, 119, 221, 0.048775736632920515, 117, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_axes_single_object/master_ac4_1500K.m4a": {
+      "access_units": 143,
+      "codec_samples": 292864,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1631850075, 1623303455, 1619512369, 1619427074, 1609072503, 1626983880, 1621208546],
+          "round_p50_au_ns": [3784250, 3765708, 3743375, 3756417, 3746250, 3770041, 3753334],
+          "round_p95_au_ns": [4029584, 3957834, 3981375, 3960792, 3968042, 3983125, 3956375],
+          "round_cold_p50_ns": [3363375, 3143000, 3292125, 3403917, 3428833, 3243709, 3299041],
+          "round_p99_au_ns": [4259541, 4054041, 4207084, 4086250, 4013750, 4375458, 4142041],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 9576500,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3756417,
+          "median_p95_au_ns": 3968042,
+          "median_cold_p50_ns": 3299041
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1153962337, 1167471804, 1152063549, 1170290159, 1170853086, 1169220665, 1177276749],
+          "round_p50_au_ns": [2684833, 2698792, 2677000, 2709583, 2719375, 2703208, 2715875],
+          "round_p95_au_ns": [2854125, 2892584, 2869125, 2906625, 2941334, 2868666, 2910833],
+          "round_cold_p50_ns": [1723292, 1921334, 1900167, 1930292, 1712541, 2044125, 1650750],
+          "round_p99_au_ns": [2957166, 3026834, 2934125, 3536667, 3057750, 3029334, 3655625],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8225875,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2703208,
+          "median_p95_au_ns": 2892584,
+          "median_cold_p50_ns": 1900167
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [919209590, 912957633, 944363092, 927575046, 919487556, 910433827, 910062037],
+          "round_p50_au_ns": [2124417, 2123041, 2153458, 2129333, 2115500, 2119583, 2115667],
+          "round_p95_au_ns": [2302083, 2292667, 2443667, 2358458, 2335292, 2289875, 2315584],
+          "round_cold_p50_ns": [1058417, 1350000, 1091458, 1027875, 1039166, 1375917, 1327667],
+          "round_p99_au_ns": [2472417, 2375250, 3433375, 2713667, 2435208, 2378958, 2384417],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8138125,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2123041,
+          "median_p95_au_ns": 2315584,
+          "median_cold_p50_ns": 1091458
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [825422615, 819842173, 827333136, 828937750, 835170406, 832208424, 827143759],
+          "round_p50_au_ns": [1920125, 1909125, 1923625, 1925458, 1920208, 1924625, 1921083],
+          "round_p95_au_ns": [2101333, 2068375, 2100375, 2097250, 2091042, 2135459, 2101708],
+          "round_cold_p50_ns": [1075917, 1323541, 1220209, 1291292, 1239083, 1082000, 1214459],
+          "round_p99_au_ns": [2234375, 2136875, 2168959, 2186875, 2240959, 2272833, 2169583],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 6538083,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1921083,
+          "median_p95_au_ns": 2100375,
+          "median_cold_p50_ns": 1220209
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [650638792, 655883826, 652030084, 660180464, 656951413, 653252498, 661470477],
+          "round_p50_au_ns": [1509959, 1521042, 1510000, 1517875, 1522875, 1516083, 1518084],
+          "round_p95_au_ns": [1678750, 1702584, 1680750, 1691334, 1686334, 1690166, 1698375],
+          "round_cold_p50_ns": [978459, 1017625, 754917, 926125, 1055417, 997625, 942333],
+          "round_p99_au_ns": [1747542, 1797375, 1734333, 1824541, 1765916, 1790292, 1942541],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 4912250,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1517875,
+          "median_p95_au_ns": 1690166,
+          "median_cold_p50_ns": 978459
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1586915531, 1591820054, 1598390430, 1590634168, 1594438665, 1585348954, 1589794705],
+          "round_p50_au_ns": [3695458, 3684500, 3706791, 3687500, 3697500, 3680833, 3690541],
+          "round_p95_au_ns": [3866541, 3889041, 3916875, 3882542, 3889583, 3884833, 3889041],
+          "round_cold_p50_ns": [3199208, 3292875, 3027417, 3244250, 3258208, 3319750, 3092125],
+          "round_p99_au_ns": [3937542, 4052584, 4000792, 4024000, 4010333, 4069292, 4012042],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 10531542,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3690541,
+          "median_p95_au_ns": 3889041,
+          "median_cold_p50_ns": 3244250
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 14,
+        "worst_rms_element_id": 2,
+        "worst_rms_limit_ratio": 0.119572152027737,
+        "max_abs_error": 2.086162567138672e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 292864, 2.6774424379257277e-08, 1.0831185986280217e-07, 2.086162567138672e-07, 121, 1319, 0.119572152027737, 14, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 292864, 1.0315687718026871e-11, 1.9268838585314e-05, 3.9324277167906985e-10, 51, 2029, 0.009682436540470206, 52, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_axes_single_object/master_ac4_768K.m4a": {
+      "access_units": 143,
+      "codec_samples": 292864,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1456259248, 1472178793, 1498958849, 1440780575, 1468383848, 1455619705, 1449303916],
+          "round_p50_au_ns": [3375125, 3392291, 3379959, 3348542, 3390875, 3364083, 3357125],
+          "round_p95_au_ns": [3536125, 3624000, 3726083, 3517709, 3621000, 3558083, 3538458],
+          "round_cold_p50_ns": [2980292, 2893458, 2933792, 2983458, 2788208, 2997417, 2897625],
+          "round_p99_au_ns": [3653167, 4315334, 6901667, 3608333, 3816292, 4126458, 3616583],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 16298000,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3375125,
+          "median_p95_au_ns": 3558083,
+          "median_cold_p50_ns": 2933792
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1029966531, 999349203, 991841785, 987345995, 996954129, 992596901, 996621923],
+          "round_p50_au_ns": [2308542, 2321084, 2306416, 2295167, 2296250, 2306167, 2304916],
+          "round_p95_au_ns": [2681416, 2487458, 2449375, 2430042, 2472708, 2463291, 2499250],
+          "round_cold_p50_ns": [1424500, 1683333, 1411792, 1459666, 1481459, 1618417, 1655541],
+          "round_p99_au_ns": [4761000, 2598417, 2534917, 2504959, 2646709, 2543667, 2583959],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 6312875,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2306167,
+          "median_p95_au_ns": 2472708,
+          "median_cold_p50_ns": 1481459
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [783526927, 796765176, 831850542, 795024469, 793073827, 791719829, 801164076],
+          "round_p50_au_ns": [1814584, 1845000, 1822583, 1827792, 1823000, 1810125, 1828916],
+          "round_p95_au_ns": [1968666, 2016417, 2262875, 1984916, 1978500, 1973583, 2010334],
+          "round_cold_p50_ns": [1013500, 938125, 1009084, 947583, 963834, 969666, 917833],
+          "round_p99_au_ns": [2032750, 2080250, 5011583, 2137333, 2076375, 2063334, 2624583],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8026709,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1823000,
+          "median_p95_au_ns": 1984916,
+          "median_cold_p50_ns": 963834
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [724594664, 721343786, 723783171, 725994129, 715309336, 736808614, 719452884],
+          "round_p50_au_ns": [1665333, 1651791, 1671459, 1664166, 1657542, 1676833, 1668333],
+          "round_p95_au_ns": [1876917, 1872708, 1826666, 1840042, 1797916, 1901416, 1806708],
+          "round_cold_p50_ns": [939000, 1029250, 947584, 1058958, 1153292, 1106042, 958375],
+          "round_p99_au_ns": [2030375, 2067209, 1978417, 1937250, 1867209, 2268125, 1891250],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 6181167,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1665333,
+          "median_p95_au_ns": 1840042,
+          "median_cold_p50_ns": 1029250
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [574999457, 594651707, 596257550, 572341368, 583510853, 577352949, 577354587],
+          "round_p50_au_ns": [1332833, 1348834, 1344084, 1325166, 1339667, 1324834, 1337625],
+          "round_p95_au_ns": [1456667, 1575417, 1578000, 1451125, 1523542, 1511042, 1482958],
+          "round_cold_p50_ns": [710208, 763292, 811167, 831584, 657375, 880500, 831666],
+          "round_p99_au_ns": [1524417, 2139542, 2276292, 1505583, 1633875, 1609458, 1536125],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 4766542,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1337625,
+          "median_p95_au_ns": 1511042,
+          "median_cold_p50_ns": 811167
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1419334168, 1419042418, 1429748376, 1420220085, 1423555170, 1428675998, 1433191203],
+          "round_p50_au_ns": [3294125, 3301833, 3293375, 3298958, 3314125, 3307625, 3305333],
+          "round_p95_au_ns": [3469875, 3439291, 3511958, 3490333, 3465917, 3470667, 3504583],
+          "round_cold_p50_ns": [2864250, 2968500, 2937666, 2882834, 2846833, 2984416, 2869791],
+          "round_p99_au_ns": [3553000, 3521208, 3788875, 3576541, 3546500, 3589125, 3671541],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 9728958,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3301833,
+          "median_p95_au_ns": 3470667,
+          "median_cold_p50_ns": 2882834
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 14,
+        "worst_rms_element_id": 2,
+        "worst_rms_limit_ratio": 0.055243985831180835,
+        "max_abs_error": 1.7881393432617188e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 292864, 2.2775678528013742e-08, 9.908906294364364e-08, 1.7881393432617188e-07, 2, 641, 0.055243985831180835, 14, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_axes_single_object/master_ac4_dme_l3_768K.m4a": {
+      "access_units": 143,
+      "codec_samples": 292864,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1099271511, 1116709383, 1109636130, 1113513206, 1110207825, 1106576908, 1119017042],
+          "round_p50_au_ns": [2549792, 2569542, 2558000, 2576708, 2574292, 2564709, 2573250],
+          "round_p95_au_ns": [2713125, 2762125, 2719209, 2776666, 2742542, 2747958, 2756542],
+          "round_cold_p50_ns": [2199792, 2237958, 2214542, 2362167, 2419333, 2279667, 2225667],
+          "round_p99_au_ns": [2759834, 2854000, 2762708, 2868667, 2795417, 2824458, 2890583],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8404417,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2569542,
+          "median_p95_au_ns": 2747958,
+          "median_cold_p50_ns": 2237958
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [753914212, 761753418, 749806053, 751292050, 763712667, 761029077, 763477480],
+          "round_p50_au_ns": [1743458, 1761667, 1739125, 1745416, 1744083, 1750709, 1749625],
+          "round_p95_au_ns": [1896916, 1916834, 1877834, 1860083, 1905208, 1907334, 1883958],
+          "round_cold_p50_ns": [1164833, 1155542, 1183792, 1166250, 1177834, 1156583, 1183125],
+          "round_p99_au_ns": [1977917, 1996042, 1919958, 1924167, 2867333, 2153542, 2028000],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8159167,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1745416,
+          "median_p95_au_ns": 1896916,
+          "median_cold_p50_ns": 1166250
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [585827498, 585667888, 591631732, 588110837, 594288953, 587304890, 592633913],
+          "round_p50_au_ns": [1353666, 1352042, 1348334, 1363375, 1370541, 1356417, 1355250],
+          "round_p95_au_ns": [1491708, 1487042, 1493125, 1473375, 1530584, 1507542, 1500250],
+          "round_cold_p50_ns": [879417, 798708, 775041, 801458, 775625, 795834, 756250],
+          "round_p99_au_ns": [1549667, 1583083, 1920542, 1569750, 1614042, 1588666, 1806375],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 4456334,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1355250,
+          "median_p95_au_ns": 1493125,
+          "median_cold_p50_ns": 795834
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [544675082, 547934127, 551421549, 547650805, 541614919, 548311656, 542891853],
+          "round_p50_au_ns": [1257125, 1246542, 1267125, 1258083, 1252750, 1265917, 1252083],
+          "round_p95_au_ns": [1391959, 1397208, 1423417, 1416875, 1380500, 1398458, 1386708],
+          "round_cold_p50_ns": [797458, 912292, 787959, 840375, 740625, 768375, 760708],
+          "round_p99_au_ns": [1495625, 2503583, 1549250, 1544959, 1432916, 1485042, 1469416],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 3384666,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1257125,
+          "median_p95_au_ns": 1397208,
+          "median_cold_p50_ns": 787959
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [433596533, 434965002, 426176130, 428888873, 440194917, 432573040, 427453451],
+          "round_p50_au_ns": [986792, 1001000, 983500, 986250, 995666, 999375, 989042],
+          "round_p95_au_ns": [1113083, 1146375, 1103750, 1111375, 1125208, 1120459, 1095042],
+          "round_cold_p50_ns": [604583, 608791, 547750, 716042, 623291, 597750, 618667],
+          "round_p99_au_ns": [1384750, 1213583, 1139500, 1169458, 1765125, 1178166, 1148333],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 4247209,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 989042,
+          "median_p95_au_ns": 1113083,
+          "median_cold_p50_ns": 608791
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1090213125, 1104720453, 1138331592, 1080903618, 1091175799, 1083599717, 1099150212],
+          "round_p50_au_ns": [2519334, 2538000, 2526584, 2511875, 2508958, 2517250, 2532959],
+          "round_p95_au_ns": [2672791, 2746958, 2789917, 2652167, 2654375, 2662167, 2704709],
+          "round_cold_p50_ns": [2212375, 2216333, 2239500, 2332250, 2269833, 2251167, 2154333],
+          "round_p99_au_ns": [2827041, 3097792, 7090917, 2725875, 2798250, 2695875, 2869709],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 14272916,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2519334,
+          "median_p95_au_ns": 2672791,
+          "median_cold_p50_ns": 2239500
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 14,
+        "worst_rms_element_id": 2,
+        "worst_rms_limit_ratio": 0.05033140544679241,
+        "max_abs_error": 1.1920928955078125e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 292864, 2.113315003699249e-08, 8.569473891926922e-08, 1.1920928955078125e-07, 2, 857, 0.05033140544679241, 14, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_axes_single_object/master_ac4_dme_l4_1500K.m4a": {
+      "access_units": 143,
+      "codec_samples": 292864,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1621422618, 1618472496, 1611839163, 1623718954, 1621273248, 1624125421, 1681303714],
+          "round_p50_au_ns": [3763250, 3749875, 3754416, 3765625, 3777583, 3755500, 3764666],
+          "round_p95_au_ns": [3979041, 3961541, 3980125, 3956625, 3955500, 3962375, 4135250],
+          "round_cold_p50_ns": [3054583, 3100167, 3043834, 3071041, 3146291, 3010416, 3134792],
+          "round_p99_au_ns": [4112916, 4103875, 4101916, 4104833, 4033666, 4079750, 9498041],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 12077792,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3763250,
+          "median_p95_au_ns": 3962375,
+          "median_cold_p50_ns": 3071041
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1166475384, 1165796454, 1165643658, 1167401626, 1165908751, 1156117703, 1160667006],
+          "round_p50_au_ns": [2691375, 2693334, 2700542, 2698666, 2694000, 2694292, 2700291],
+          "round_p95_au_ns": [2905958, 2905791, 2906250, 2919125, 2881167, 2882166, 2888959],
+          "round_cold_p50_ns": [1773166, 1652084, 1795375, 1896333, 1783667, 1684958, 1657959],
+          "round_p99_au_ns": [3048041, 2973584, 3057708, 3128125, 3010417, 2948166, 2959542],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 7647250,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2694292,
+          "median_p95_au_ns": 2905791,
+          "median_cold_p50_ns": 1773166
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [907827531, 917979716, 920512834, 924639455, 922196583, 914279029, 922254590],
+          "round_p50_au_ns": [2108500, 2123334, 2136042, 2130750, 2124209, 2125333, 2142083],
+          "round_p95_au_ns": [2293416, 2294041, 2344375, 2343208, 2318625, 2304083, 2350584],
+          "round_cold_p50_ns": [1111834, 1063833, 1060625, 1096833, 1041958, 1177708, 1038708],
+          "round_p99_au_ns": [2358666, 2458708, 2530916, 2503000, 2513791, 2377750, 2446625],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 7142167,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2125333,
+          "median_p95_au_ns": 2318625,
+          "median_cold_p50_ns": 1063833
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [825305750, 824943784, 826701047, 832759950, 826177424, 829282584, 833070830],
+          "round_p50_au_ns": [1916125, 1923500, 1922833, 1920583, 1914750, 1928833, 1921333],
+          "round_p95_au_ns": [2101541, 2079333, 2092667, 2085417, 2103292, 2102541, 2089083],
+          "round_cold_p50_ns": [1063125, 1193875, 1084292, 1099584, 1038625, 1138542, 1084709],
+          "round_p99_au_ns": [2203292, 2176000, 2183083, 2179917, 2214417, 2179333, 2257666],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 6051250,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1921333,
+          "median_p95_au_ns": 2092667,
+          "median_cold_p50_ns": 1084709
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [651341804, 653931082, 660067616, 672800523, 654065870, 652412191, 657859168],
+          "round_p50_au_ns": [1515125, 1522959, 1510750, 1542125, 1525500, 1514208, 1508333],
+          "round_p95_au_ns": [1677958, 1677500, 1690875, 1752459, 1670083, 1667333, 1690250],
+          "round_cold_p50_ns": [778416, 731875, 840584, 792625, 808417, 914791, 802333],
+          "round_p99_au_ns": [1769125, 1757584, 1875500, 2314916, 1745000, 1753459, 1877708],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 4918833,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1515125,
+          "median_p95_au_ns": 1677958,
+          "median_cold_p50_ns": 802333
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1589814530, 1594184337, 1635075865, 1601166786, 1603692262, 1591970335, 1594720090],
+          "round_p50_au_ns": [3692791, 3684834, 3695666, 3712125, 3715292, 3694375, 3685375],
+          "round_p95_au_ns": [3877709, 3855084, 4039042, 3917042, 3897708, 3885750, 3888292],
+          "round_cold_p50_ns": [2959375, 3034667, 3060125, 3154417, 2993292, 3050250, 3065791],
+          "round_p99_au_ns": [3962250, 4165791, 4651708, 4161041, 4020042, 4058583, 4019209],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 31435459,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3694375,
+          "median_p95_au_ns": 3888292,
+          "median_cold_p50_ns": 3050250
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 14,
+        "worst_rms_element_id": 2,
+        "worst_rms_limit_ratio": 0.11981545261827599,
+        "max_abs_error": 2.086162567138672e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 292864, 2.644749226541741e-08, 1.0699169359410385e-07, 2.086162567138672e-07, 121, 1319, 0.11981545261827599, 14, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 292864, 6.341699066584213e-12, 1.19447951063925e-05, 2.2282620193436742e-10, 52, 613, 0.007109457240701205, 52, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_axes_single_object/master_ac4_dme_l4_768K_3dof.m4a": {
+      "access_units": 143,
+      "codec_samples": 292864,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1456721170, 1460913410, 1518326790, 1456385721, 1450180667, 1548845500, 1458857538],
+          "round_p50_au_ns": [3366417, 3383709, 3376500, 3369709, 3370791, 3371208, 3381792],
+          "round_p95_au_ns": [3556792, 3554667, 3555000, 3535542, 3546917, 3644000, 3554500],
+          "round_cold_p50_ns": [2877000, 2872416, 2906625, 2821417, 2925917, 2825709, 2966792],
+          "round_p99_au_ns": [3687625, 3627208, 3882292, 3623834, 3640000, 11373959, 3664875],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 41412417,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3371208,
+          "median_p95_au_ns": 3554667,
+          "median_cold_p50_ns": 2877000
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1009766210, 994181506, 1004564542, 1006036260, 992484828, 1008961629, 998690966],
+          "round_p50_au_ns": [2318708, 2303250, 2320250, 2318083, 2307792, 2325458, 2317667],
+          "round_p95_au_ns": [2524125, 2477000, 2483042, 2482125, 2457459, 2497334, 2477458],
+          "round_cold_p50_ns": [1600667, 1472541, 1544875, 1479583, 1431291, 1499541, 1499458],
+          "round_p99_au_ns": [2629666, 2554958, 2615292, 2568208, 2523584, 2688500, 2567917],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 6973000,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2318083,
+          "median_p95_au_ns": 2482125,
+          "median_cold_p50_ns": 1499458
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [799792751, 791451798, 787561082, 790213942, 797452231, 796965252, 787302746],
+          "round_p50_au_ns": [1838166, 1834833, 1824667, 1830708, 1838000, 1832625, 1820875],
+          "round_p95_au_ns": [1993833, 1984750, 1991542, 1998708, 2008459, 2007833, 1977125],
+          "round_cold_p50_ns": [980208, 1018209, 1037208, 939417, 979625, 966333, 937583],
+          "round_p99_au_ns": [2429250, 2061291, 2071750, 2047667, 2089541, 2216541, 2045667],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5616500,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1832625,
+          "median_p95_au_ns": 1993833,
+          "median_cold_p50_ns": 979625
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [735468354, 725112286, 721948873, 723967836, 723482336, 731477971, 722647824],
+          "round_p50_au_ns": [1682417, 1683083, 1668000, 1674333, 1673958, 1690458, 1669958],
+          "round_p95_au_ns": [1861791, 1845709, 1844250, 1825250, 1830625, 1850292, 1827083],
+          "round_cold_p50_ns": [935416, 987833, 967125, 944833, 1087041, 977750, 951541],
+          "round_p99_au_ns": [2052625, 1917667, 1913416, 1870375, 1904625, 1958167, 1904333],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8104625,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1674333,
+          "median_p95_au_ns": 1844250,
+          "median_cold_p50_ns": 967125
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [580417213, 593517040, 588096627, 586858331, 581783133, 581917276, 578869740],
+          "round_p50_au_ns": [1346375, 1351459, 1343875, 1345000, 1348333, 1350292, 1341834],
+          "round_p95_au_ns": [1477334, 1509417, 1478792, 1493333, 1476000, 1481375, 1477000],
+          "round_cold_p50_ns": [763542, 703125, 793583, 787292, 720500, 785750, 722417],
+          "round_p99_au_ns": [1564583, 2223417, 1933375, 1607500, 1526708, 1548125, 1550750],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 4021584,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1346375,
+          "median_p95_au_ns": 1478792,
+          "median_cold_p50_ns": 763542
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1432740379, 1447963380, 1465947757, 1438664334, 1422503415, 1443899786, 1445596539],
+          "round_p50_au_ns": [3318500, 3342417, 3348500, 3334417, 3292250, 3312833, 3336958],
+          "round_p95_au_ns": [3521375, 3516083, 3873958, 3521917, 3469000, 3523208, 3560792],
+          "round_cold_p50_ns": [2853584, 2820750, 2906292, 2960375, 2839750, 2838667, 2862667],
+          "round_p99_au_ns": [3650166, 3638959, 4831000, 3715125, 3556083, 4502125, 3839084],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 13213833,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3334417,
+          "median_p95_au_ns": 3521917,
+          "median_cold_p50_ns": 2853584
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 14,
+        "worst_rms_element_id": 2,
+        "worst_rms_limit_ratio": 0.4463441265078623,
+        "max_abs_error": 4.172325134277344e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 292864, 3.846742492931609e-08, 1.5568900618174008e-07, 4.172325134277344e-07, 130, 1877, 0.4463441265078623, 14, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_bed_only/master_ac4_256K.m4a": {
+      "access_units": 49,
+      "codec_samples": 100352,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [404907002, 405116135, 403358381, 404326590, 401502010, 416204673, 404178626],
+          "round_p50_au_ns": [2745250, 2724375, 2736000, 2744125, 2715584, 2747459, 2742542],
+          "round_p95_au_ns": [2934166, 2944958, 2886250, 2880875, 2910458, 3101000, 2902833],
+          "round_cold_p50_ns": [2495417, 2650333, 4301417, 2585791, 2506708, 2696750, 2459459],
+          "round_p99_au_ns": [3040416, 3224041, 3016667, 2956625, 2972375, 4736875, 2961916],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5010583,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2742542,
+          "median_p95_au_ns": 2910458,
+          "median_cold_p50_ns": 2585791
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [245794005, 245047209, 252281956, 246284164, 245521251, 244638794, 247490039],
+          "round_p50_au_ns": [1673791, 1647666, 1663584, 1674666, 1667583, 1653875, 1686125],
+          "round_p95_au_ns": [1794541, 1821541, 1839375, 1823083, 1799291, 1790333, 1813000],
+          "round_cold_p50_ns": [1149958, 1144083, 1058250, 1076500, 1130875, 1101083, 1151750],
+          "round_p99_au_ns": [1864708, 1902250, 3062125, 1867875, 1897417, 1823417, 1850250],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5257792,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1667583,
+          "median_p95_au_ns": 1813000,
+          "median_cold_p50_ns": 1130875
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [201541788, 200913126, 235203872, 202725006, 204045045, 205102086, 201692583],
+          "round_p50_au_ns": [1370375, 1355875, 1386791, 1375959, 1365042, 1386292, 1362000],
+          "round_p95_au_ns": [1472542, 1522458, 3485625, 1498375, 1573875, 1532792, 1534291],
+          "round_cold_p50_ns": [826250, 883334, 828167, 867625, 838833, 780584, 1041208],
+          "round_p99_au_ns": [1589500, 1578084, 4625792, 1616292, 1741583, 1600541, 1667291],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5060666,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1370375,
+          "median_p95_au_ns": 1532792,
+          "median_cold_p50_ns": 838833
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [188335996, 189476746, 188627330, 188071125, 187816799, 187471631, 189486335],
+          "round_p50_au_ns": [1276500, 1280000, 1277458, 1277166, 1277125, 1265333, 1285209],
+          "round_p95_au_ns": [1414584, 1418875, 1440916, 1407208, 1402042, 1388542, 1424417],
+          "round_cold_p50_ns": [830709, 791417, 785875, 904166, 805166, 811417, 847458],
+          "round_p99_au_ns": [1487833, 1458333, 1494583, 1448667, 1429666, 1451334, 1484209],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 1627250,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1277166,
+          "median_p95_au_ns": 1414584,
+          "median_cold_p50_ns": 811417
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [154068925, 153661835, 155164167, 154171919, 153935789, 154074704, 152988210],
+          "round_p50_au_ns": [1042125, 1030834, 1050000, 1046000, 1036166, 1045041, 1034625],
+          "round_p95_au_ns": [1179750, 1164875, 1170000, 1158417, 1175000, 1147708, 1170834],
+          "round_cold_p50_ns": [619709, 578875, 693125, 630792, 601209, 573250, 589583],
+          "round_p99_au_ns": [1225917, 1245167, 1227500, 1225042, 1264416, 1240500, 1261708],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 1409875,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1042125,
+          "median_p95_au_ns": 1170000,
+          "median_cold_p50_ns": 601209
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [400973618, 401832621, 393820416, 396003287, 392223799, 397310247, 396391126],
+          "round_p50_au_ns": [2689875, 2714292, 2670083, 2676500, 2651834, 2691000, 2681667],
+          "round_p95_au_ns": [2985958, 2921625, 2825041, 2838583, 2817250, 2862000, 2843625],
+          "round_cold_p50_ns": [2472708, 2468416, 2439959, 2432416, 2396208, 2579083, 2528250],
+          "round_p99_au_ns": [3310625, 3134333, 2883375, 2909458, 2876167, 2937417, 2905208],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 3521166,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2681667,
+          "median_p95_au_ns": 2843625,
+          "median_cold_p50_ns": 2468416
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 3,
+        "worst_rms_element_id": 9,
+        "worst_rms_limit_ratio": 0.034547143094995875,
+        "max_abs_error": 1.9371509552001953e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 100352, 8.774807062523905e-09, 5.198862688112385e-08, 4.470348358154297e-08, 3, 337, 0.006535920384414404, 18, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 100352, 1.0048964349451087e-08, 5.600412866433375e-08, 5.960464477539063e-08, 5, 1403, 0.006629042312034457, 26, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 100352, 3.4082116979326475e-08, 2.0178125119030544e-07, 1.7508864402770996e-07, 48, 1316, 0.023565505227771743, 2, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 100352, 3.0882008493232414e-08, 1.843225189694613e-07, 1.6391277313232422e-07, 26, 1316, 0.019587473430249757, 40, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 100352, 1.0723655039639802e-08, 6.023524408991273e-08, 5.960464477539063e-08, 4, 1578, 0.006753049136965591, 2, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 100352, 2.090369857463826e-08, 9.317877775551163e-08, 8.940696716308594e-08, 2, 1877, 0.01118439881309333, 2, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 100352, 2.1187988183710356e-08, 9.35460342253772e-08, 8.940696716308594e-08, 3, 498, 0.010232045520678804, 3, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 100352, 3.064404778053987e-08, 2.0471385370650186e-07, 1.9371509552001953e-07, 3, 1308, 0.022246719412414063, 3, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 100352, 3.0748063669544904e-08, 3.231182913179902e-07, 1.6391277313232422e-07, 4, 1308, 0.034547143094995875, 3, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 100352, 3.1568439538372255e-08, 2.2678080503406023e-07, 1.6391277313232422e-07, 31, 1308, 0.02484046842334376, 40, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_bed_only/master_ac4_448K.m4a": {
+      "access_units": 49,
+      "codec_samples": 100352,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [454601041, 457665123, 461565331, 456114170, 460118508, 463321575, 460762698],
+          "round_p50_au_ns": [3078750, 3107917, 3081834, 3090958, 3088584, 3095250, 3097250],
+          "round_p95_au_ns": [3293917, 3294250, 3323875, 3286667, 3269292, 3270458, 3318250],
+          "round_cold_p50_ns": [2747000, 2634042, 2649792, 2711542, 2725875, 2673333, 2667708],
+          "round_p99_au_ns": [3349292, 3344042, 4477917, 3341584, 5659167, 6227166, 5214667],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 7660542,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3090958,
+          "median_p95_au_ns": 3293917,
+          "median_cold_p50_ns": 2673333
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [304185495, 298103332, 298917871, 299130257, 299348126, 299645576, 306296032],
+          "round_p50_au_ns": [2027333, 2016583, 2022250, 2037584, 2045208, 2025583, 2041000],
+          "round_p95_au_ns": [2215667, 2205541, 2199042, 2186667, 2192292, 2193000, 2235708],
+          "round_cold_p50_ns": [1321208, 1308500, 1374333, 1317792, 1363250, 1257208, 1310500],
+          "round_p99_au_ns": [3876667, 2261333, 2240875, 2230042, 2225875, 2279542, 3774625],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5046083,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2027333,
+          "median_p95_au_ns": 2199042,
+          "median_cold_p50_ns": 1317792
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [240795460, 239716413, 239876169, 241538287, 242372004, 242384950, 240445623],
+          "round_p50_au_ns": [1637792, 1630916, 1638542, 1643791, 1643875, 1648084, 1628708],
+          "round_p95_au_ns": [1783375, 1779625, 1748958, 1803167, 1810625, 1788792, 1788458],
+          "round_cold_p50_ns": [894417, 894125, 903166, 926042, 885042, 881792, 1018041],
+          "round_p99_au_ns": [1839416, 1814750, 1838958, 1836709, 1903041, 1916542, 1860333],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 1986875,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1638542,
+          "median_p95_au_ns": 1788458,
+          "median_cold_p50_ns": 894417
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [223766595, 224057413, 221520126, 218923253, 222444544, 221025294, 224475289],
+          "round_p50_au_ns": [1515375, 1515708, 1495958, 1482542, 1510459, 1494916, 1518209],
+          "round_p95_au_ns": [1677500, 1668292, 1649250, 1613583, 1655916, 1639500, 1672208],
+          "round_cold_p50_ns": [875084, 864875, 857875, 945708, 883750, 920167, 924125],
+          "round_p99_au_ns": [1748125, 1750750, 1700750, 1688834, 1709625, 1750834, 1765875],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 2081208,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1510459,
+          "median_p95_au_ns": 1655916,
+          "median_cold_p50_ns": 883750
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [182249586, 180111455, 182307870, 182390544, 217767832, 181142253, 179720701],
+          "round_p50_au_ns": [1236708, 1214792, 1236791, 1241291, 1284000, 1229750, 1214666],
+          "round_p95_au_ns": [1383208, 1360625, 1368041, 1364792, 2560167, 1350500, 1358375],
+          "round_cold_p50_ns": [670875, 633750, 787167, 664125, 649333, 686583, 643084],
+          "round_p99_au_ns": [1436291, 1405500, 1434041, 1445458, 3730125, 1375458, 1419500],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5061584,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1236708,
+          "median_p95_au_ns": 1364792,
+          "median_cold_p50_ns": 664125
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [452065289, 451707701, 445358623, 448003999, 447773709, 448332036, 444746621],
+          "round_p50_au_ns": [3021083, 3061792, 3016292, 3033917, 3043292, 3043500, 3008667],
+          "round_p95_au_ns": [3224708, 3245750, 3214625, 3202375, 3218042, 3196125, 3207083],
+          "round_cold_p50_ns": [2672750, 2608583, 2791667, 2723959, 2567584, 2688959, 2736500],
+          "round_p99_au_ns": [4195833, 3318250, 3359541, 3590958, 3300334, 3258625, 3227292],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 7008042,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3033917,
+          "median_p95_au_ns": 3214625,
+          "median_cold_p50_ns": 2688959
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 2,
+        "worst_rms_element_id": 3,
+        "worst_rms_limit_ratio": 0.02546236223903189,
+        "max_abs_error": 1.6391277313232422e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 100352, 8.774807062523905e-09, 5.198862688112385e-08, 4.470348358154297e-08, 3, 337, 0.006535920384414404, 18, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 100352, 1.2516192451567152e-08, 7.799569049461452e-08, 5.960464477539063e-08, 2, 827, 0.00942441836034536, 2, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 100352, 3.6599961689804807e-08, 2.222895453417548e-07, 1.6391277313232422e-07, 2, 833, 0.02546236223903189, 2, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 100352, 1.3328064542105233e-08, 1.1106435388556042e-07, 5.960464477539063e-08, 2, 726, 0.01390927174870932, 2, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 100352, 1.0985371419816011e-08, 6.847093142322027e-08, 5.960464477539063e-08, 2, 1344, 0.008914247848229183, 2, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 100352, 1.18317709912234e-08, 9.87202527578479e-08, 5.960464477539063e-08, 2, 754, 0.013243116517540697, 2, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 100352, 2.01765414258886e-08, 1.1598638736622875e-07, 8.940696716308594e-08, 2, 705, 0.013971583916620765, 2, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 100352, 1.8317275606003392e-08, 9.72992014510807e-08, 8.940696716308594e-08, 3, 1267, 0.01058863640393992, 13, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 100352, 3.613578519753108e-08, 2.216508816496131e-07, 1.6391277313232422e-07, 4, 1315, 0.023375285823246838, 21, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 100352, 1.833677577454346e-08, 9.928874232278014e-08, 8.940696716308594e-08, 9, 377, 0.011399343480793446, 9, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 100352, 0.0, null, 0.0, 0, 0, 0.0, 0, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_delayed_onset/master_ac4_768K.m4a": {
+      "access_units": 143,
+      "codec_samples": 292864,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1455819572, 1451116294, 1448384993, 1442669530, 1445510587, 1453201583, 1440955379],
+          "round_p50_au_ns": [3369041, 3348542, 3367375, 3356084, 3365166, 3361000, 3345875],
+          "round_p95_au_ns": [3549250, 3533709, 3542125, 3552041, 3543542, 3532916, 3541292],
+          "round_cold_p50_ns": [2899292, 2905958, 2902375, 2811917, 2813041, 2786458, 2905500],
+          "round_p99_au_ns": [3730500, 3633542, 3623750, 3625958, 3593958, 3618958, 3606500],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 10240750,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3361000,
+          "median_p95_au_ns": 3542125,
+          "median_cold_p50_ns": 2899292
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [987916797, 998263410, 997842670, 997477985, 993601718, 996375993, 985007425],
+          "round_p50_au_ns": [2294583, 2297417, 2288500, 2305750, 2286708, 2303000, 2288000],
+          "round_p95_au_ns": [2443042, 2445250, 2525000, 2469417, 2451250, 2461834, 2447000],
+          "round_cold_p50_ns": [1441208, 1484083, 1521875, 1487459, 1402375, 1590000, 1512542],
+          "round_p99_au_ns": [2514250, 2586166, 3467458, 2668750, 2610667, 2592833, 2480125],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 9666000,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2294583,
+          "median_p95_au_ns": 2451250,
+          "median_cold_p50_ns": 1487459
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [790185252, 786366758, 783049713, 784386335, 788720502, 783111958, 794860076],
+          "round_p50_au_ns": [1809500, 1804083, 1815709, 1805709, 1809583, 1816125, 1818333],
+          "round_p95_au_ns": [1980625, 1965584, 1965209, 2027417, 1992334, 1965708, 1977916],
+          "round_cold_p50_ns": [920833, 967000, 1023375, 962875, 1048166, 916375, 1005209],
+          "round_p99_au_ns": [2201000, 2053459, 2055333, 2097709, 2119875, 2009333, 2100458],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 10718250,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1809583,
+          "median_p95_au_ns": 1977916,
+          "median_cold_p50_ns": 967000
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [718080941, 711818978, 721848528, 714421884, 728478655, 715869370, 723077649],
+          "round_p50_au_ns": [1655042, 1645166, 1651334, 1653250, 1664416, 1654417, 1659959],
+          "round_p95_au_ns": [1838292, 1795458, 1826042, 1800791, 1832292, 1804958, 1820416],
+          "round_cold_p50_ns": [945167, 950042, 927333, 981750, 950208, 922875, 988542],
+          "round_p99_au_ns": [1962750, 1859916, 1934792, 1857542, 2090042, 1835917, 2113625],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5456417,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1654417,
+          "median_p95_au_ns": 1820416,
+          "median_cold_p50_ns": 950042
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [581101072, 574146614, 573508172, 573825449, 584053788, 581020167, 577160506],
+          "round_p50_au_ns": [1326416, 1330792, 1326041, 1329292, 1323625, 1336083, 1317333],
+          "round_p95_au_ns": [1469875, 1463167, 1461417, 1458292, 1507583, 1493792, 1459709],
+          "round_cold_p50_ns": [762625, 652334, 723000, 680459, 660584, 726417, 669292],
+          "round_p99_au_ns": [1556584, 1519500, 1528292, 1505250, 1767750, 1631417, 1525417],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 4532167,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1326416,
+          "median_p95_au_ns": 1463167,
+          "median_cold_p50_ns": 680459
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [1441259549, 1425562460, 1427603007, 1425162413, 1421163628, 1423874210, 1430764657],
+          "round_p50_au_ns": [3305500, 3307000, 3284375, 3305708, 3293375, 3296000, 3306250],
+          "round_p95_au_ns": [3536875, 3436291, 3508209, 3490125, 3443125, 3453750, 3488041],
+          "round_cold_p50_ns": [2815292, 2963959, 2796834, 2758459, 2893000, 2832083, 2893250],
+          "round_p99_au_ns": [4772208, 3554709, 3668250, 3621750, 3517125, 3558208, 3671125],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 10271875,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3305500,
+          "median_p95_au_ns": 3488041,
+          "median_cold_p50_ns": 2832083
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 48,
+        "worst_rms_element_id": 2,
+        "worst_rms_limit_ratio": 0.09338873962667699,
+        "max_abs_error": 1.7881393432617188e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 292864, 2.3434343403104075e-08, 1.2658756706347174e-07, 1.7881393432617188e-07, 55, 382, 0.09338873962667699, 48, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 292864, 0.0, null, 0.0, 0, 0, 0.0, 0, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_ramp_control/master_ac4_768K.m4a": {
+      "access_units": 42,
+      "codec_samples": 86016,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [427334839, 428113009, 434719120, 427097459, 433211594, 426505791, 424818419],
+          "round_p50_au_ns": [3391333, 3393417, 3389167, 3384958, 3392459, 3367750, 3374334],
+          "round_p95_au_ns": [3556208, 3561500, 3543083, 3571708, 3584042, 3584750, 3551125],
+          "round_cold_p50_ns": [2886292, 2880458, 2919625, 2836291, 2896042, 2897292, 2844792],
+          "round_p99_au_ns": [3612458, 3698500, 5685500, 3608542, 6006083, 3616250, 3592791],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8636459,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3389167,
+          "median_p95_au_ns": 3561500,
+          "median_cold_p50_ns": 2886292
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [294120456, 290138741, 293333541, 291594793, 292169164, 292936836, 292251955],
+          "round_p50_au_ns": [2338500, 2310708, 2337875, 2318292, 2322917, 2318875, 2333000],
+          "round_p95_au_ns": [2502166, 2441042, 2494334, 2498750, 2486125, 2527167, 2505959],
+          "round_cold_p50_ns": [1427625, 1576292, 1492250, 1480541, 1555458, 1548042, 1455625],
+          "round_p99_au_ns": [2573333, 2493959, 2617959, 2533875, 2510417, 2660625, 2537000],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 2881292,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2322917,
+          "median_p95_au_ns": 2498750,
+          "median_cold_p50_ns": 1492250
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [236396508, 231576873, 241236711, 231277213, 232246876, 239639878, 232218591],
+          "round_p50_au_ns": [1871417, 1841417, 1846875, 1837041, 1831750, 1836625, 1835958],
+          "round_p95_au_ns": [2145834, 1972708, 2049667, 1987458, 1980917, 2041250, 2042292],
+          "round_cold_p50_ns": [1139042, 1018542, 981458, 987166, 956375, 951584, 959042],
+          "round_p99_au_ns": [2200292, 2105375, 3741750, 2023917, 2223625, 4640583, 2124750],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5839834,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1837041,
+          "median_p95_au_ns": 2041250,
+          "median_cold_p50_ns": 981458
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [212408783, 211715380, 209819000, 221391913, 210589037, 211090051, 212150998],
+          "round_p50_au_ns": [1675250, 1677250, 1660542, 1691792, 1657791, 1674459, 1680584],
+          "round_p95_au_ns": [1860667, 1801708, 1804583, 1914458, 1797625, 1825292, 1800208],
+          "round_cold_p50_ns": [974917, 1000125, 995750, 965084, 964625, 997834, 929875],
+          "round_p99_au_ns": [1921417, 1871709, 1864583, 3587417, 1927958, 1846041, 1870958],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5525042,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1675250,
+          "median_p95_au_ns": 1804583,
+          "median_cold_p50_ns": 974917
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [172530668, 169846036, 169885919, 171875088, 169850995, 171980369, 168257750],
+          "round_p50_au_ns": [1351208, 1340000, 1340917, 1358250, 1340875, 1359458, 1328666],
+          "round_p95_au_ns": [1544791, 1510750, 1503750, 1479834, 1483167, 1528500, 1466084],
+          "round_cold_p50_ns": [689375, 760833, 683959, 704875, 846416, 742500, 769417],
+          "round_p99_au_ns": [1665250, 1527583, 1574917, 1678458, 1523750, 1568625, 1520042],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 2101834,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1340917,
+          "median_p95_au_ns": 1503750,
+          "median_cold_p50_ns": 742500
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [418040423, 420128456, 423418332, 416905250, 416087999, 422375587, 416882791],
+          "round_p50_au_ns": [3311584, 3336417, 3337917, 3308917, 3297292, 3359292, 3303000],
+          "round_p95_au_ns": [3498166, 3477750, 3712208, 3459458, 3446875, 3549041, 3487500],
+          "round_cold_p50_ns": [2915500, 2843041, 2788375, 2841000, 2855167, 2924500, 2747625],
+          "round_p99_au_ns": [3537875, 3655459, 3814542, 3514916, 3512792, 3611583, 3503958],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 4123875,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3311584,
+          "median_p95_au_ns": 3487500,
+          "median_cold_p50_ns": 2843041
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 4,
+        "worst_rms_element_id": 2,
+        "worst_rms_limit_ratio": 0.020468942239986153,
+        "max_abs_error": 2.980232238769531e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 86016, 5.877407690269945e-08, 1.839474199256615e-07, 2.980232238769531e-07, 25, 193, 0.020468942239986153, 4, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_ramp_lengths/master_ac4_768K.m4a": {
+      "access_units": 42,
+      "codec_samples": 86016,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [436374876, 433851083, 425187660, 432818417, 428845082, 426013708, 436134834],
+          "round_p50_au_ns": [3405917, 3400667, 3374958, 3379791, 3393208, 3379917, 3401041],
+          "round_p95_au_ns": [3549833, 3622500, 3520166, 3571125, 3607917, 3558958, 3618209],
+          "round_cold_p50_ns": [2845125, 2787084, 2896875, 2823334, 2885583, 2833209, 2901625],
+          "round_p99_au_ns": [4816791, 4875917, 3638208, 5890833, 3666417, 3621542, 4748750],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 9537583,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3393208,
+          "median_p95_au_ns": 3571125,
+          "median_cold_p50_ns": 2845125
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [293403339, 292088667, 304785033, 292543749, 291100792, 293800495, 289212122],
+          "round_p50_au_ns": [2327125, 2322459, 2348958, 2322083, 2308667, 2336375, 2295166],
+          "round_p95_au_ns": [2538833, 2480167, 2599000, 2479250, 2469375, 2496834, 2427125],
+          "round_cold_p50_ns": [1441125, 1523042, 1553709, 1436292, 1512958, 1438625, 1511167],
+          "round_p99_au_ns": [2627625, 2512917, 3757417, 2544542, 2514500, 2533500, 2469041],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8496250,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2322459,
+          "median_p95_au_ns": 2480167,
+          "median_cold_p50_ns": 1511167
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [276885951, 229934326, 231979343, 230643407, 230595168, 231031384, 231014707],
+          "round_p50_au_ns": [1902584, 1832125, 1845750, 1820125, 1830417, 1831458, 1844209],
+          "round_p95_au_ns": [3934208, 1957334, 2019083, 2006708, 1978375, 2010292, 1972708],
+          "round_cold_p50_ns": [1064875, 983000, 1029334, 997417, 960375, 984167, 1030958],
+          "round_p99_au_ns": [7424000, 2022958, 2030792, 2081750, 2039500, 2033792, 2076250],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 7952750,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1832125,
+          "median_p95_au_ns": 2006708,
+          "median_cold_p50_ns": 997417
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [210230791, 216003916, 211483377, 210465871, 212145628, 218362336, 213483371],
+          "round_p50_au_ns": [1659333, 1670375, 1680000, 1667791, 1681292, 1687000, 1683209],
+          "round_p95_au_ns": [1864084, 1843750, 1816417, 1785708, 1855834, 1873042, 1859125],
+          "round_cold_p50_ns": [927750, 971167, 947708, 994167, 1031792, 1057500, 995541],
+          "round_p99_au_ns": [1905792, 3760792, 1840500, 1837208, 1891750, 3526833, 1923167],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 3791167,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1680000,
+          "median_p95_au_ns": 1855834,
+          "median_cold_p50_ns": 994167
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [170341169, 169249088, 169509337, 171029501, 169057456, 180792874, 168709710],
+          "round_p50_au_ns": [1344958, 1336208, 1347208, 1351000, 1340208, 1375166, 1327750],
+          "round_p95_au_ns": [1493917, 1468041, 1464834, 1498334, 1470250, 1682792, 1477709],
+          "round_cold_p50_ns": [680417, 683583, 689750, 669917, 734500, 750625, 818292],
+          "round_p99_au_ns": [1574917, 1489417, 1506458, 1591500, 1526375, 3515666, 1556916],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 4016333,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1344958,
+          "median_p95_au_ns": 1477709,
+          "median_cold_p50_ns": 689750
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [415941166, 421908704, 424512747, 423195384, 418442205, 420122054, 418369669],
+          "round_p50_au_ns": [3289750, 3336750, 3290375, 3301000, 3316791, 3328625, 3317584],
+          "round_p95_au_ns": [3466709, 3545792, 3524500, 3522500, 3483209, 3504750, 3480625],
+          "round_cold_p50_ns": [2779375, 2764459, 2754750, 2835292, 2906625, 2851084, 2785667],
+          "round_p99_au_ns": [3502500, 3626791, 4785042, 5185083, 3574750, 3553625, 3513833],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8401667,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3316791,
+          "median_p95_au_ns": 3504750,
+          "median_cold_p50_ns": 2785667
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 4,
+        "worst_rms_element_id": 2,
+        "worst_rms_limit_ratio": 0.020468942239986153,
+        "max_abs_error": 2.980232238769531e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 86016, 5.877407690269945e-08, 1.839474199256615e-07, 2.980232238769531e-07, 25, 193, 0.020468942239986153, 4, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 86016, 0.0, null, 0.0, 0, 0, 0.0, 0, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_subframe_control/master_ac4_768K.m4a": {
+      "access_units": 50,
+      "codec_samples": 102400,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [507468504, 513679838, 508032420, 506822619, 516106086, 506950843, 506524583],
+          "round_p50_au_ns": [3387375, 3411084, 3379542, 3379875, 3385500, 3372625, 3377209],
+          "round_p95_au_ns": [3525334, 3620875, 3541375, 3532000, 3666750, 3558084, 3528500],
+          "round_cold_p50_ns": [2885916, 2863958, 2871417, 2770000, 2865750, 2891334, 2881250],
+          "round_p99_au_ns": [3589125, 3914625, 3631167, 3590542, 4944500, 3611417, 3612834],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8797625,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3379875,
+          "median_p95_au_ns": 3541375,
+          "median_cold_p50_ns": 2871417
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [348444504, 347764039, 347668579, 357516376, 355411163, 347013584, 346305165],
+          "round_p50_au_ns": [2320417, 2323916, 2318958, 2330458, 2316959, 2315708, 2313209],
+          "round_p95_au_ns": [2461791, 2493667, 2433250, 2550541, 2506333, 2463333, 2471250],
+          "round_cold_p50_ns": [1475209, 1460375, 1547000, 1448458, 1460209, 1502667, 1568667],
+          "round_p99_au_ns": [2554958, 2560875, 2519083, 3914875, 5023834, 2506375, 2578334],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 6888375,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2318958,
+          "median_p95_au_ns": 2471250,
+          "median_cold_p50_ns": 1475209
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [272640783, 279537214, 276713170, 275019198, 275802837, 273138834, 276504366],
+          "round_p50_au_ns": [1811666, 1857500, 1833667, 1836250, 1837958, 1821000, 1838083],
+          "round_p95_au_ns": [1961084, 2043292, 2049166, 1973125, 1972709, 1948792, 2018667],
+          "round_cold_p50_ns": [1024458, 981750, 1014584, 942625, 949416, 1030875, 992833],
+          "round_p99_au_ns": [2121792, 2249292, 2101959, 2036750, 2074791, 2038416, 2055208],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 2586042,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1836250,
+          "median_p95_au_ns": 1973125,
+          "median_cold_p50_ns": 992833
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [252251916, 252607010, 252040840, 252329403, 251823290, 253348507, 253915044],
+          "round_p50_au_ns": [1672333, 1682584, 1670708, 1673666, 1673208, 1681083, 1682917],
+          "round_p95_au_ns": [1828666, 1826250, 1827500, 1828958, 1820584, 1844791, 1864125],
+          "round_cold_p50_ns": [955708, 1005709, 939875, 963584, 944000, 987542, 936667],
+          "round_p99_au_ns": [1937125, 1891250, 1881292, 1886167, 1898334, 1926458, 1929250],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 2047417,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1673666,
+          "median_p95_au_ns": 1828666,
+          "median_cold_p50_ns": 955708
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [228745920, 203022918, 201960749, 211236957, 201447048, 203833036, 204099414],
+          "round_p50_au_ns": [1367709, 1349792, 1340209, 1369209, 1331334, 1351375, 1350541],
+          "round_p95_au_ns": [2875667, 1473083, 1467250, 1587500, 1487083, 1508833, 1490000],
+          "round_cold_p50_ns": [726125, 697583, 685792, 726334, 694917, 686334, 691625],
+          "round_p99_au_ns": [4804791, 1518042, 1535958, 2549459, 1562625, 1571000, 1533834],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5131709,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1350541,
+          "median_p95_au_ns": 1490000,
+          "median_cold_p50_ns": 694917
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [504239331, 507580005, 497320911, 494217174, 499418500, 499878922, 507355960],
+          "round_p50_au_ns": [3314000, 3332708, 3306125, 3280250, 3328958, 3322583, 3344083],
+          "round_p95_au_ns": [3495166, 3578250, 3484417, 3493166, 3474333, 3503375, 3465375],
+          "round_cold_p50_ns": [2752583, 2820625, 2811625, 2886875, 2956375, 2771542, 2798125],
+          "round_p99_au_ns": [5457000, 5375542, 3515167, 3599917, 3535334, 3651125, 4435250],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 9177125,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3322583,
+          "median_p95_au_ns": 3493166,
+          "median_cold_p50_ns": 2811625
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 35,
+        "worst_rms_element_id": 2,
+        "worst_rms_limit_ratio": 0.016372031474773428,
+        "max_abs_error": 1.7881393432617188e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 102400, 3.7430588345621e-08, 1.1632438585116927e-07, 1.7881393432617188e-07, 2, 661, 0.016372031474773428, 35, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    },
+    "probe_subframe_updates/master_ac4_768K.m4a": {
+      "access_units": 50,
+      "codec_samples": 102400,
+      "timing": {
+        "strict": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [514043416, 511894165, 516075713, 507517499, 508394421, 515088162, 508215333],
+          "round_p50_au_ns": [3385959, 3416125, 3399958, 3384375, 3387458, 3388500, 3385208],
+          "round_p95_au_ns": [3613542, 3585750, 3632666, 3557500, 3553000, 3594333, 3570417],
+          "round_cold_p50_ns": [2805500, 2872500, 2789584, 2831875, 2871292, 2892333, 3011666],
+          "round_p99_au_ns": [4698500, 3699750, 5154041, 3652834, 3582250, 4961541, 3619917],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 8662375,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3387458,
+          "median_p95_au_ns": 3585750,
+          "median_cold_p50_ns": 2871292
+        },
+        "synth": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [347627456, 362167840, 345512289, 347791129, 347726377, 356949243, 354910461],
+          "round_p50_au_ns": [2318667, 2324125, 2295250, 2313250, 2312417, 2329750, 2316583],
+          "round_p95_au_ns": [2474542, 2565584, 2457291, 2523792, 2503625, 2537708, 2540125],
+          "round_cold_p50_ns": [1443625, 1446875, 1493375, 1470417, 1462125, 1454666, 1424583],
+          "round_p99_au_ns": [2563667, 5121541, 2578167, 2598041, 2584708, 3718958, 5387167],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 9581917,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 2316583,
+          "median_p95_au_ns": 2523792,
+          "median_cold_p50_ns": 1454666
+        },
+        "qmf": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [273108292, 277632248, 284181986, 275404450, 276974747, 275941339, 285232295],
+          "round_p50_au_ns": [1812209, 1848834, 1850750, 1837708, 1853667, 1837500, 1840042],
+          "round_p95_au_ns": [1976041, 2009417, 2041750, 1990000, 2001459, 1989250, 2010916],
+          "round_cold_p50_ns": [1109458, 1031000, 932167, 966417, 958667, 937500, 967417],
+          "round_p99_au_ns": [1996458, 2156375, 3880875, 2081875, 2049333, 2076167, 3995916],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 6606542,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1840042,
+          "median_p95_au_ns": 2001459,
+          "median_cold_p50_ns": 966417
+        },
+        "bands": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [261751837, 260989833, 252578916, 252831959, 252760499, 250809841, 254444000],
+          "round_p50_au_ns": [1689834, 1687584, 1685208, 1676542, 1686417, 1664375, 1688334],
+          "round_p95_au_ns": [1878000, 1882959, 1796625, 1834500, 1830833, 1844667, 1854041],
+          "round_cold_p50_ns": [1147625, 969792, 957250, 972500, 964791, 975916, 1006250],
+          "round_p99_au_ns": [3939458, 4212875, 1855375, 1908083, 1873167, 1923292, 1911958],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5520334,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1686417,
+          "median_p95_au_ns": 1844667,
+          "median_cold_p50_ns": 972500
+        },
+        "final": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [202282259, 211070346, 208867844, 203836579, 203236461, 203240171, 202187871],
+          "round_p50_au_ns": [1344500, 1355333, 1340458, 1354750, 1349500, 1350959, 1342041],
+          "round_p95_au_ns": [1474458, 1511584, 1498250, 1505750, 1493000, 1528292, 1481958],
+          "round_cold_p50_ns": [680333, 670208, 746958, 726542, 671000, 691292, 687750],
+          "round_p99_au_ns": [1550041, 3603875, 3724583, 1555959, 1530750, 1551666, 1552333],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 3725500,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 1349500,
+          "median_p95_au_ns": 1498250,
+          "median_cold_p50_ns": 687750
+        },
+        "strict-new": {
+          "rounds": [1, 2, 3, 4, 5, 6, 7],
+          "three_pass_total_ns": [494990333, 495226168, 497862874, 500177329, 502827331, 495158878, 498788954],
+          "round_p50_au_ns": [3285042, 3306167, 3293250, 3330667, 3305541, 3287833, 3320583],
+          "round_p95_au_ns": [3462875, 3433583, 3518958, 3502458, 3511417, 3477875, 3491375],
+          "round_cold_p50_ns": [2891250, 2758208, 2888750, 2799250, 2858875, 2787959, 2830750],
+          "round_p99_au_ns": [3557041, 3486458, 3730750, 3591458, 5784792, 3532584, 3557833],
+          "round_deadline_misses": [0, 0, 0, 0, 0, 0, 0],
+          "max_au_ns": 5952291,
+          "worst_missed_aus": [],
+          "median_p50_au_ns": 3305541,
+          "median_p95_au_ns": 3491375,
+          "median_cold_p50_ns": 2830750
+        }
+      },
+      "quality": {
+        "sample_rate_hz": 48000,
+        "worst_rms_au": 2,
+        "worst_rms_element_id": 2,
+        "worst_rms_limit_ratio": 0.026801012276846465,
+        "max_abs_error": 3.5762786865234375e-07,
+        "planes": [
+          [1, "AjocLfe { substream_index: 2, object_index: 0, reinsertion_index: 0 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [2, "AjocObject { substream_index: 2, object_index: 1, output_index: 1 }", 102400, 5.066831842187768e-08, 1.5926950134079078e-07, 3.5762786865234375e-07, 2, 640, 0.026801012276846465, 2, 0],
+          [3, "AjocObject { substream_index: 2, object_index: 2, output_index: 2 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [4, "AjocObject { substream_index: 2, object_index: 3, output_index: 3 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [5, "AjocObject { substream_index: 2, object_index: 4, output_index: 4 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [6, "AjocObject { substream_index: 2, object_index: 5, output_index: 5 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [7, "AjocObject { substream_index: 2, object_index: 6, output_index: 6 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [8, "AjocObject { substream_index: 2, object_index: 7, output_index: 7 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [9, "AjocObject { substream_index: 2, object_index: 8, output_index: 8 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [10, "AjocObject { substream_index: 2, object_index: 9, output_index: 9 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [11, "AjocObject { substream_index: 2, object_index: 10, output_index: 10 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [12, "AjocObject { substream_index: 2, object_index: 11, output_index: 11 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [13, "AjocObject { substream_index: 2, object_index: 12, output_index: 12 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [14, "AjocObject { substream_index: 2, object_index: 13, output_index: 13 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [15, "AjocObject { substream_index: 2, object_index: 14, output_index: 14 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [16, "AjocObject { substream_index: 2, object_index: 15, output_index: 15 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [17, "AjocObject { substream_index: 2, object_index: 16, output_index: 16 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [18, "AjocObject { substream_index: 2, object_index: 17, output_index: 17 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [19, "AjocObject { substream_index: 2, object_index: 18, output_index: 18 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [20, "AjocObject { substream_index: 2, object_index: 19, output_index: 19 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0],
+          [21, "AjocObject { substream_index: 2, object_index: 20, output_index: 20 }", 102400, 0.0, null, 0.0, 0, 0, 0.0, 0, 0]
+        ]
+      },
+      "steady_heap_operations": {
+        "fast": 0,
+        "bit-exact": 0
+      }
+    }
+  },
+  "analysis_only_prbs_recheck_three_pass_total_ns": {
+    "strict": [2594757883, 2349546284, 2375770857, 2325328008, 2317973801],
+    "analysis": [2115628506, 2369694676, 2157867679, 2021870537, 2000324554]
+  }
+}

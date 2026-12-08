@@ -3,8 +3,8 @@
 本报告首先记录 2026-08-25 在 Apple M4 Pro ARM64 上完成的 Core/Full 解码性能基线，并在后文
 追加随后完成的 QMF 优化实验。基线范围是
 `vectors/objects_baseline.json` 中 12 条真实 A-JOC 媒体及其 `presentation_overrides`，共 24 个
-“媒体 × 模式”组合。基线轮只建立测量工具和人工分析数据；后续优化不改变 PCM 位模式、公共 API，
-也没有引入 SIMD 和自动性能门禁。原始基线数字不按优化后结果重写。
+“媒体 × 模式”组合。原始基线数字保留在各自的测量版本。后续章节记录默认 DSP 的逐位优化，
+以及需要调用方显式选择的 A-JOC Full 快速 DSP。
 
 原始结果与实验汇总：
 
@@ -21,6 +21,7 @@
 - [A-JOC 跨对象 f64 lane A/B JSON](experiments/m4_pro_ajoc_cross_object_f64_lane_ab.json)
 - [A-JOC rolling 对象对主存储筛选 JSON](experiments/m4_pro_ajoc_direct_rolling_aosoa_probe.json)
 - [2026-12-04 与 DRP 的同码流对照](#drp-同码流对照)
+- [2026-12-08 单线程 A-JOC Full 快速模式](#a-joc-full-快速模式)
 
 ## 结论
 
@@ -553,6 +554,85 @@ QMF 合成的 3,880 个样本中，2,522 个来自最终对象与 LFE 输出，1
 
 本地 QMF 的成对调制使用固定顺序的 f64 累加。早期 128 点 FFT 合成原型在调制微基准上达到 3.339×，同时改变了部分 f32 输出的末位。此前对 DRP 音乐窗口的独立捕获还确认了分析端的前旋转、FFT 和后旋转，以及主信号 48 带、LFE 8 带的内部宽度。这些记录给出了两边工作量不同的具体环节，单项对整曲速度差的贡献仍待同口径分段计时。[合成调制实验](decisions/0008-paired-qmf-synthesis-modulation.md) · [参考 QMF 分析](QMF_ANALYSIS_BOUNDARY_INVESTIGATION.md) · [参考短 IMDCT](ASF_IMDCT_BOUNDARY_INVESTIGATION.md)
 
+## A-JOC Full 快速模式
+
+2026-12-08 在 M4 Pro 上对同一条 A-JOC 流做单线程测量。音乐和 PRBS 都以 48 kHz、每 AU 2,048 个样本输出 21 路 PCM。冻结基线使用解码器 `9ddfd4c`，已包含跳过下混诊断 PCM 的改动。严格与快速模式选择相同的 presentation，逐 AU 返回完整 Scene。原始两条码流的身份沿用 DRP 对照。
+
+| 实现 | 768 kbps 音乐，3,460 AU | 1500 kbps PRBS，190 AU | 相对冻结基线的吞吐倍数（音乐 / PRBS） |
+| --- | ---: | ---: | ---: |
+| 冻结严格版 | 12.525 s | 0.773 s | 1.00× / 1.00× |
+| 128 点 FFT 合成 | 8.815 s | 0.572 s | 1.42× / 1.35× |
+| 128 点 FFT 分析与合成 | 7.167 s | 0.467 s | 1.75× / 1.66× |
+| 加 A-JOC 子带矩阵、rolling 和状态交换 | 6.609 s | 0.426 s | 1.90× / 1.82× |
+| 最终快速版 | 5.469 s | 0.349 s | 2.29× / 2.22× |
+| 最终默认严格版 | 12.295 s | 0.762 s | 1.02× / 1.01× |
+
+十倍预算分别为 1.253 s 和 77.3 ms。最终快速版距离这两个预算分别还有 4.216 s 和 271.5 ms。同一最终二进制内，选择 Fast 相对选择 BitExact 的吞吐倍数分别为 2.25× 和 2.18×。
+
+### 计时与数值验证
+
+普通 portable release，Rust 1.98.0。整文件和 AU 描述符预先载入，计时只覆盖逐 AU 的 Scene 解码调用及轻量边界、返回状态检查。每次启动单列 3 次新 Session 首 AU，随后完整预热一次、复用 Session，固定测三遍。每种输入交替正序和逆序运行各冻结版本，表中取各轮单遍均值的中位数。前五轮及追加两轮均纳入统计。早期轮次覆盖开发机日常负载和部分本地验证。单独的分配统计构建覆盖两个模式的全部 14 项，预热后各项 alloc、realloc、dealloc 及字节计数均为零。
+
+独立对照在两个 Session 的同一 AU 上核对状态、采样时间轴、presentation、全部对象和 LFE 的身份与信号标志、OAMD、诊断及元数据侧车。按每 AU、每元素的 normalized PCM（满幅 1.0）计算 RMS 和峰值误差。RMS 限值为 `max(1e-8, 1e-5 × RMS(ref))`，峰值限值为 `1e-4 × max(1, peak(ref))`。不拟合增益和时间偏移。
+
+| 输入 | 最大绝对样本差 | 最差 AU 的 RMS 误差 / 限值 |
+| --- | ---: | ---: |
+| 音乐 | 1.788e-07 | 68.1% |
+| PRBS | 1.192e-07 | 27.5% |
+| 12 条回归向量 | 4.172e-07 | 44.6% |
+
+弱对象和 LFE 的整曲相对 RMS、绝对峰值及其 AU、样本位置均按元素保存。两条主样本和全部 12 条回归媒体通过数值门槛。Core、A-SPX、对象、原生 PCM 分别复核 12、12、12、23 份严格基线，冻结摘要全部匹配。六平台一致性测试登记了快速 Scene、CLI 导出和 Core 隔离用例，本机已运行 macOS arm64 与 Rosetta 下的 x86-64。
+
+音乐最差整曲逐对象相对 RMS 为 9.12e-8。PRBS 的对象 18 整曲信号 RMS 为 1.35e-5，误差 RMS 为 1.42e-10，相对 RMS 为 1.06e-5。低电平对象单独保留绝对误差，避免其结果被高电平对象稀释。
+
+### 阶段交付与尾延迟
+
+下表相对上一行实现计算变化。前两条主样本各要求单遍耗时下降至少 5%。12 条回归媒体逐案检查总耗时和 p99，回退上限分别为 2% 和 3%。表内负的时间变化表示耗时下降。
+
+| 交付阶段 | 两条主样本中较小的耗时降幅 | 12 条中最差总耗时变化 | 12 条中最差 p99 变化 |
+| --- | ---: | ---: | ---: |
+| 128 点 FFT 合成 | 26.03% | -27.88% | -26.64% |
+| 128 点 FFT 分析与合成 | 18.40% | -17.52% | -13.27% |
+| 加 A-JOC 子带矩阵、rolling 和状态交换 | 7.79% | -6.88% | -4.89% |
+| 最终快速版 | 17.26% | -18.07% | -14.94% |
+
+默认严格版相对冻结严格版，12 项中最差总耗时变化 -1.02%，最差 p99 变化 +1.37%。
+
+14 项七轮中，冻结严格版、最终默认严格版和最终快速版各出现 1、0、2 次 AU 超时。快速版两次都在音乐首轮，分别是 AU 1761 的 55.2 ms 和 AU 1862 的 47.0 ms。之后六轮快速版未超时。每轮超时计数、AU 位置和峰值保留在实验 JSON。
+
+### 内核选择与剩余耗时
+
+单独启用分析 FFT 时，音乐单轮筛选为 10.914 s。PRBS 首轮筛选为 0.934 s，随后对分析内核与冻结基线单独交替复测五轮，单遍中位数分别为 0.705 s 和 0.783 s。阶段交付判据使用前表的完整配置。
+
+合成和分析先分别验证 128 点正号 FFT。最终实现把两个时域实分量放进同一复数，使用三层 radix-4 计算 64 点复 FFT。保留 128 个时域调制输出、全部 64 个子带、640 抽头窗和原有延迟线。A-JOC 对象矩阵沿子带连续遍历，每个子带继续按 dry、wet 顺序以 f64 累加。f32 累加候选在两条 1500K 对象向量的 AU 119 和 120 都把元素 ID 3 的 `has_signal` 从 false 变为 true。保留 f64 累加后，该元素在两处均保持静音。rolling 更新只在检测到非有限值的行定位首错，成功帧交换候选状态。ASF 在快速模式使用专用四点蝶形。A-SPX 对预平坦化的正能量使用有界对数级数。Scene 复用逐路有限性预检。
+
+| 最终快速版主线程采样 | 音乐 | PRBS |
+| --- | ---: | ---: |
+| A-JOC 对象重建 | 45.3% | 42.5% |
+| 最终对象 QMF 合成（含路由和校验） | 12.7% | 12.6% |
+| QMF 分析 | 5.8% | 6.9% |
+| ASF 前端 | 18.2% | 20.4% |
+| 其余 A-SPX / 元素驱动 | 9.5% | 8.7% |
+| Scene 组装 | 1.6% | 1.3% |
+| 语法及其他 | 6.9% | 7.6% |
+
+该表按解码调用栈互斥归类，每份输入采样约 5 秒。按样本占比估算，即使完全消除 QMF 分析、合成及 A-JOC 重建，其余阶段仍约需 1.98 s 和 132 ms，均高于十倍预算。阶段采样用于估算上限，正式吞吐采用上表墙钟计时。[逐轮计时、尾延迟、逐对象误差与实验参数](experiments/m4_pro_fast_full.json)
+
+### 复验
+
+将 `MUSIC_AC4` 设为本地 Annex G 音乐文件路径。PRBS 可将输入替换为 `vectors/probe_dme_dense_prbs/encoded/master_ac4_dme_l4_1500K.m4a`。在当前二进制内对照默认模式时将计时开关改成 `--ajoc-full-dsp bit-exact`。省略 `--input` 和 `--label` 时使用 12 条对象基线及其 presentation overrides。正式比较应保存编译后的基线和候选二进制，在同一台机器交替运行。
+
+```bash
+cargo build --release --locked -p macindecode-ac4-perf --features audio-decode
+target/release/macinac4-perf compare --input "$MUSIC_AC4" --label music \
+  --output target/perf/fast-quality.json
+target/release/macinac4-perf timing --input "$MUSIC_AC4" --label music --modes full \
+  --ajoc-full-dsp fast --cold-runs 3 --min-passes 3 --max-passes 3 \
+  --output target/perf/fast-timing.json
+cargo run --release --locked -p macindecode-ac4-perf --features audio-decode,allocation-stats -- \
+  allocations --modes full --ajoc-full-dsp fast --output target/perf/fast-allocations.json
+```
+
 ## 复现命令
 
 从仓库根目录运行普通 portable release 构建：
@@ -617,5 +697,5 @@ sample <pid> 20 1 \
 
 本数据仅代表当前 M4 Pro、当前 12 条 A-JOC 长帧向量和当前 portable release 实现，是人工分析
 基线，不是 CI 门禁。它尚未覆盖 x86-64、短帧、channel-based、direct-object、C ABI、fuzz、
-长期运行或未来 SIMD 路径。任何后续性能改动都应独立立项，并继续通过现有逐位 PCM 基线后再
-与本报告比较。
+长期运行或未来 SIMD 路径。默认数值路径继续使用逐位 PCM 基线。快速 Full 的逐 AU 数值门槛、
+采样范围与同机计时条件见本报告的快速模式章节。

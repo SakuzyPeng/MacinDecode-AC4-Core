@@ -141,7 +141,7 @@ pub fn pre_flatten(
     pre_flatten_with_log(low, sbx, first, last, out, log2)
 }
 
-/// 只在快速 Full 中使用。P89 的入参为 1 + 平均功率，必为正的正规数或非有限值。
+/// 只在快速 Full 中使用。P85 的对数入参为 1 + 平均功率，必为正的正规数或非有限值。
 /// 将尾数规约到 `[1/√2, √2]`，用 2·atanh(t) 的前九项求 ln(m)；
 /// |t| ≤ 0.172，余项的绝对值小于 4e-16。
 pub(super) fn log2_energy(energy: f64) -> f64 {
