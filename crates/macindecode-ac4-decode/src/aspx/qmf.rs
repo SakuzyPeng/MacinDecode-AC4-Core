@@ -528,7 +528,8 @@ impl SynthesisChannelPair {
 /// `real+imaginary` 与累加顺序均与 [`modulate_synthesis_slot`] 相同。禁止 FMA 的
 /// 数值契约因此不变，区别只有相同相位只查一次、两路独立标量可由编译器装入一个
 /// SIMD 向量。
-#[inline(always)]
+#[cfg_attr(feature = "qmf-split-profile", inline(never))]
+#[cfg_attr(not(feature = "qmf-split-profile"), inline(always))]
 fn modulate_synthesis_slot_pair(
     left: &QmfSlot,
     right: &QmfSlot,
@@ -589,6 +590,7 @@ fn accumulate_synthesis_polyphase(
 }
 
 /// 已完成形状预检的两声道 AC-4 QMF 合成。
+#[cfg_attr(feature = "qmf-split-profile", inline(never))]
 fn synthesise_ac4_pcm_pair(
     slots: [&[QmfSlot]; SYNTHESIS_CHANNEL_LANES],
     states: [&mut QmfSynthesisState; SYNTHESIS_CHANNEL_LANES],
@@ -713,6 +715,7 @@ pub fn synthesise_ac4_pcm(
 }
 
 /// 快速 Full 对象出口，沿用严格路径的窗、状态和 PCM 增益。
+#[cfg_attr(feature = "qmf-split-profile", inline(never))]
 pub(crate) fn synthesise_fast_ac4_pcm(
     slots: &[QmfSlot],
     state: &mut QmfSynthesisState,

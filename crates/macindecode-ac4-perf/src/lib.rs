@@ -5,6 +5,7 @@
 
 pub mod compare;
 mod frame_clock;
+mod qmf_sample;
 use frame_clock::FrameClock;
 
 use macindecode_ac4_bitstream::SyncFrameIter;
@@ -837,6 +838,7 @@ pub struct QmfSynthesisPhaseSamples {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct QmfSampleSummarySettings {
+    pub ajoc_full_dsp: &'static str,
     pub sample_interval_us: u64,
     pub attribution: &'static str,
     pub required_feature: &'static str,
@@ -859,13 +861,15 @@ pub struct QmfSampleSummary {
     pub phases: QmfSynthesisPhaseSamples,
 }
 
-const QMF_SYNTHESIS_SAMPLE_SYMBOL: &str = "macindecode_ac4_decode::aspx::qmf::synthesise::h";
-const QMF_STATE_ADVANCE_SAMPLE_SYMBOL: &str =
-    "macindecode_ac4_decode::aspx::qmf::advance_synthesis_state::h";
-const QMF_MODULATION_SAMPLE_SYMBOL: &str =
-    "macindecode_ac4_decode::aspx::qmf::modulate_synthesis_slot::h";
-const QMF_POLYPHASE_SAMPLE_SYMBOL: &str =
-    "macindecode_ac4_decode::aspx::qmf::accumulate_synthesis_polyphase::h";
+#[derive(Debug)]
+pub struct QmfSampleProfile {
+    pub environment: EnvironmentReport,
+    pub input: String,
+    pub mode: BenchmarkMode,
+    pub dsp: AjocFullDsp,
+    pub duration_ns: u64,
+    pub access_unit_calls: u64,
+}
 
 /// 汇总 macOS `sample` 调用树中的 QMF 合成分段 inclusive 样本。
 ///
@@ -874,25 +878,33 @@ const QMF_POLYPHASE_SAMPLE_SYMBOL: &str =
 /// `synthesise` inclusive 样本中扣出未归类的循环/调用开销。
 pub fn summarize_qmf_sample(
     sample: &str,
-    environment: EnvironmentReport,
-    input: String,
-    mode: BenchmarkMode,
-    profile_duration_ns: u64,
-    access_unit_calls: u64,
+    profile: QmfSampleProfile,
     sample_interval_us: u64,
 ) -> PerfResult<QmfSampleSummary> {
+    let QmfSampleProfile {
+        environment,
+        input,
+        mode,
+        dsp,
+        duration_ns: profile_duration_ns,
+        access_unit_calls,
+    } = profile;
     if input.is_empty() {
         return Err("QMF sample summary input label must not be empty".to_owned());
     }
     if profile_duration_ns == 0 || access_unit_calls == 0 || sample_interval_us == 0 {
         return Err("QMF sample summary counts and durations must be non-zero".to_owned());
     }
-    let call_graph = sample_call_graph(sample)?;
-    let profile_thread_samples = call_graph.thread_samples;
-    let qmf_synthesis = call_graph.symbol_samples(QMF_SYNTHESIS_SAMPLE_SYMBOL)?;
-    let state_advance = call_graph.symbol_samples(QMF_STATE_ADVANCE_SAMPLE_SYMBOL)?;
-    let modulation = call_graph.symbol_samples(QMF_MODULATION_SAMPLE_SYMBOL)?;
-    let polyphase_tail = call_graph.symbol_samples(QMF_POLYPHASE_SAMPLE_SYMBOL)?;
+    let qmf_sample::Counts {
+        thread: profile_thread_samples,
+        synthesis: qmf_synthesis,
+        state: state_advance,
+        modulation,
+        polyphase: polyphase_tail,
+    } = qmf_sample::counts(
+        sample,
+        mode == BenchmarkMode::Full && dsp == AjocFullDsp::Fast,
+    )?;
     let classified = state_advance
         .checked_add(modulation)
         .and_then(|value| value.checked_add(polyphase_tail))
@@ -910,6 +922,7 @@ pub fn summarize_qmf_sample(
         kind: "qmf_sample_summary",
         environment,
         settings: QmfSampleSummarySettings {
+            ajoc_full_dsp: dsp.as_str(),
             sample_interval_us,
             attribution: "macOS sample Call graph inclusive symbols",
             required_feature: "qmf-split-profile",
@@ -949,75 +962,6 @@ fn sample_percent(numerator: u64, denominator: u64) -> PerfResult<f64> {
     let percent = numerator as f64 * 100.0 / denominator as f64;
     validate_finite("sample percentage", percent)?;
     Ok(percent)
-}
-
-#[derive(Debug)]
-struct SampleCallGraph<'a> {
-    thread_samples: u64,
-    lines: Vec<&'a str>,
-}
-
-impl SampleCallGraph<'_> {
-    fn symbol_samples(&self, symbol: &str) -> PerfResult<u64> {
-        let mut total = 0u64;
-        let mut found = false;
-        for line in &self.lines {
-            if let Some((prefix, _)) = line.split_once(symbol) {
-                let samples = prefix
-                    .split_whitespace()
-                    .rev()
-                    .find_map(|token| token.parse::<u64>().ok())
-                    .ok_or_else(|| format!("sample call-graph symbol {symbol:?} has no count"))?;
-                total = total
-                    .checked_add(samples)
-                    .ok_or_else(|| format!("sample call-graph count for {symbol:?} overflows"))?;
-                found = true;
-            }
-        }
-        if !found {
-            return Err(format!("sample call graph is missing symbol {symbol:?}"));
-        }
-        Ok(total)
-    }
-}
-
-fn sample_call_graph(sample: &str) -> PerfResult<SampleCallGraph<'_>> {
-    let mut in_call_graph = false;
-    let mut thread_samples = None;
-    let mut lines = Vec::new();
-    for line in sample.lines() {
-        if line.trim() == "Call graph:" {
-            in_call_graph = true;
-            continue;
-        }
-        if !in_call_graph {
-            continue;
-        }
-        if line.starts_with("Total number in stack") || line.starts_with("Sort by top of stack") {
-            break;
-        }
-        if thread_samples.is_none() && line.contains(" Thread_") {
-            thread_samples = line
-                .split_whitespace()
-                .find_map(|token| token.parse::<u64>().ok());
-        }
-        lines.push(line);
-    }
-    if !in_call_graph {
-        return Err("sample text has no Call graph section".to_owned());
-    }
-    if lines.is_empty() {
-        return Err("sample Call graph section is empty".to_owned());
-    }
-    let thread_samples = thread_samples
-        .ok_or_else(|| "sample Call graph has no main Thread_ sample count".to_owned())?;
-    if thread_samples == 0 {
-        return Err("sample Call graph main thread has zero samples".to_owned());
-    }
-    Ok(SampleCallGraph {
-        thread_samples,
-        lines,
-    })
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -1413,15 +1357,22 @@ Total number in stack (recursive counted multiple, when >=5):
         999 macindecode_ac4_decode::aspx::qmf::modulate_synthesis_slot::hignored
 "#;
 
+    fn sample_profile(mode: BenchmarkMode) -> QmfSampleProfile {
+        QmfSampleProfile {
+            environment: environment_report(false),
+            input: "case/input.m4a".into(),
+            mode,
+            dsp: AjocFullDsp::BitExact,
+            duration_ns: 20_000_000_000,
+            access_unit_calls: 3_432,
+        }
+    }
+
     #[test]
     fn qmf_sample_summary_uses_inclusive_call_graph_counts_only() {
         let summary = summarize_qmf_sample(
             QMF_SAMPLE_FIXTURE,
-            environment_report(false),
-            "case/input.m4a".to_owned(),
-            BenchmarkMode::Full,
-            20_000_000_000,
-            3_432,
+            sample_profile(BenchmarkMode::Full),
             1_000,
         )
         .expect("synthetic macOS sample call graph should summarize");
@@ -1439,29 +1390,11 @@ Total number in stack (recursive counted multiple, when >=5):
         );
 
         assert!(
-            summarize_qmf_sample(
-                "no call graph",
-                environment_report(false),
-                "case/input.m4a".to_owned(),
-                BenchmarkMode::Core,
-                1,
-                1,
-                1,
-            )
-            .is_err()
+            summarize_qmf_sample("no call graph", sample_profile(BenchmarkMode::Core), 1,).is_err()
         );
         let impossible = QMF_SAMPLE_FIXTURE.replacen("+ 800", "+ 10", 1);
         assert!(
-            summarize_qmf_sample(
-                &impossible,
-                environment_report(false),
-                "case/input.m4a".to_owned(),
-                BenchmarkMode::Core,
-                1,
-                1,
-                1,
-            )
-            .is_err(),
+            summarize_qmf_sample(&impossible, sample_profile(BenchmarkMode::Core), 1,).is_err(),
             "三个阶段的 inclusive 样本不得超过父级 synthesis"
         );
     }
@@ -1526,11 +1459,7 @@ Total number in stack (recursive counted multiple, when >=5):
         };
         let qmf_summary = summarize_qmf_sample(
             QMF_SAMPLE_FIXTURE,
-            environment_report(false),
-            "case/input.m4a".to_owned(),
-            BenchmarkMode::Full,
-            20_000_000_000,
-            3_432,
+            sample_profile(BenchmarkMode::Full),
             1_000,
         )
         .expect("QMF summary fixture must parse");

@@ -81,6 +81,7 @@ fn transform(values: &mut [Complex; SUBBANDS]) {
 /// 配对 n 与 n+64 的实输出。令 W=exp(j·2π/512)，偶子带 2k 的输入乘 W^(4k)，
 /// 奇子带 2k+1 的输入乘 W^(4k+4) 后取共轭并放入频点 63−k。
 /// FFT 结果乘 W^(2n−255) 后，其实部和负虚部分别是两个调制输出。
+#[cfg_attr(feature = "qmf-split-profile", inline(never))]
 pub(super) fn synthesis(slot: &QmfSlot, state: &mut QmfSynthesisState) {
     let mut values = [Complex::ZERO; SUBBANDS];
     for k in 0..SUBBANDS / 2 {

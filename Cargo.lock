@@ -330,6 +330,7 @@ dependencies = [
  "macindecode-ac4-metadata",
  "macindecode-ac4-mp4",
  "macindecode-ac4-scene",
+ "rustc-demangle",
  "serde",
  "serde_json",
  "stats_alloc",
@@ -404,6 +405,12 @@ dependencies = [
  "cc",
  "tempfile",
 ]
+
+[[package]]
+name = "rustc-demangle"
+version = "0.1.28"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb"
 
 [[package]]
 name = "rustix"

@@ -664,7 +664,7 @@ cargo run --release -p macindecode-ac4-perf --features audio-decode -- \
 sample <pid> 20 1 -file target/perf/m4-pro-full.sample.txt
 ```
 
-QMF 分段归因使用专用构建；该 feature 不能用于 timing/allocation：
+QMF 分段归因使用专用构建。采样 Fast 模式时给 `profile` 加上 `--ajoc-full-dsp fast`。汇总器读取报告里的 DSP 选择，统计主线程里标量、双声道或快速 FFT 合成函数下的各阶段，并接受 Rust v0 和旧式符号。缺少 DSP 字段的历史报告按 BitExact 处理。`qmf-split-profile` 构建不用于 timing 和 allocations。
 
 ```bash
 cargo build --release -p macindecode-ac4-perf \

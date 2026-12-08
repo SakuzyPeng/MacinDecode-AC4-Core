@@ -1,9 +1,9 @@
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use macindecode_ac4_perf::{
     BenchmarkMode, Consumption, ConsumptionReport, ManifestCase, PerfResult, PreparedCase,
-    ProfileReportSettings, ProfileResult, REPORT_SCHEMA, REPORT_SCHEMA_VERSION, TimingReport,
-    TimingReportSettings, TimingSettings, WORST_ACCESS_UNIT_LIMIT, environment_report,
-    load_manifest, run_timing_case, summarize_qmf_sample,
+    ProfileReportSettings, ProfileResult, QmfSampleProfile, REPORT_SCHEMA, REPORT_SCHEMA_VERSION,
+    TimingReport, TimingReportSettings, TimingSettings, WORST_ACCESS_UNIT_LIMIT,
+    environment_report, load_manifest, run_timing_case, summarize_qmf_sample,
 };
 use macindecode_ac4_scene::{AjocFullDsp, PresentationSelection};
 use serde::{Deserialize, Serialize};
@@ -525,6 +525,7 @@ struct ProfileSummaryInput {
 
 #[derive(Debug, Deserialize)]
 struct ProfileSummarySettingsInput {
+    ajoc_full_dsp: Option<String>,
     qmf_split_symbols: bool,
 }
 
@@ -560,11 +561,19 @@ fn run_qmf_sample_summary(args: QmfSampleSummaryArgs) -> PerfResult<()> {
     })?;
     let summary = summarize_qmf_sample(
         &sample,
-        profile.environment,
-        profile.input,
-        profile.mode,
-        profile.duration_ns,
-        profile.access_unit_calls,
+        QmfSampleProfile {
+            environment: profile.environment,
+            input: profile.input,
+            mode: profile.mode,
+            dsp: profile
+                .settings
+                .ajoc_full_dsp
+                .as_deref()
+                .unwrap_or("bit-exact")
+                .parse()?,
+            duration_ns: profile.duration_ns,
+            access_unit_calls: profile.access_unit_calls,
+        },
         args.sample_interval_us,
     )?;
     write_json(&summary, Some(&args.output))
