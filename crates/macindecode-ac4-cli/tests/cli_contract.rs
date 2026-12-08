@@ -191,20 +191,24 @@ fn feature_errors_use_the_stable_code() {
     assert_eq!(errors[0]["command"], "export-aspx-pcm");
     assert_eq!(errors[0]["code"], "feature.required");
 
-    let output = Command::new(env!("CARGO_BIN_EXE_macinac4"))
-        .args([
+    for dsp in [None, Some("bit-exact"), Some("fast")] {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_macinac4"));
+        command.args([
             "export-objects-pcm",
             "unused.ac4",
             "--output",
             "unused-objects.wav",
-        ])
-        .output()
-        .expect("应能启动 CLI");
-    assert_eq!(output.status.code(), Some(1));
-    assert!(output.stdout.is_empty());
-    let errors = diagnostics(&output.stderr);
-    assert_eq!(errors[0]["command"], "export-objects-pcm");
-    assert_eq!(errors[0]["code"], "feature.required");
+        ]);
+        if let Some(value) = dsp {
+            command.args(["--ajoc-full-dsp", value]);
+        }
+        let output = command.output().expect("应能启动 CLI");
+        assert_eq!(output.status.code(), Some(1));
+        assert!(output.stdout.is_empty());
+        let errors = diagnostics(&output.stderr);
+        assert_eq!(errors[0]["command"], "export-objects-pcm");
+        assert_eq!(errors[0]["code"], "feature.required");
+    }
 
     let output = Command::new(env!("CARGO_BIN_EXE_macinac4"))
         .args([

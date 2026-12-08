@@ -247,8 +247,8 @@ pub(crate) fn run_objects(args: ExportObjectsPcmArgs) -> Result<String, CliError
             )
         })?),
     };
-    let pcm =
-        collect_objects_pcm(&data, selection, args.ajoc_full_dsp).map_err(objects_batch_error)?;
+    let pcm = collect_objects_pcm(&data, selection, args.ajoc_full_dsp.into())
+        .map_err(objects_batch_error)?;
     let (frames, channels) = layout(&pcm)
         .map_err(|message| objects_error(DiagnosticCode::InternalInvariantFailed, message))?;
     let descriptors = objects_descriptors(&pcm)?;

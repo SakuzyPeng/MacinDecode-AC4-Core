@@ -93,13 +93,28 @@ impl From<InspectMetadataDetail> for MetadataDetail {
     }
 }
 
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub(crate) enum AjocFullDspArg {
+    BitExact,
+    Fast,
+}
+
+#[cfg(feature = "audio-decode")]
+impl From<AjocFullDspArg> for macindecode_ac4_scene::AjocFullDsp {
+    fn from(dsp: AjocFullDspArg) -> Self {
+        match dsp {
+            AjocFullDspArg::BitExact => Self::BitExact,
+            AjocFullDspArg::Fast => Self::Fast,
+        }
+    }
+}
+
 /// Arguments for `export-objects-pcm`.
 #[derive(Debug, Args)]
 pub(crate) struct ExportObjectsPcmArgs {
     /// A-JOC Full DSP implementation (bit-exact or fast).
-    #[cfg(feature = "audio-decode")]
-    #[arg(long, default_value = "bit-exact")]
-    pub ajoc_full_dsp: macindecode_ac4_scene::AjocFullDsp,
+    #[arg(long, value_enum, default_value_t = AjocFullDspArg::BitExact)]
+    pub ajoc_full_dsp: AjocFullDspArg,
     /// MP4/M4A or raw AC-4 input.
     pub input: PathBuf,
 
