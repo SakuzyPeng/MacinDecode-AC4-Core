@@ -1,4 +1,4 @@
-//! 在同一整数时间轴上比较两个 Full Session，内存占用与曲长无关。
+//! 在同一整数时间轴上比较两个 Full Session，每个出现过的 PCM plane 只保留误差统计。
 
 use super::{BenchmarkMode, PerfResult, PreparedCase};
 use macindecode_ac4_scene::{
@@ -87,7 +87,7 @@ pub struct PlaneReport {
     worst_peak_au: u64,
     failed_access_units: u64,
     #[serde(skip)]
-    pending: Energy,
+    pending: Option<(u64, Energy)>,
 }
 
 #[allow(
@@ -95,11 +95,24 @@ pub struct PlaneReport {
     reason = "按有限输入累计 f64 能量并输出归一化 RMS"
 )]
 impl PlaneReport {
-    fn finish_au(&mut self, au: u64) {
-        let block = core::mem::take(&mut self.pending);
-        if block.count == 0 {
-            return;
+    fn append(&mut self, au: u64, energy: Energy) {
+        if self
+            .pending
+            .as_ref()
+            .is_some_and(|(previous, _)| *previous != au)
+        {
+            self.finish_au();
         }
+        self.pending
+            .get_or_insert_with(|| (au, Energy::default()))
+            .1
+            .append(energy);
+    }
+
+    fn finish_au(&mut self) {
+        let Some((au, block)) = self.pending.take() else {
+            return;
+        };
 
         self.samples += block.count;
         self.reference_energy += block.reference;
@@ -159,7 +172,7 @@ impl Accumulator {
                 source: format!("{source:?}"),
                 ..PlaneReport::default()
             });
-        report.pending.append(energy);
+        report.append(au, energy);
         Ok(())
     }
 
@@ -265,11 +278,15 @@ pub fn compare(
                 .frame(a, b)
                 .map_err(|error| format!("{}: {error}", prepared.key()))?;
         }
-        for report in accumulator.0.values_mut() {
-            report.finish_au(unit.context.index());
-        }
     }
-    let planes: Vec<_> = accumulator.0.into_values().collect();
+    let planes: Vec<_> = accumulator
+        .0
+        .into_values()
+        .map(|mut report| {
+            report.finish_au();
+            report
+        })
+        .collect();
     let passed = !planes.is_empty() && planes.iter().all(|p| p.failed_access_units == 0);
     Ok(Comparison {
         ajoc_full_dsp: candidate.config().ajoc_full_dsp().as_str(),
@@ -328,15 +345,13 @@ mod tests {
     #[test]
     fn multiple_frames_in_one_au_share_the_sample_axis_and_error_budget() {
         let mut plane = PlaneReport::default();
-        plane
-            .pending
-            .append(Energy::measure(&[0.0, 0.0], &[0.0, 0.0]).unwrap());
-        plane
-            .pending
-            .append(Energy::measure(&[0.0, 0.0], &[0.0, 0.001]).unwrap());
-        plane.finish_au(19);
-        plane.finish_au(20);
+        plane.append(19, Energy::measure(&[0.0, 0.0], &[0.0, 0.0]).unwrap());
+        plane.append(19, Energy::measure(&[0.0, 0.0], &[0.0, 0.001]).unwrap());
+        plane.append(31, Energy::measure(&[0.0], &[0.0]).unwrap());
         assert_eq!(plane.samples, 4);
+        plane.finish_au();
+        plane.finish_au();
+        assert_eq!(plane.samples, 5);
         assert_eq!(plane.failed_access_units, 1);
         assert_eq!((plane.peak_au, plane.peak_sample_in_au), (19, 3));
         assert_eq!(plane.worst_rms_au, 19);
