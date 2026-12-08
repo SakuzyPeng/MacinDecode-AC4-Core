@@ -7,7 +7,7 @@
 //! 分析调制按 ADR-0009 利用子带 `sb` 与 `63-sb` 的精确换位相位成对累加，
 //! 合成调制按 ADR-0008 利用输出 `n` 与 `127-n` 的精确负共轭关系成对累加；
 //! 两者都共享一半乘法与相位加载，同时保持每个输出内部原有的累加顺序，因此逐位 PCM 不变。
-//! 快速 Full 路径用打包的 64 点复 FFT 加前/后旋转计算同一调制，允许舍入差。
+//! 快速 Full 的分析并排计算八个镜像子带对，合成使用打包的 64 点复 FFT。
 //! 两种路径均查询构建期生成的三角表。
 //!
 //! 滤波器状态与工作区都由调用方提供，不分配；生存期与 `Ac4DecoderSession` 的
@@ -859,9 +859,13 @@ fn synthesis_phase(sb: usize, n: usize) -> (f64, f64) {
 /// 可，运行期不做三角求值。`(2sb+1)·m` 恒为奇数，所以只用得到奇数下标；表仍
 /// 按整圈存，见 `build.rs` 的说明。
 fn modulation(sb: usize, m: isize) -> (f64, f64) {
-    let index = ((2 * sb as isize + 1) * m).rem_euclid(MODULATION_POINTS as isize) as usize;
+    let index = modulation_index(sb, m);
     let [cos, sin] = generated_modulation::QMF_MODULATION[index];
     (f64::from(cos), f64::from(sin))
+}
+
+const fn modulation_index(sb: usize, m: isize) -> usize {
+    ((2 * sb as isize + 1) * m).rem_euclid(MODULATION_POINTS as isize) as usize
 }
 
 #[cfg(test)]
@@ -1020,6 +1024,13 @@ mod tests {
             let mut paired = QmfSlot::zero();
             modulate_analysis_slot_direct(folded, &mut direct);
             modulate_analysis_slot(folded, &mut paired);
+            let mut fast = QmfSlot::zero();
+            fast::analysis(folded, &mut fast);
+            assert_qmf_slots_bit_exact(
+                &[fast],
+                &[direct],
+                &format!("fast analysis input {input_index}"),
+            );
             assert_qmf_slots_bit_exact(
                 &[paired],
                 &[direct],

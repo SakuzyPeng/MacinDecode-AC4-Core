@@ -1,5 +1,5 @@
-//! 复调制 QMF 的 64 点正号 FFT。TS103190-1:v1.4.1:5.7.3、5.7.4。
-//! 128 个实值时域分量打包为 64 个复数，保留全部子带、窗和延迟线。
+//! 快速 Full 的 QMF 调制。分析按子带并排累加，合成使用 64 点正号 FFT。
+//! TS103190-1:v1.4.1:5.7.3、5.7.4。
 
 use super::{
     FOLDED, MODULATION_POINTS, QmfSlot, QmfSynthesisState, SUBBANDS,
@@ -106,28 +106,66 @@ pub(super) fn synthesis(slot: &QmfSlot, state: &mut QmfSynthesisState) {
     }
 }
 
-/// 把 `x[n]` 和 `x[n+64]` 放入同一复数并乘 W^(2n)。偶子带取 `FFT[k]`，
-/// 奇子带取 `conj(FFT[63−k])`，各乘以分析端的后旋转 W^−(2sb+1)。
-pub(super) fn analysis(folded: &[f64; FOLDED], slot: &mut QmfSlot) {
-    let mut values = [Complex::ZERO; SUBBANDS];
-    for n in 0..SUBBANDS {
-        values[reversed(n)] = Complex {
-            re: folded[n],
-            im: folded[n + SUBBANDS],
+// 同一行的 8 个子带使用连续的相位。32 KiB 的只读表在编译时从冻结的
+// f32 相位重排。分析结果会被 A-SPX 预测器复用，窄带输入会放大旋转舍入差。
+const LANES: usize = 8;
+const GROUPS: usize = SUBBANDS / 2 / LANES;
+
+#[derive(Clone, Copy)]
+struct AnalysisPhases {
+    cos: [f32; LANES],
+    sin: [f32; LANES],
+}
+
+static ANALYSIS_PHASES: [[AnalysisPhases; FOLDED]; GROUPS] = {
+    let mut table = [[AnalysisPhases {
+        cos: [0.0; LANES],
+        sin: [0.0; LANES],
+    }; FOLDED]; GROUPS];
+    let mut sb = 0;
+    while sb < SUBBANDS / 2 {
+        let mut n = 0;
+        while n < FOLDED {
+            let phase = super::modulation_index(sb, 2 * n as isize - 1);
+            let [cos, sin] = QMF_MODULATION[phase];
+            table[sb / LANES][n].cos[sb % LANES] = cos;
+            table[sb / LANES][n].sin[sb % LANES] = sin;
+            n += 1;
         }
-        .rotate(2 * n);
+        sb += 1;
     }
-    transform(&mut values);
-    for k in 0..SUBBANDS / 2 {
-        let even = 2 * k;
-        let a = values[k].rotate(MODULATION_POINTS - 4 * k - 1);
-        let b = values[SUBBANDS - 1 - k]
-            .conj()
-            .rotate(MODULATION_POINTS - 4 * k - 3);
-        slot.re[even] = a.re as f32;
-        slot.im[even] = a.im as f32;
-        slot.re[even + 1] = b.re as f32;
-        slot.im[even + 1] = b.im as f32;
+    table
+};
+
+/// P65 的镜像子带共享乘积。各子带保持严格实现的 f64 加法顺序。
+pub(super) fn analysis(folded: &[f64; FOLDED], slot: &mut QmfSlot) {
+    for (group, phases) in ANALYSIS_PHASES.iter().enumerate() {
+        let (mut re, mut im) = ([0.0; LANES], [0.0; LANES]);
+        let (mut mirror_re, mut mirror_im) = ([0.0; LANES], [0.0; LANES]);
+        for ([even, odd], [a, b]) in folded
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .zip(phases.as_chunks::<2>().0)
+        {
+            for lane in 0..LANES {
+                let ar = even * f64::from(a.cos[lane]);
+                let ai = even * f64::from(a.sin[lane]);
+                let br = odd * f64::from(b.cos[lane]);
+                let bi = odd * f64::from(b.sin[lane]);
+                re[lane] = (re[lane] + ar) + br;
+                im[lane] = (im[lane] + ai) + bi;
+                mirror_re[lane] = (mirror_re[lane] - ai) + bi;
+                mirror_im[lane] = (mirror_im[lane] - ar) + br;
+            }
+        }
+        for lane in 0..LANES {
+            let sb = group * LANES + lane;
+            slot.re[sb] = re[lane] as f32;
+            slot.im[sb] = im[lane] as f32;
+            slot.re[SUBBANDS - 1 - sb] = mirror_re[lane] as f32;
+            slot.im[SUBBANDS - 1 - sb] = mirror_im[lane] as f32;
+        }
     }
 }
 
@@ -145,8 +183,8 @@ mod tests {
             analysis(&input, &mut output);
             for sb in 0..SUBBANDS {
                 let (re, im) = super::super::analysis_phase(sb, n);
-                assert!((f64::from(output.re[sb]) - re).abs() < 4e-7);
-                assert!((f64::from(output.im[sb]) - im).abs() < 4e-7);
+                assert_eq!(output.re[sb].to_bits(), (re as f32).to_bits());
+                assert_eq!(output.im[sb].to_bits(), (im as f32).to_bits());
             }
         }
     }

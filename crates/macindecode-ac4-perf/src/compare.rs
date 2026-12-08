@@ -302,6 +302,43 @@ mod tests {
         assert_eq!(plane.relative_rms, None);
     }
 
+    /// 完整的 143 AU 样本及其摘要见 docs/experiments/aspx_remaining_investigation.json。
+    #[cfg(feature = "audio-decode")]
+    #[test]
+    #[ignore = "需要本地两条完整 A-SPX 高频音调探针"]
+    fn fast_full_meets_the_per_plane_limits_on_high_frequency_tones() {
+        let dir = std::env::var_os("MACINDECODE_AC4_TONE_DIR").map_or_else(
+            || {
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                    .join("../../tmp/drp_pcm_crosscheck/remaining_aspx")
+            },
+            std::path::PathBuf::from,
+        );
+        for name in ["tone_even_full.ac4", "tone_18187_full.ac4"] {
+            let prepared = PreparedCase::load_path(
+                name,
+                &dir.join(name),
+                macindecode_ac4_scene::PresentationSelection::AutoUnique,
+            )
+            .unwrap();
+            assert_eq!(prepared.access_unit_count(), 143, "{name}");
+            let mut candidate = prepared.new_session(
+                BenchmarkMode::Full,
+                macindecode_ac4_scene::AjocFullDsp::Fast,
+            );
+            let result = compare(&prepared, &mut candidate).unwrap();
+            assert!(
+                result.passed,
+                "{name}: {:?}",
+                result
+                    .planes
+                    .iter()
+                    .filter(|p| p.failed_access_units > 0)
+                    .collect::<Vec<_>>()
+            );
+        }
+    }
+
     #[test]
     fn checks_quiet_planes_at_the_original_gain_and_sample_index() {
         let reference = [0.0, 2e-6, -5e-4, 1.1];
