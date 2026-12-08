@@ -160,7 +160,6 @@ impl Accumulator {
             if a.element_id() != b.element_id()
                 || a.source() != b.source()
                 || a.kind() != b.kind()
-                || a.has_signal() != b.has_signal()
                 || a.initial_state() != b.initial_state()
                 || a.content_classifier() != b.content_classifier()
                 || a.pcm().planes().len() != b.pcm().planes().len()
@@ -168,6 +167,14 @@ impl Accumulator {
                 return Err(format!(
                     "AU {au}: object identity, state or shape differs at {:?}",
                     a.element_id()
+                ));
+            }
+            if a.has_signal() != b.has_signal() {
+                return Err(format!(
+                    "AU {au}: object {:?} has_signal differs (reference {}, candidate {})",
+                    a.element_id(),
+                    a.has_signal(),
+                    b.has_signal()
                 ));
             }
             for (i, (x, y)) in a.pcm().planes().iter().zip(b.pcm().planes()).enumerate() {
@@ -231,7 +238,9 @@ pub fn compare(
             ));
         }
         for (a, b) in a.frames().zip(b.frames()) {
-            accumulator.frame(a, b)?;
+            accumulator
+                .frame(a, b)
+                .map_err(|error| format!("{}: {error}", prepared.key()))?;
         }
     }
     let planes: Vec<_> = accumulator.0.into_values().collect();

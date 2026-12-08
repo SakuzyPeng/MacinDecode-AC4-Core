@@ -2956,6 +2956,7 @@ fn drive_full_frame(
             topology.objects, output_len
         ))
     })?;
+    workspace.fast_matrix = drive.fast_full_dsp;
     reconstruct_frame(
         ajoc,
         controls,

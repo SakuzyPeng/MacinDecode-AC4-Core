@@ -18,7 +18,7 @@
 //!
 //! [`AjocWorkspace`] 持有完整候选状态。任一差分、形状、插值、去相关或数值错误
 //! 都只会弄脏工作区和调用方的帧内输出，不会提交 [`AjocReconstructionState`]；
-//! 成功处理全部对象和时隙后才复制候选状态。CLI 因此可以丢弃失败帧、reset 后从
+//! 成功处理全部对象和时隙后才交换候选状态。CLI 因此可以丢弃失败帧、reset 后从
 //! 随机访问点继续，而不会保留半推进的历史。
 
 #![allow(
@@ -221,6 +221,7 @@ impl OutputPairWorkspace {
 /// 持有。失败后无需清理，下一次调用会完整覆写候选状态并清空三组 target。
 #[derive(Debug)]
 pub struct AjocWorkspace {
+    pub(crate) fast_matrix: bool,
     candidate: Box<AjocReconstructionState>,
     quantized: Box<[QuantizedObjectMatrix]>,
     dry_targets: Box<[f32]>,
@@ -236,6 +237,7 @@ impl AjocWorkspace {
     #[must_use]
     pub fn new() -> Self {
         Self {
+            fast_matrix: false,
             candidate: Box::new(AjocReconstructionState::new()),
             quantized: vec![QuantizedObjectMatrix::new(); MAX_RECONSTRUCTED_OBJECTS]
                 .into_boxed_slice(),
@@ -539,13 +541,7 @@ pub fn reconstruct_frame(
     #[cfg(test)]
     matrix_probe::finish(dimensions, &workspace.candidate);
 
-    #[cfg(feature = "ajoc-reconstruction-split-profile")]
     commit_reconstruction_candidate(dimensions, state, workspace);
-    #[cfg(not(feature = "ajoc-reconstruction-split-profile"))]
-    {
-        workspace.candidate.shape = Some(dimensions.shape);
-        state.clone_from(&workspace.candidate);
-    }
     Ok(())
 }
 
@@ -563,15 +559,14 @@ fn prepare_reconstruction_candidate(
     workspace.candidate.as_mut().clone_from(state);
 }
 
-#[cfg(feature = "ajoc-reconstruction-split-profile")]
-#[inline(never)]
+#[cfg_attr(feature = "ajoc-reconstruction-split-profile", inline(never))]
 fn commit_reconstruction_candidate(
     dimensions: FrameDimensions,
     state: &mut AjocReconstructionState,
     workspace: &mut AjocWorkspace,
 ) {
     workspace.candidate.shape = Some(dimensions.shape);
-    state.clone_from(&workspace.candidate);
+    core::mem::swap(state, workspace.candidate.as_mut());
 }
 
 #[derive(Clone, Copy)]
@@ -887,16 +882,28 @@ fn process_timeslots(
             })?;
         }
 
-        reconstruct_output(
-            timeslot,
-            dimensions,
-            rolling.dry(),
-            rolling.wet(),
-            input,
-            y,
-            output_pair,
-            output,
-        )?;
+        if workspace.fast_matrix {
+            reconstruct_fast_output(
+                timeslot,
+                dimensions,
+                rolling.dry(),
+                rolling.wet(),
+                input,
+                y,
+                output,
+            )?;
+        } else {
+            reconstruct_output(
+                timeslot,
+                dimensions,
+                rolling.dry(),
+                rolling.wet(),
+                input,
+                y,
+                output_pair,
+                output,
+            )?;
+        }
         #[cfg(test)]
         matrix_probe::slot(
             timeslot,
@@ -1096,6 +1103,82 @@ fn reconstruct_output(
             y,
             &mut output[timeslot],
         )?;
+    }
+    Ok(())
+}
+
+/// P18 的一行复数点积。每个子带沿用 dry 再 wet 的 f64 加法顺序，
+/// 相邻子带的乘加相互独立，可以向量化且无需转置 rolling 系数。
+struct BandAccumulator {
+    re: [f64; NUM_QMF_SUBBANDS],
+    im: [f64; NUM_QMF_SUBBANDS],
+}
+
+impl BandAccumulator {
+    #[inline(always)]
+    fn accumulate(
+        &mut self,
+        coefficients: &[RollingCoefficient; NUM_QMF_SUBBANDS],
+        slot: &QmfSlot,
+    ) {
+        for sb in 0..NUM_QMF_SUBBANDS {
+            let gain = f64::from(coefficients[sb].current());
+            self.re[sb] += gain * f64::from(slot.re[sb]);
+            self.im[sb] += gain * f64::from(slot.im[sb]);
+        }
+    }
+}
+
+fn reconstruct_fast_output(
+    timeslot: usize,
+    dimensions: FrameDimensions,
+    dry: &[RollingCoefficient],
+    wet: &[RollingCoefficient],
+    input: &[QmfChannelFrame],
+    y: &[QmfSlot; MAX_DECORRELATORS],
+    output: &mut [QmfChannelFrame],
+) -> Result<(), ReconstructionError> {
+    for object in 0..dimensions.objects {
+        let mut sum = BandAccumulator {
+            re: [0.0; NUM_QMF_SUBBANDS],
+            im: [0.0; NUM_QMF_SUBBANDS],
+        };
+        let dry_row = &dry[object * DRY_OBJECT_STRIDE..][..DRY_OBJECT_STRIDE];
+        let wet_row = &wet[object * WET_OBJECT_STRIDE..][..WET_OBJECT_STRIDE];
+        for (coefficients, frame) in dry_row
+            .as_chunks::<NUM_QMF_SUBBANDS>()
+            .0
+            .iter()
+            .zip(&input[..dimensions.num_dmx])
+        {
+            sum.accumulate(coefficients, &frame[timeslot]);
+        }
+        for (i, coefficients) in wet_row
+            .as_chunks::<NUM_QMF_SUBBANDS>()
+            .0
+            .iter()
+            .take(dimensions.num_decorr)
+            .enumerate()
+        {
+            if dimensions.decorr_enabled[i] {
+                sum.accumulate(coefficients, &y[i]);
+            }
+        }
+        let out = &mut output[object][timeslot];
+        out.re = sum.re.map(|v| v as f32);
+        out.im = sum.im.map(|v| v as f32);
+        if let Some(subband) = out
+            .re
+            .iter()
+            .zip(&out.im)
+            .position(|(re, im)| !re.is_finite() || !im.is_finite())
+        {
+            return Err(ReconstructionError::NonFiniteOutput {
+                object,
+                timeslot,
+                subband,
+            });
+        }
     }
     Ok(())
 }
@@ -1402,6 +1485,24 @@ mod tests {
             slot.im.fill(-value);
         }
         frame
+    }
+
+    #[test]
+    fn band_accumulator_preserves_a_weak_object_during_cancellation() {
+        let mut sum = BandAccumulator {
+            re: [0.0; NUM_QMF_SUBBANDS],
+            im: [0.0; NUM_QMF_SUBBANDS],
+        };
+        let unity = [RollingCoefficient::new(1.0); NUM_QMF_SUBBANDS];
+        for signal in [1e8, 1.0, -1e8] {
+            let slot = QmfSlot {
+                re: [signal; NUM_QMF_SUBBANDS],
+                im: [-signal; NUM_QMF_SUBBANDS],
+            };
+            sum.accumulate(&unity, &slot);
+        }
+        assert_eq!(sum.re, [1.0; NUM_QMF_SUBBANDS]);
+        assert_eq!(sum.im, [-1.0; NUM_QMF_SUBBANDS]);
     }
 
     #[test]

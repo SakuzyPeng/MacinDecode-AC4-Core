@@ -493,19 +493,24 @@ fn advance_group<const CHECK_FINITE: bool>(
         .enumerate()
     {
         let row_start = row.saturating_mul(layout.storage_row_len);
-        for (column, coefficient) in storage_row
-            .iter_mut()
-            .take(layout.active_row_len)
-            .enumerate()
-        {
+        let active = storage_row.iter_mut().take(layout.active_row_len);
+        // 热循环只做同构更新与布尔归约；仅在错误行定位第一个坏系数。
+        let mut nonfinite = false;
+        for coefficient in active {
             coefficient.advance(final_increment);
-            // target/delta 在安装时已经验证，推进只会改变 current。
-            if CHECK_FINITE && first_non_finite.is_none() && !coefficient.current().is_finite() {
-                *first_non_finite = Some(NonFiniteCoefficient {
-                    group,
-                    index: row_start.saturating_add(column),
-                });
-            }
+            nonfinite |= CHECK_FINITE && !coefficient.current().is_finite();
+        }
+        if nonfinite
+            && first_non_finite.is_none()
+            && let Some(column) = storage_row
+                .iter()
+                .take(layout.active_row_len)
+                .position(|c| !c.current().is_finite())
+        {
+            *first_non_finite = Some(NonFiniteCoefficient {
+                group,
+                index: row_start.saturating_add(column),
+            });
         }
     }
 }
