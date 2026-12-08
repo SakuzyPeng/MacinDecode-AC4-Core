@@ -114,24 +114,25 @@ impl PlaneReport {
             return;
         };
 
+        let first = self.samples == 0;
         self.samples += block.count;
         self.reference_energy += block.reference;
         self.error_energy += block.error;
         self.rms_error = (self.error_energy / self.samples as f64).sqrt();
         self.relative_rms = (self.reference_energy > 0.0)
             .then(|| (self.error_energy / self.reference_energy).sqrt());
-        if block.peak > self.peak_error {
+        if first || block.peak > self.peak_error {
             self.peak_error = block.peak;
             self.peak_au = au;
             self.peak_sample_in_au = block.peak_sample;
         }
         let rms = block.rms_limit_ratio();
         let peak = block.peak_limit_ratio();
-        if rms > self.worst_rms_limit_ratio {
+        if first || rms > self.worst_rms_limit_ratio {
             self.worst_rms_limit_ratio = rms;
             self.worst_rms_au = au;
         }
-        if peak > self.worst_peak_limit_ratio {
+        if first || peak > self.worst_peak_limit_ratio {
             self.worst_peak_limit_ratio = peak;
             self.worst_peak_au = au;
         }
@@ -393,6 +394,18 @@ mod tests {
                     .collect::<Vec<_>>()
             );
         }
+    }
+
+    #[test]
+    fn zero_error_positions_belong_to_the_first_observed_au() {
+        let mut plane = PlaneReport::default();
+        for au in [3, 11] {
+            plane.append(au, Energy::measure(&[0.0, 0.5], &[0.0, 0.5]).unwrap());
+        }
+        plane.finish_au();
+        assert_eq!(plane.samples, 4);
+        assert_eq!((plane.peak_au, plane.peak_sample_in_au), (3, 0));
+        assert_eq!((plane.worst_rms_au, plane.worst_peak_au), (3, 3));
     }
 
     #[test]
