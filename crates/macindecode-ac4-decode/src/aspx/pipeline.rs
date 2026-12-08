@@ -88,7 +88,9 @@ use crate::aspx::limiter::{LimiterError, LimiterTable};
 use crate::aspx::lowband::{LowBandError, low_band};
 use crate::aspx::noisegen::{NoiseError, generate as generate_noise};
 use crate::aspx::patches::{PatchError, PatchTable};
-use crate::aspx::preflatten::{PreFlattenError, PreFlattenGains, pre_flatten};
+use crate::aspx::preflatten::{
+    PreFlattenError, PreFlattenGains, log2_energy, pre_flatten_with_log,
+};
 
 #[cfg(test)]
 pub(crate) mod component_probe;
@@ -813,12 +815,18 @@ fn generate_hf_from_low_band(
 
     let mut flatten = PreFlattenGains::new();
     let gains = if params.pre_flattening {
-        pre_flatten(
+        let log_energy = if state.analysis.uses_fast_dsp() {
+            log2_energy
+        } else {
+            macindecode_ac4_bitstream::math::log2
+        };
+        pre_flatten_with_log(
             q_low,
             usize::from(bands.sbx()),
             aspx.first,
             aspx.last,
             &mut flatten,
+            log_energy,
         )?;
         Some(&flatten)
     } else {

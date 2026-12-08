@@ -7,8 +7,8 @@
 //! 分析调制按 ADR-0009 利用子带 `sb` 与 `63-sb` 的精确换位相位成对累加，
 //! 合成调制按 ADR-0008 利用输出 `n` 与 `127-n` 的精确负共轭关系成对累加；
 //! 两者都共享一半乘法与相位加载，同时保持每个输出内部原有的累加顺序，因此逐位 PCM 不变。
-//! 128 点 FFT 加前/后旋转虽更快，但会改变加法结合顺序，已因无法通过逐位门禁而
-//! 否决。三角值同样查构建期生成的表，运行期不做求值。
+//! 快速 Full 路径用打包的 64 点复 FFT 加前/后旋转计算同一调制，允许舍入差。
+//! 两种路径均查询构建期生成的三角表。
 //!
 //! 滤波器状态与工作区都由调用方提供，不分配；生存期与 `Ac4DecoderSession` 的
 //! 边界一起定，此处只固定「不分配」这一条。
@@ -103,6 +103,10 @@ impl QmfAnalysisState {
             filt: [0.0; NUM_QMF_WIN_COEF],
         }
     }
+    pub(crate) const fn uses_fast_dsp(&self) -> bool {
+        self.fast_modulation
+    }
+
     pub(crate) fn enable_fast_modulation(&mut self) {
         self.fast_modulation = true;
     }

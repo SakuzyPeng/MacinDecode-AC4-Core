@@ -138,6 +138,41 @@ pub fn pre_flatten(
     last: usize,
     out: &mut PreFlattenGains,
 ) -> Result<(), PreFlattenError> {
+    pre_flatten_with_log(low, sbx, first, last, out, log2)
+}
+
+/// 只在快速 Full 中使用。P89 的入参为 1 + 平均功率，必为正的正规数或非有限值。
+/// 将尾数规约到 `[1/√2, √2]`，用 2·atanh(t) 的前九项求 ln(m)；
+/// |t| ≤ 0.172，余项的绝对值小于 4e-16。
+pub(super) fn log2_energy(energy: f64) -> f64 {
+    if !energy.is_finite() {
+        return energy;
+    }
+    debug_assert!(energy >= 1.0);
+    let bits = energy.to_bits();
+    let mut exponent = (bits >> 52) as i32 - 1023;
+    let mut m = f64::from_bits((bits & ((1_u64 << 52) - 1)) | 1.0_f64.to_bits());
+    if m > core::f64::consts::SQRT_2 {
+        m *= 0.5;
+        exponent += 1;
+    }
+    let t = (m - 1.0) / (m + 1.0);
+    let t2 = t * t;
+    let mut polynomial = 1.0 / 17.0;
+    for denominator in [15.0, 13.0, 11.0, 9.0, 7.0, 5.0, 3.0, 1.0] {
+        polynomial = 1.0 / denominator + t2 * polynomial;
+    }
+    f64::from(exponent) + (2.0 * core::f64::consts::LOG2_E) * t * polynomial
+}
+
+pub(super) fn pre_flatten_with_log(
+    low: &[QmfSlot],
+    sbx: usize,
+    first: usize,
+    last: usize,
+    out: &mut PreFlattenGains,
+    log_energy: impl Fn(f64) -> f64,
+) -> Result<(), PreFlattenError> {
     // 三阶拟合至少要四个点；再少的话正规方程奇异。
     if sbx <= ORDER || sbx > SUBBANDS {
         return Err(PreFlattenError::UnsupportedCrossover { sbx });
@@ -163,7 +198,7 @@ pub fn pre_flatten(
             power += re * re + im * im;
         }
         // pow_env[sb] = 10·log10(平均功率 + 1)
-        let decibels = 10.0 * log2(power / (slots as f64) + 1.0) / LOG2_10;
+        let decibels = 10.0 * log_energy(power / (slots as f64) + 1.0) / LOG2_10;
         envelope[sb] = decibels;
         mean_energy += decibels;
     }
@@ -307,6 +342,25 @@ mod tests {
     ///
     /// `pow_env` 是 `re² + im²`，两部的地位完全对称。这条判据独立于 [`slots`]
     /// 怎么分摊，因此即使那个辅助函数再退化成单边，它也会失败。
+    #[test]
+    fn fast_energy_log_covers_finite_qmf_power() {
+        for exponent in 0..=256 {
+            for mantissa in [
+                1.0,
+                1.0000000000000002,
+                1.41,
+                core::f64::consts::SQRT_2,
+                1.42,
+                1.999999,
+            ] {
+                let power = mantissa * 2.0_f64.powi(exponent);
+                assert!((log2_energy(power) - log2(power)).abs() <= 6e-14);
+            }
+        }
+        assert!(log2_energy(f64::NAN).is_nan());
+        assert_eq!(log2_energy(f64::INFINITY), f64::INFINITY);
+    }
+
     #[test]
     fn the_two_quadratures_contribute_equally() {
         let sbx = 20usize;
