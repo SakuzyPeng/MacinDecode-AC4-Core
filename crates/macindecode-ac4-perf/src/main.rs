@@ -145,7 +145,7 @@ fn run_compare(args: CompareArgs) -> PerfResult<()> {
     if reports.iter().all(|r| r.passed) {
         Ok(())
     } else {
-        Err("Full PCM exceeded the numerical limits".into())
+        Err("Full comparison produced no PCM or exceeded the numerical limits".into())
     }
 }
 

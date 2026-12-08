@@ -248,8 +248,8 @@ pub fn compare(
     );
     let mut accumulator = Accumulator::default();
     for unit in &prepared.access_units {
-        let a = prepared.decode_descriptor(&mut reference, unit)?;
-        let b = prepared.decode_descriptor(candidate, unit)?;
+        let a = prepared.decode_unit(&mut reference, unit)?;
+        let b = prepared.decode_unit(candidate, unit)?;
         if a.frame_count() != b.frame_count()
             || a.status() != b.status()
             || a.presentation_metadata() != b.presentation_metadata()
@@ -283,6 +283,47 @@ pub fn compare(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "audio-decode")]
+    #[test]
+    fn matching_waits_resume_at_random_access_and_do_not_count_as_pcm() {
+        use macindecode_ac4_scene::{AjocFullDsp, PresentationSelection};
+
+        // Scene/CLI 共用的最小合成 A-JOC 帧。第一个 TOC 关闭全局 I 帧标志。
+        const RAW: [u8; 40] = [
+            0x80, 0x04, 0x52, 0x00, 0x00, 0x02, 0x52, 0x04, 0x12, 0xa0, 0x06, 0x06, 0x00, 0x55,
+            0x04, 0x00, 0x00, 0x28, 0x40, 0x85, 0x88, 0x40, 0x10, 0x00, 0x00, 0x0f, 0x80, 0x00,
+            0x00, 0x00, 0x00, 0x0e, 0xfe, 0x44, 0x02, 0x00, 0xc3, 0x00, 0x00, 0x20,
+        ];
+        let wrapper = [0xac, 0x40, 0, 40];
+        let mut data = [wrapper.as_slice(), &RAW].concat();
+        for with_iframe in [false, true] {
+            if with_iframe {
+                let mut iframe = RAW;
+                iframe[1] = 0x14;
+                iframe[2] = 0x72;
+                data.extend(wrapper);
+                data.extend(iframe);
+            }
+            let prepared = PreparedCase::parse(
+                "cut".into(),
+                data.clone(),
+                PresentationSelection::AutoUnique,
+            )
+            .unwrap();
+            let mut session = prepared.new_session(BenchmarkMode::Full, AjocFullDsp::Fast);
+            let result = compare(&prepared, &mut session).unwrap();
+            assert_eq!(result.passed, with_iframe);
+            assert_eq!(result.planes.is_empty(), !with_iframe);
+            assert!(result.planes.iter().all(|p| p.samples == 1920));
+            assert!(
+                prepared
+                    .decode_pass(&mut prepared.new_session(BenchmarkMode::Full, AjocFullDsp::Fast))
+                    .is_err(),
+                "计时路径仍要求每个 AU 成功出帧"
+            );
+        }
+    }
 
     #[test]
     fn multiple_frames_in_one_au_share_the_sample_axis_and_error_budget() {

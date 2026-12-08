@@ -221,7 +221,7 @@ impl PreparedCase {
         Ok(consumption)
     }
 
-    fn decode_descriptor<'session>(
+    fn decode_unit<'session>(
         &self,
         session: &'session mut Ac4DecoderSession,
         descriptor: &AccessUnitDescriptor,
@@ -232,7 +232,7 @@ impl PreparedCase {
                 descriptor.range, self.key
             )
         })?;
-        let decoded = session
+        session
             .decode_access_unit(AccessUnit::new(raw_frame, descriptor.context))
             .map_err(|error| {
                 format!(
@@ -240,7 +240,15 @@ impl PreparedCase {
                     self.key,
                     descriptor.context.index()
                 )
-            })?;
+            })
+    }
+
+    fn decode_descriptor<'session>(
+        &self,
+        session: &'session mut Ac4DecoderSession,
+        descriptor: &AccessUnitDescriptor,
+    ) -> PerfResult<DecodedAccessUnit<'session>> {
+        let decoded = self.decode_unit(session, descriptor)?;
         match decoded.status() {
             DecodeStatus::Decoded => Ok(decoded),
             DecodeStatus::WaitingForRandomAccess { reason } => Err(format!(
