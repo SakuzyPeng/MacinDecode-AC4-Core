@@ -18,7 +18,7 @@ use macindecode_ac4_bitstream::oamd::OamdCommonData;
 use macindecode_ac4_bitstream::{Ac4Toc, SyncFrameIter};
 use macindecode_ac4_mp4::{Ac4Mp4, Ac4Mp4Error};
 use macindecode_ac4_scene::{
-    Ac4DecoderConfig, Ac4DecoderSession, Ac4SceneFrame, AccessUnit, AccessUnitContext,
+    Ac4DecoderConfig, Ac4DecoderSession, Ac4SceneFrame, AccessUnit, AccessUnitContext, AjocFullDsp,
     CoreBandPcmFrame, DecodeError, DecodeErrorKind, DecodeMode, DecodeStage, DecodeStatus,
     MetadataFields, PcmLayout, PcmSampleFormat, PresentationSelection, ResetKind, SceneElementId,
     SceneElementSource, ScenePath, SpeakerLabel, UnsupportedReason,
@@ -141,11 +141,16 @@ pub(crate) fn collect_core_pcm(
     data: &[u8],
     selection: PresentationSelection,
 ) -> Result<PcmBatch, SceneBatchError> {
-    collect_batch(data, selection, DecodeMode::Core, None, false, true)?
-        .core_band_pcm
-        .ok_or_else(|| {
-            SceneBatchError::Invariant("Core-band scene batch produced no PCM".to_owned())
-        })
+    collect_batch(
+        data,
+        Ac4DecoderConfig::new(selection)
+            .with_decode_mode(DecodeMode::Core)
+            .with_core_band_diagnostics(true),
+        None,
+        false,
+    )?
+    .core_band_pcm
+    .ok_or_else(|| SceneBatchError::Invariant("Core-band scene batch produced no PCM".to_owned()))
 }
 
 pub(crate) fn collect_native_pcm(
@@ -154,10 +159,8 @@ pub(crate) fn collect_native_pcm(
 ) -> Result<PcmBatch, SceneBatchError> {
     collect_batch(
         data,
-        selection,
-        DecodeMode::Full,
+        Ac4DecoderConfig::new(selection).with_decode_mode(DecodeMode::Full),
         Some(ScenePath::ChannelBased),
-        false,
         false,
     )?
     .pcm
@@ -168,13 +171,14 @@ pub(crate) fn collect_native_pcm(
 pub(crate) fn collect_objects_pcm(
     data: &[u8],
     selection: PresentationSelection,
+    dsp: AjocFullDsp,
 ) -> Result<PcmBatch, SceneBatchError> {
     collect_batch(
         data,
-        selection,
-        DecodeMode::Full,
+        Ac4DecoderConfig::new(selection)
+            .with_decode_mode(DecodeMode::Full)
+            .with_ajoc_full_dsp(dsp),
         Some(ScenePath::Ajoc),
-        false,
         false,
     )?
     .pcm
@@ -188,10 +192,8 @@ pub(crate) fn collect_aspx_pcm(
 ) -> Result<PcmBatch, SceneBatchError> {
     collect_batch(
         data,
-        selection,
-        DecodeMode::Core,
+        Ac4DecoderConfig::new(selection).with_decode_mode(DecodeMode::Core),
         Some(ScenePath::Ajoc),
-        false,
         false,
     )?
     .pcm
@@ -205,11 +207,9 @@ pub(crate) fn collect_full_scene_batch(
 ) -> Result<FullSceneBatch, SceneBatchError> {
     let batch = collect_batch(
         data,
-        selection,
-        DecodeMode::Full,
+        Ac4DecoderConfig::new(selection).with_decode_mode(DecodeMode::Full),
         Some(ScenePath::Ajoc),
         true,
-        false,
     )?;
     let metadata = batch.metadata.ok_or_else(|| {
         SceneBatchError::Invariant("Full scene batch produced no scene metadata".to_owned())
@@ -227,11 +227,9 @@ pub(crate) fn collect_core_scene_batch(
 ) -> Result<CoreSceneBatch, SceneBatchError> {
     let batch = collect_batch(
         data,
-        selection,
-        DecodeMode::Core,
+        Ac4DecoderConfig::new(selection).with_decode_mode(DecodeMode::Core),
         Some(ScenePath::Ajoc),
         true,
-        false,
     )?;
     let metadata = batch.metadata.ok_or_else(|| {
         SceneBatchError::Invariant("Core scene batch produced no scene metadata".to_owned())
@@ -251,7 +249,12 @@ pub(crate) fn collect_diagnostic_scene_batch(
     selection: PresentationSelection,
     mode: DecodeMode,
 ) -> Result<DiagnosticSceneBatch, SceneBatchError> {
-    let batch = collect_batch(data, selection, mode, None, true, false)?;
+    let batch = collect_batch(
+        data,
+        Ac4DecoderConfig::new(selection).with_decode_mode(mode),
+        None,
+        true,
+    )?;
     let metadata = batch.metadata.ok_or_else(|| {
         SceneBatchError::Invariant("Diagnostic scene batch produced no scene metadata".to_owned())
     })?;
@@ -260,30 +263,14 @@ pub(crate) fn collect_diagnostic_scene_batch(
 
 fn collect_batch(
     data: &[u8],
-    selection: PresentationSelection,
-    mode: DecodeMode,
+    config: Ac4DecoderConfig,
     collect_pcm: Option<ScenePath>,
     collect_metadata: bool,
-    collect_core_band_pcm: bool,
 ) -> Result<CollectedBatch, SceneBatchError> {
     if matches!(data.get(0..2), Some([0xAC, 0x40] | [0xAC, 0x41])) {
-        collect_raw(
-            data,
-            selection,
-            mode,
-            collect_pcm,
-            collect_metadata,
-            collect_core_band_pcm,
-        )
+        collect_raw(data, config, collect_pcm, collect_metadata)
     } else {
-        collect_mp4(
-            data,
-            selection,
-            mode,
-            collect_pcm,
-            collect_metadata,
-            collect_core_band_pcm,
-        )
+        collect_mp4(data, config, collect_pcm, collect_metadata)
     }
 }
 
@@ -316,27 +303,21 @@ fn raw_duration_samples(data: &[u8]) -> Result<u64, SceneBatchError> {
 
 fn collect_raw(
     data: &[u8],
-    selection: PresentationSelection,
-    mode: DecodeMode,
+    config: Ac4DecoderConfig,
     collect_pcm: Option<ScenePath>,
     collect_metadata: bool,
-    collect_core_band_pcm: bool,
 ) -> Result<CollectedBatch, SceneBatchError> {
-    let mut session = Ac4DecoderSession::new(
-        Ac4DecoderConfig::new(selection)
-            .with_decode_mode(mode)
-            .with_core_band_diagnostics(collect_core_band_pcm),
-    );
+    let mut session = Ac4DecoderSession::new(config);
     let output_frames = (collect_pcm == Some(ScenePath::ChannelBased))
         .then(|| raw_duration_samples(data))
         .transpose()?;
     let mut accumulator = SceneBatchAccumulator::new(
         output_frames,
         0,
-        mode,
+        config.decode_mode(),
         collect_pcm,
         collect_metadata,
-        collect_core_band_pcm,
+        config.core_band_diagnostics(),
     );
     let mut frame_start = 0i64;
     let mut sample_rate = None;
@@ -397,11 +378,9 @@ fn collect_raw(
 
 fn collect_mp4(
     data: &[u8],
-    selection: PresentationSelection,
-    mode: DecodeMode,
+    config: Ac4DecoderConfig,
     collect_pcm: Option<ScenePath>,
     collect_metadata: bool,
-    collect_core_band_pcm: bool,
 ) -> Result<CollectedBatch, SceneBatchError> {
     let source = Ac4Mp4::parse(data).map_err(|error| SceneBatchError::Failed(error.to_string()))?;
     let timeline = source
@@ -424,18 +403,14 @@ fn collect_mp4(
         .presentation_sample_shift(sample_rate)
         .map_err(|error| SceneBatchError::Failed(error.to_string()))?;
 
-    let mut session = Ac4DecoderSession::new(
-        Ac4DecoderConfig::new(selection)
-            .with_decode_mode(mode)
-            .with_core_band_diagnostics(collect_core_band_pcm),
-    );
+    let mut session = Ac4DecoderSession::new(config);
     let mut accumulator = SceneBatchAccumulator::new(
         Some(output_duration),
         priming,
-        mode,
+        config.decode_mode(),
         collect_pcm,
         collect_metadata,
-        collect_core_band_pcm,
+        config.core_band_diagnostics(),
     );
     for item in source.access_units() {
         let access_unit = item.map_err(|error| match error {
@@ -1730,8 +1705,12 @@ mod tests {
 
     #[test]
     fn scene_batch_reports_an_invalid_explicit_presentation_as_selection() {
-        let error = collect_objects_pcm(&sync_stream(), PresentationSelection::Index(1))
-            .expect_err("单 presentation 输入不存在下标 1");
+        let error = collect_objects_pcm(
+            &sync_stream(),
+            PresentationSelection::Index(1),
+            AjocFullDsp::BitExact,
+        )
+        .expect_err("单 presentation 输入不存在下标 1");
         assert!(matches!(error, SceneBatchError::Selection(_)));
     }
 

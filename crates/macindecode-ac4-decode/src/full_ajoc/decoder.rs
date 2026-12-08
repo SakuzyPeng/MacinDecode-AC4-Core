@@ -42,7 +42,10 @@ use crate::{
     },
     aspx::{
         pipeline::{AspxIntermediates, MasterResetTracker},
-        qmf::{QmfSynthesisState, synthesise_ac4_pcm, synthesise_ac4_pcm_channels},
+        qmf::{
+            QmfSynthesisState, synthesise_ac4_pcm, synthesise_ac4_pcm_channels,
+            synthesise_fast_ac4_pcm,
+        },
         syntax::{AspxConfig, AspxData},
         workspace::AspxWorkspace,
     },
@@ -723,6 +726,7 @@ fn reject_required_output_blocker(
 /// 一个 substream 的 A-SPX 驱动状态。
 #[derive(Debug)]
 struct FullAjocSubstreamState {
+    fast_full_dsp: bool,
     /// 逐声道跨帧状态，按传输顺序。
     states: Vec<ElementChannelState>,
     /// 逐声道诊断中间量，长度同 `states`。
@@ -779,6 +783,7 @@ struct FullAjocSubstreamState {
 impl FullAjocSubstreamState {
     fn new() -> Self {
         Self {
+            fast_full_dsp: false,
             states: Vec::new(),
             intermediates: Vec::new(),
             synthesis: Vec::new(),
@@ -1806,6 +1811,7 @@ impl<'a> DecodedFullAjocAudioFrame<'a> {
 /// 一份没有必要——它们只在一次 `drive_element` 调用内有效。
 #[derive(Debug)]
 struct FullAjocWorkspace {
+    fast_full_dsp: bool,
     first: Box<AspxWorkspace>,
     second: Box<AspxWorkspace>,
     out: Vec<QmfChannelFrame>,
@@ -1823,6 +1829,7 @@ struct FullAjocWorkspace {
 impl FullAjocWorkspace {
     fn new() -> Self {
         Self {
+            fast_full_dsp: false,
             first: Box::new(AspxWorkspace::new()),
             second: Box::new(AspxWorkspace::new()),
             out: Vec::new(),
@@ -1899,6 +1906,15 @@ impl FullAjocDecoder {
             substreams: Vec::new(),
             workspace: FullAjocWorkspace::new(),
         }
+    }
+
+    /// 构造快速 Full 场景解码器。RequireFull 输出全部对象及 LFE，允许浮点舍入差。
+    /// 其他解码层级继续使用原有数值路径。
+    #[must_use]
+    pub fn with_fast_full_dsp() -> Self {
+        let mut decoder = Self::with_full_diagnostics(false);
+        decoder.workspace.fast_full_dsp = true;
+        decoder
     }
 
     /// 丢弃一条物理 substream 的全部跨帧历史。
@@ -2567,6 +2583,8 @@ where
     drive.bind_decode_mode(full_requirement, substream)?;
     drive.recycle_aligned_control();
     drive.prepare_control_buffers();
+    drive.fast_full_dsp =
+        scratch.fast_full_dsp && full_requirement == FullAjocDecodeMode::RequireFull;
     drive.ensure_input(channels);
 
     let FullAjocWorkspace {
@@ -2582,6 +2600,7 @@ where
         object_sources,
         object_pcm,
         aligned,
+        ..
     } = scratch;
     if aligned.len() < channels {
         aligned.resize_with(channels, Vec::new);
@@ -3166,7 +3185,7 @@ fn synthesise_object_outputs(
         ))
     })?;
 
-    if reuse_first_object {
+    if reuse_first_object || drive.fast_full_dsp {
         // 控制预热把同一张零 QMF 帧广播给全部对象；它不进入稳态性能路径，保留
         // 标量实现可避免为广播形状另建一份描述数组。
         for slot in 0..channels {
@@ -3176,7 +3195,7 @@ fn synthesise_object_outputs(
                 ))
             })?;
             let frame = match source {
-                FullAjocPcmSource::AjocObject(_) => objects.first().ok_or_else(|| {
+                FullAjocPcmSource::AjocObject(object) => objects.get(if reuse_first_object { 0 } else { object }).ok_or_else(|| {
                     FullAjocDecodeError::object_shape(format!(
                         "Substream {substream}: broadcast QMF output for object channel {slot} is missing"
                     ))
@@ -3203,7 +3222,12 @@ fn synthesise_object_outputs(
                     "Substream {substream}: object-terminal channel {slot} lacks PCM output"
                 ))
             })?;
-            synthesise_ac4_pcm(frame, state, output).map_err(|error| {
+            let synthesise = if drive.fast_full_dsp {
+                synthesise_fast_ac4_pcm
+            } else {
+                synthesise_ac4_pcm
+            };
+            synthesise(frame, state, output).map_err(|error| {
                 FullAjocDecodeError::object_shape(format!(
                     "Substream {substream}: object-terminal synthesis failed for channel {slot}: {error:?}"
                 ))

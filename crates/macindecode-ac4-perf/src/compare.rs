@@ -109,6 +109,7 @@ pub struct Comparison {
     input: String,
     access_units: usize,
     pub passed: bool,
+    ajoc_full_dsp: &'static str,
     planes: Vec<PlaneReport>,
 }
 
@@ -211,7 +212,10 @@ pub fn compare(
     prepared: &PreparedCase,
     candidate: &mut Ac4DecoderSession,
 ) -> PerfResult<Comparison> {
-    let mut reference = prepared.new_session(BenchmarkMode::Full);
+    let mut reference = prepared.new_session(
+        BenchmarkMode::Full,
+        macindecode_ac4_scene::AjocFullDsp::BitExact,
+    );
     let mut accumulator = Accumulator::default();
     for unit in &prepared.access_units {
         let a = prepared.decode_descriptor(&mut reference, unit)?;
@@ -233,6 +237,7 @@ pub fn compare(
     let planes: Vec<_> = accumulator.0.into_values().collect();
     let passed = !planes.is_empty() && planes.iter().all(|p| p.failed_frames == 0);
     Ok(Comparison {
+        ajoc_full_dsp: candidate.config().ajoc_full_dsp().as_str(),
         input: prepared.key.clone(),
         access_units: prepared.access_unit_count(),
         passed,

@@ -8,8 +8,8 @@ pub mod compare;
 use macindecode_ac4_bitstream::{Ac4Toc, SyncFrameIter};
 use macindecode_ac4_mp4::{Ac4Mp4, Ac4Mp4Error};
 use macindecode_ac4_scene::{
-    Ac4DecoderConfig, Ac4DecoderSession, AccessUnit, AccessUnitContext, DecodeMode, DecodeStatus,
-    DecodedAccessUnit, PresentationSelection,
+    Ac4DecoderConfig, Ac4DecoderSession, AccessUnit, AccessUnitContext, AjocFullDsp, DecodeMode,
+    DecodeStatus, DecodedAccessUnit, PresentationSelection,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -202,10 +202,11 @@ impl PreparedCase {
     }
 
     #[must_use]
-    pub fn new_session(&self, mode: BenchmarkMode) -> Ac4DecoderSession {
+    pub fn new_session(&self, mode: BenchmarkMode, dsp: AjocFullDsp) -> Ac4DecoderSession {
         Ac4DecoderSession::new(
             Ac4DecoderConfig::new(self.presentation)
                 .with_decode_mode(mode.decode_mode())
+                .with_ajoc_full_dsp(dsp)
                 .with_core_band_diagnostics(false),
         )
     }
@@ -408,6 +409,7 @@ struct DeadlineSummary {
 pub fn run_timing_case(
     prepared: &PreparedCase,
     mode: BenchmarkMode,
+    dsp: AjocFullDsp,
     settings: TimingSettings,
 ) -> PerfResult<TimingCaseReport> {
     let settings = settings.validate()?;
@@ -415,7 +417,7 @@ pub fn run_timing_case(
         usize::try_from(settings.cold_runs).map_err(|_| "cold-runs exceeds usize".to_owned())?;
     let mut cold = Vec::with_capacity(cold_capacity);
     for _ in 0..settings.cold_runs {
-        let mut session = prepared.new_session(mode);
+        let mut session = prepared.new_session(mode, dsp);
         let descriptor = prepared
             .access_units
             .first()
@@ -428,7 +430,7 @@ pub fn run_timing_case(
         cold.push(elapsed);
     }
 
-    let mut session = prepared.new_session(mode);
+    let mut session = prepared.new_session(mode, dsp);
     black_box(prepared.decode_pass(&mut session)?);
     session.reset();
 
@@ -652,6 +654,7 @@ pub struct EnvironmentReport {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct TimingReportSettings {
+    pub ajoc_full_dsp: &'static str,
     pub manifest: String,
     pub modes: Vec<BenchmarkMode>,
     pub cold_runs: u32,
@@ -723,6 +726,7 @@ pub struct AllocationCaseReport {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct AllocationReportSettings {
+    pub ajoc_full_dsp: &'static str,
     pub manifest: String,
     pub modes: Vec<BenchmarkMode>,
     pub warmup_passes: u32,
@@ -756,6 +760,7 @@ impl AllocationReport {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ProfileReportSettings {
+    pub ajoc_full_dsp: &'static str,
     pub warmup_passes: u32,
     pub startup_delay_ns: u64,
     pub requested_duration_ns: u64,
@@ -1340,6 +1345,7 @@ Total number in stack (recursive counted multiple, when >=5):
     fn reports_have_versioned_required_fields() {
         let timing = TimingReport::new(
             TimingReportSettings {
+                ajoc_full_dsp: "bit-exact",
                 manifest: "objects_baseline.json".to_owned(),
                 modes: vec![BenchmarkMode::Core, BenchmarkMode::Full],
                 cold_runs: 20,
@@ -1354,6 +1360,7 @@ Total number in stack (recursive counted multiple, when >=5):
         );
         let allocations = AllocationReport::new(
             AllocationReportSettings {
+                ajoc_full_dsp: "bit-exact",
                 manifest: "objects_baseline.json".to_owned(),
                 modes: vec![BenchmarkMode::Core, BenchmarkMode::Full],
                 warmup_passes: 1,
@@ -1368,6 +1375,7 @@ Total number in stack (recursive counted multiple, when >=5):
             kind: "profile",
             environment: environment_report(false),
             settings: ProfileReportSettings {
+                ajoc_full_dsp: "bit-exact",
                 warmup_passes: 1,
                 startup_delay_ns: 3_000_000_000,
                 requested_duration_ns: 30_000_000_000,

@@ -442,3 +442,92 @@ fn truncated_frame_invalidates_history_and_iframe_recovers() {
         decode(&mut FullAjocDecoder::new(), case)
     );
 }
+
+#[test]
+fn fast_full_preserves_scene_and_per_plane_precision_after_reset() {
+    use macindecode_ac4_scene::{
+        Ac4DecoderConfig, Ac4DecoderSession, AccessUnit, AccessUnitContext, AjocFullDsp,
+        DecodeStatus,
+    };
+    let mut exact = Ac4DecoderSession::default();
+    let mut fast =
+        Ac4DecoderSession::new(Ac4DecoderConfig::default().with_ajoc_full_dsp(AjocFullDsp::Fast));
+    let mut different = false;
+    for case in CASES {
+        exact.reset();
+        fast.reset();
+        for index in 0..FRAMES {
+            let raw = fixture::frame(case, index).raw;
+            let context = AccessUnitContext::new(index as u64);
+            if index == 0 {
+                let incomplete = AccessUnit::new(&raw[..1], context);
+                assert_eq!(
+                    exact.decode_access_unit(incomplete).unwrap_err(),
+                    fast.decode_access_unit(incomplete).unwrap_err()
+                );
+            }
+            let au = AccessUnit::new(&raw, context);
+            let a = exact.decode_access_unit(au).unwrap();
+            let b = fast.decode_access_unit(au).unwrap();
+            assert_eq!(a.status(), DecodeStatus::Decoded);
+            assert_eq!(a.status(), b.status());
+            assert_eq!(a.frame_count(), b.frame_count());
+            for (a, b) in a.frames().zip(b.frames()) {
+                assert_eq!(a.timeline(), b.timeline());
+                assert_eq!(a.diagnostics(), b.diagnostics());
+                assert_eq!(a.metadata_updates(), b.metadata_updates());
+                assert_eq!(a.objects().len(), b.objects().len());
+                assert_eq!(a.beds().len(), b.beds().len());
+                for (x, y) in a.objects().iter().zip(b.objects()) {
+                    assert_eq!(x.element_id(), y.element_id());
+                    assert_eq!(x.source(), y.source());
+                    assert_eq!(x.pcm().planes().len(), y.pcm().planes().len());
+                    for (p, q) in x.pcm().planes().iter().zip(y.pcm().planes()) {
+                        different |= assert_close_plane(p.samples(), q.samples());
+                    }
+                }
+                for (x, y) in a.beds().iter().zip(b.beds()) {
+                    assert_eq!(x.element_id(), y.element_id());
+                    assert_eq!(x.components().len(), y.components().len());
+                    for (p, q) in x.components().iter().zip(y.components()) {
+                        assert_eq!(p.speaker(), q.speaker());
+                        different |= assert_close_plane(p.plane().samples(), q.plane().samples());
+                    }
+                }
+            }
+        }
+        exact.mark_discontinuity();
+        fast.mark_discontinuity();
+        let frame = fixture::frame(case, FRAMES - 1);
+        let au = AccessUnit::new(&frame.raw, AccessUnitContext::new(FRAMES as u64));
+        let a = exact.decode_access_unit(au).unwrap();
+        let b = fast.decode_access_unit(au).unwrap();
+        assert!(matches!(
+            a.status(),
+            DecodeStatus::WaitingForRandomAccess { .. }
+        ));
+        assert_eq!(a.status(), b.status());
+    }
+    assert!(different, "合成夹具应能识别快速内核被意外禁用");
+}
+
+fn assert_close_plane(reference: &[f32], candidate: &[f32]) -> bool {
+    assert_eq!(reference.len(), FRAME_SAMPLES);
+    assert_eq!(reference.len(), candidate.len());
+    let mut signal = 0.0;
+    let mut error = 0.0;
+    let mut peak = 0.0_f64;
+    let mut delta_peak = 0.0_f64;
+    for (&a, &b) in reference.iter().zip(candidate) {
+        assert!(a.is_finite() && b.is_finite());
+        let a = f64::from(a);
+        let delta = a - f64::from(b);
+        signal += a * a;
+        error += delta * delta;
+        peak = peak.max(a.abs());
+        delta_peak = delta_peak.max(delta.abs());
+    }
+    assert!(error <= (signal * 1e-10).max(FRAME_SAMPLES as f64 * 1e-16));
+    assert!(delta_peak <= 1e-4 * peak.max(1.0));
+    delta_peak > 0.0
+}

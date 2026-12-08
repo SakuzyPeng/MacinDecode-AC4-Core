@@ -65,11 +65,11 @@ pub use macindecode_ac4_bitstream::{
     PresentationSubstreamContext, PresentationSubstreamError, PresentationSubstreamGroupGainCodes,
 };
 pub use model::{
-    Ac4DecoderConfig, Ac4SceneFrame, AccessUnit, AccessUnitContext, BedKind, CartesianPosition,
-    CodecDelay, CommonMetadataUpdateOrigin, DecodeMode, DecodeStatus, DecodedAccessUnit,
-    FrameDiagnostics, HeadphoneMode, HeadphoneState, MetadataFields, ObjectExtent, ObjectKind,
-    PcmLayout, PcmPlane, PcmSampleFormat, PlanarPcm, PresentationSelection,
-    PresentationSelectionMetadata, PresentationSelectionMetadataIdentity,
+    Ac4DecoderConfig, Ac4SceneFrame, AccessUnit, AccessUnitContext, AjocFullDsp, BedKind,
+    CartesianPosition, CodecDelay, CommonMetadataUpdateOrigin, DecodeMode, DecodeStatus,
+    DecodedAccessUnit, FrameDiagnostics, HeadphoneMode, HeadphoneState, MetadataFields,
+    ObjectExtent, ObjectKind, PcmLayout, PcmPlane, PcmSampleFormat, PlanarPcm,
+    PresentationSelection, PresentationSelectionMetadata, PresentationSelectionMetadataIdentity,
     PresentationSelectionMetadataMatch, PresentationSelectionMetadataMatchBasis,
     PresentationSubstreamMetadata, RawOamdCommonState, RawOamdState, RawOamdTiming, RawOamdUpdate,
     ResetKind, SceneBed, SceneBedComponent, SceneElementId, SceneElementSource, SceneFrameIter,

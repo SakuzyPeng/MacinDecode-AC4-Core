@@ -5,7 +5,7 @@ use macindecode_ac4_perf::{
     TimingReportSettings, TimingSettings, WORST_ACCESS_UNIT_LIMIT, environment_report,
     load_manifest, run_timing_case, summarize_qmf_sample,
 };
-use macindecode_ac4_scene::PresentationSelection;
+use macindecode_ac4_scene::{AjocFullDsp, PresentationSelection};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::hint::black_box;
@@ -88,6 +88,9 @@ struct InputArgs {
 
 #[derive(Debug, Args)]
 struct BatchArgs {
+    /// A-JOC Full DSP implementation (bit-exact or fast).
+    #[arg(long, default_value = "bit-exact")]
+    ajoc_full_dsp: AjocFullDsp,
     #[command(flatten)]
     inputs: InputArgs,
     /// Scene reconstruction modes to measure.
@@ -119,6 +122,9 @@ impl InputArgs {
 
 #[derive(Debug, Args)]
 struct CompareArgs {
+    /// A-JOC Full DSP implementation (bit-exact or fast).
+    #[arg(long, default_value = "fast")]
+    ajoc_full_dsp: AjocFullDsp,
     #[command(flatten)]
     inputs: InputArgs,
     #[arg(long)]
@@ -129,7 +135,7 @@ fn run_compare(args: CompareArgs) -> PerfResult<()> {
     let mut reports = Vec::new();
     for item in args.inputs.cases()? {
         let prepared = PreparedCase::load(&item)?;
-        let mut candidate = prepared.new_session(BenchmarkMode::Full);
+        let mut candidate = prepared.new_session(BenchmarkMode::Full, args.ajoc_full_dsp);
         reports.push(macindecode_ac4_perf::compare::compare(
             &prepared,
             &mut candidate,
@@ -181,6 +187,9 @@ struct AllocationArgs {
 
 #[derive(Debug, Args)]
 struct ProfileArgs {
+    /// A-JOC Full DSP implementation (bit-exact or fast).
+    #[arg(long, default_value = "bit-exact")]
+    ajoc_full_dsp: AjocFullDsp,
     /// Representative MP4/M4A input, preloaded before sampling begins.
     #[arg(
         long,
@@ -293,11 +302,17 @@ fn run_timing(args: TimingArgs) -> PerfResult<()> {
                 prepared.key(),
                 mode.label()
             );
-            cases.push(run_timing_case(&prepared, mode, settings)?);
+            cases.push(run_timing_case(
+                &prepared,
+                mode,
+                args.batch.ajoc_full_dsp,
+                settings,
+            )?);
         }
     }
     let report = TimingReport::new(
         TimingReportSettings {
+            ajoc_full_dsp: args.batch.ajoc_full_dsp.as_str(),
             manifest: args.batch.inputs.source_label(),
             modes,
             cold_runs: settings.cold_runs,
@@ -352,11 +367,16 @@ fn run_allocations(args: AllocationArgs) -> PerfResult<()> {
                     prepared.key(),
                     mode.label()
                 );
-                cases.push(measure_allocations(&prepared, mode)?);
+                cases.push(measure_allocations(
+                    &prepared,
+                    mode,
+                    args.batch.ajoc_full_dsp,
+                )?);
             }
         }
         let report = AllocationReport::new(
             AllocationReportSettings {
+                ajoc_full_dsp: args.batch.ajoc_full_dsp.as_str(),
                 manifest: args.batch.inputs.source_label(),
                 modes,
                 warmup_passes: 1,
@@ -373,8 +393,9 @@ fn run_allocations(args: AllocationArgs) -> PerfResult<()> {
 fn measure_allocations(
     prepared: &PreparedCase,
     mode: BenchmarkMode,
+    dsp: AjocFullDsp,
 ) -> PerfResult<AllocationCaseReport> {
-    let mut session = prepared.new_session(mode);
+    let mut session = prepared.new_session(mode, dsp);
     black_box(prepared.decode_pass(&mut session)?);
     session.reset();
 
@@ -424,7 +445,7 @@ fn run_profile(args: ProfileArgs) -> PerfResult<()> {
         .map(PresentationSelection::Index)
         .unwrap_or(PresentationSelection::AutoUnique);
     let prepared = PreparedCase::load_path(args.label.clone(), &args.input, selection)?;
-    let mut session = prepared.new_session(mode);
+    let mut session = prepared.new_session(mode, args.ajoc_full_dsp);
     black_box(prepared.decode_pass(&mut session)?);
     session.reset();
 
@@ -464,6 +485,7 @@ fn run_profile(args: ProfileArgs) -> PerfResult<()> {
         kind: "profile",
         environment: environment_report(false),
         settings: ProfileReportSettings {
+            ajoc_full_dsp: args.ajoc_full_dsp.as_str(),
             warmup_passes: 1,
             startup_delay_ns: duration_ns(startup_delay)?,
             requested_duration_ns: duration_ns(duration)?,

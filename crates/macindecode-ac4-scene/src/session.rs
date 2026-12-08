@@ -96,7 +96,10 @@ impl Ac4DecoderSession {
             audio_metadata: Default::default(),
             audio_metadata_record: None,
             #[cfg(feature = "audio-decode")]
-            full_decoder: FullAjocDecoder::with_full_diagnostics(false),
+            full_decoder: match config.ajoc_full_dsp() {
+                crate::AjocFullDsp::BitExact => FullAjocDecoder::with_full_diagnostics(false),
+                crate::AjocFullDsp::Fast => FullAjocDecoder::with_fast_full_dsp(),
+            },
             #[cfg(feature = "audio-decode")]
             native_decoder: Default::default(),
             #[cfg(feature = "audio-decode")]

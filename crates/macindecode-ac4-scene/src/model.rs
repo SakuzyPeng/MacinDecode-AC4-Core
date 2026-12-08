@@ -180,11 +180,44 @@ pub enum PresentationSelectionMetadataMatch<'a, T> {
     },
 }
 
+/// A-JOC Full 场景输出的数值实现。选择在会话构造时固定。
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum AjocFullDsp {
+    /// 保持现有的逐位 PCM 基线。
+    #[default]
+    BitExact,
+    /// 使用快速变换，保留对象、频带和时序，允许浮点舍入差异。
+    Fast,
+}
+
+impl AjocFullDsp {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::BitExact => "bit-exact",
+            Self::Fast => "fast",
+        }
+    }
+}
+
+impl core::str::FromStr for AjocFullDsp {
+    type Err = &'static str;
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value {
+            "bit-exact" => Ok(Self::BitExact),
+            "fast" => Ok(Self::Fast),
+            _ => Err("expected bit-exact or fast"),
+        }
+    }
+}
+
 /// 解码会话配置。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Ac4DecoderConfig {
     presentation: PresentationSelection,
     decode_mode: DecodeMode,
+    ajoc_full_dsp: AjocFullDsp,
     core_band_diagnostics: bool,
 }
 
@@ -195,6 +228,7 @@ impl Ac4DecoderConfig {
         Self {
             presentation,
             decode_mode: DecodeMode::Full,
+            ajoc_full_dsp: AjocFullDsp::BitExact,
             core_band_diagnostics: false,
         }
     }
@@ -204,6 +238,18 @@ impl Ac4DecoderConfig {
     pub const fn with_decode_mode(mut self, decode_mode: DecodeMode) -> Self {
         self.decode_mode = decode_mode;
         self
+    }
+
+    /// 选择 A-JOC Full 数值实现。Core 与原生声道使用各自既有的解码路径。
+    #[must_use]
+    pub const fn with_ajoc_full_dsp(mut self, dsp: AjocFullDsp) -> Self {
+        self.ajoc_full_dsp = dsp;
+        self
+    }
+
+    #[must_use]
+    pub const fn ajoc_full_dsp(&self) -> AjocFullDsp {
+        self.ajoc_full_dsp
     }
 
     /// 是否为每个成功 AU 额外生成 pre-A-SPX 核心带诊断 PCM。

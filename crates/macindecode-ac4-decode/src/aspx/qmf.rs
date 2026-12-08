@@ -53,6 +53,8 @@ mod generated_modulation {
 
 pub(crate) use generated::QMF_WINDOW;
 
+mod fast;
+
 #[cfg(test)]
 mod phase_chain_tests;
 
@@ -605,6 +607,15 @@ pub fn synthesise(
     state: &mut QmfSynthesisState,
     pcm: &mut [f32],
 ) -> Result<(), QmfError> {
+    synthesise_with(slots, state, pcm, modulate_synthesis_slot)
+}
+
+fn synthesise_with(
+    slots: &[QmfSlot],
+    state: &mut QmfSynthesisState,
+    pcm: &mut [f32],
+    modulate: impl Fn(&QmfSlot, &mut QmfSynthesisState),
+) -> Result<(), QmfError> {
     if !pcm.len().is_multiple_of(SUBBANDS) {
         return Err(QmfError::UnalignedInput { samples: pcm.len() });
     }
@@ -622,7 +633,7 @@ pub fn synthesise(
         .zip(pcm.as_chunks_mut::<SUBBANDS>().0.iter_mut())
     {
         advance_synthesis_state(state);
-        modulate_synthesis_slot(slot, state);
+        modulate(slot, state);
         accumulate_synthesis_polyphase(state, &mut windowed, pcm_slot);
     }
     Ok(())
@@ -668,6 +679,19 @@ pub fn synthesise_ac4_pcm(
     pcm: &mut [f32],
 ) -> Result<(), QmfError> {
     synthesise(slots, state, pcm)?;
+    for sample in pcm {
+        *sample *= AC4_PCM_INTERFACE_GAIN;
+    }
+    Ok(())
+}
+
+/// 快速 Full 对象出口，沿用严格路径的窗、状态和 PCM 增益。
+pub(crate) fn synthesise_fast_ac4_pcm(
+    slots: &[QmfSlot],
+    state: &mut QmfSynthesisState,
+    pcm: &mut [f32],
+) -> Result<(), QmfError> {
+    synthesise_with(slots, state, pcm, fast::synthesis)?;
     for sample in pcm {
         *sample *= AC4_PCM_INTERFACE_GAIN;
     }
@@ -1038,7 +1062,7 @@ mod tests {
         }
     }
 
-    fn deterministic_slots(count: usize) -> Vec<QmfSlot> {
+    pub(super) fn deterministic_slots(count: usize) -> Vec<QmfSlot> {
         let values = deterministic_signal(count * 2 * SUBBANDS);
         let mut slots = vec![QmfSlot::zero(); count];
         for (index, slot) in slots.iter_mut().enumerate() {
@@ -1051,7 +1075,7 @@ mod tests {
     }
 
     /// `Pseudocode 66` 合成调制的逐行定义式，作为候选实现的测试 oracle。
-    fn modulate_synthesis_slot_direct(slot: &QmfSlot, state: &mut QmfSynthesisState) {
+    pub(super) fn modulate_synthesis_slot_direct(slot: &QmfSlot, state: &mut QmfSynthesisState) {
         for n in 0..FOLDED {
             let mut sum = 0.0f64;
             for sb in 0..SUBBANDS {

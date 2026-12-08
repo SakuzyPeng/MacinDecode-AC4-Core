@@ -96,6 +96,10 @@ impl From<InspectMetadataDetail> for MetadataDetail {
 /// Arguments for `export-objects-pcm`.
 #[derive(Debug, Args)]
 pub(crate) struct ExportObjectsPcmArgs {
+    /// A-JOC Full DSP implementation (bit-exact or fast).
+    #[cfg(feature = "audio-decode")]
+    #[arg(long, default_value = "bit-exact")]
+    pub ajoc_full_dsp: macindecode_ac4_scene::AjocFullDsp,
     /// MP4/M4A or raw AC-4 input.
     pub input: PathBuf,
 
