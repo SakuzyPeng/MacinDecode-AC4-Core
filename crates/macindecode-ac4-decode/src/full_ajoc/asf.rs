@@ -9,7 +9,7 @@ use crate::{
     asf::{
         MAX_SFB, MAX_WINDOWS,
         imdct::{
-            frame::{ChannelSynthesis, FrameSynthesisError, synthesize},
+            frame::{ChannelSynthesis, FrameSynthesisError, synthesize_with_dsp},
             transform::ImdctWorkspace,
         },
         reconstruct::{ReconstructError, scale_factors, scale_spectrum, ungroup_spectrum},
@@ -577,6 +577,14 @@ impl FullAjocAsfDecoder {
         &'decoder mut self,
         input: FullAjocAsfFrameInput<'_>,
     ) -> Result<DecodedFullAjocAsfFrame<'decoder>, FullAjocAsfError> {
+        self.decode_frame_with_dsp(input, false)
+    }
+
+    pub(super) fn decode_frame_with_dsp<'decoder>(
+        &'decoder mut self,
+        input: FullAjocAsfFrameInput<'_>,
+        fast_fft: bool,
+    ) -> Result<DecodedFullAjocAsfFrame<'decoder>, FullAjocAsfError> {
         self.last_observation = None;
         if let Err(failure) = self.prepare_substream(input.substream_index, input.frame_length) {
             self.reset_substream(input.substream_index);
@@ -601,7 +609,7 @@ impl FullAjocAsfDecoder {
                 },
             ));
         };
-        let channels = match drive_frame(state, workspace, input) {
+        let channels = match drive_frame(state, workspace, input, fast_fft) {
             Ok(channels) => channels,
             Err(failure) => {
                 state.reset();
@@ -652,6 +660,7 @@ fn drive_frame(
     state: &mut FullAjocAsfSubstreamState,
     workspace: &mut FullAjocAsfWorkspace,
     input: FullAjocAsfFrameInput<'_>,
+    fast_fft: bool,
 ) -> Result<usize, FullAjocAsfError> {
     if input.elements.len() > MAX_CHANNEL_ELEMENTS {
         return Err(error(
@@ -882,12 +891,13 @@ fn drive_frame(
                     },
                 )
             })?;
-            synthesize(
+            synthesize_with_dsp(
                 synthesis,
                 ungrouped,
                 layout,
                 workspace.imdct.as_mut(),
                 target,
+                fast_fft,
             )
             .map_err(|source| {
                 error(

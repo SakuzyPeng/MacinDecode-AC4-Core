@@ -2235,11 +2235,14 @@ impl FullAjocDecoder {
         };
         let context = syntax_frame.context();
         let frame_length = context.params.context.frame_len_base;
-        let mut asf_frame = match asf.decode_frame(FullAjocAsfFrameInput {
-            elements: syntax_frame.elements(),
-            frame_length,
-            substream_index,
-        }) {
+        let mut asf_frame = match asf.decode_frame_with_dsp(
+            FullAjocAsfFrameInput {
+                elements: syntax_frame.elements(),
+                frame_length,
+                substream_index,
+            },
+            workspace.fast_full_dsp && mode == FullAjocDecodeMode::RequireFull,
+        ) {
             Ok(decoded) => decoded,
             Err(error) => {
                 syntax_frame.reset_state();
@@ -3192,8 +3195,7 @@ fn synthesise_object_outputs(
     })?;
 
     if reuse_first_object || drive.fast_full_dsp {
-        // 控制预热把同一张零 QMF 帧广播给全部对象；它不进入稳态性能路径，保留
-        // 标量实现可避免为广播形状另建一份描述数组。
+        // 预热时向全部对象广播零 QMF。快速模式逐路使用复 FFT，并沿用相同的 LFE 落点。
         for slot in 0..channels {
             let source = topology.source(slot).ok_or_else(|| {
                 FullAjocDecodeError::object_shape(format!(

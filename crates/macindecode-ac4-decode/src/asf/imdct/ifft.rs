@@ -214,13 +214,20 @@ fn roots_for_row(row: usize) -> Option<&'static [[f32; 2]]> {
 pub(crate) fn inverse<'a>(
     input: &'a mut [Complex64],
     workspace: &'a mut IfftWorkspace,
+    fast_radix4: bool,
 ) -> Result<IfftOutput<'a>, IfftError> {
     let length = input.len();
     let (plan, row) = IfftPlan::selected(length).ok_or(IfftError::UnsupportedLength { length })?;
     let roots = roots_for_row(row).ok_or(IfftError::UnsupportedLength { length })?;
     debug_assert_eq!(roots.len(), length);
 
-    let location = stockham_ifft(plan, input, &mut workspace.scratch[..length], roots);
+    let location = stockham_ifft(
+        plan,
+        input,
+        &mut workspace.scratch[..length],
+        roots,
+        fast_radix4,
+    );
     Ok(match location {
         OutputBuffer::Input => IfftOutput::Input(input),
         OutputBuffer::Scratch => IfftOutput::Scratch(&workspace.scratch[..length]),
@@ -281,21 +288,62 @@ fn stockham_stage<R: RootTable + ?Sized>(
     }
 }
 
+/// 正号四点 DFT：偶支和、差及奇支和、差各只计算一次。
+/// 保留混合基 Stockham 的输出地址和跨级旋转，复用全部十五档根表。
+fn radix4_stage<R: RootTable + ?Sized>(
+    source: &[Complex64],
+    destination: &mut [Complex64],
+    roots: &R,
+    before: usize,
+) {
+    let stride = source.len() / 4;
+    let sections = stride / before;
+    for section in 0..sections {
+        for position in 0..before {
+            let i = section * before + position;
+            let k = position * sections;
+            let a = source[i];
+            let b = source[i + stride].mul(roots.root(k));
+            let c = source[i + 2 * stride].mul(roots.root(2 * k));
+            let d = source[i + 3 * stride].mul(roots.root(3 * k));
+            let even_sum = a.add(c);
+            let odd_sum = b.add(d);
+            let even_difference = Complex64::new(a.re - c.re, a.im - c.im);
+            let rotated_odd = Complex64::new(d.im - b.im, b.re - d.re);
+            let out = 4 * section * before + position;
+            destination[out] = even_sum.add(odd_sum);
+            destination[out + before] = even_difference.add(rotated_odd);
+            destination[out + 2 * before] =
+                Complex64::new(even_sum.re - odd_sum.re, even_sum.im - odd_sum.im);
+            destination[out + 3 * before] = Complex64::new(
+                even_difference.re - rotated_odd.re,
+                even_difference.im - rotated_odd.im,
+            );
+        }
+    }
+}
+
 fn stockham_ifft<R: RootTable + ?Sized>(
     plan: IfftPlan,
     input: &mut [Complex64],
     scratch: &mut [Complex64],
     roots: &R,
+    fast_radix4: bool,
 ) -> OutputBuffer {
     let mut before = 1;
     let mut source_is_input = true;
 
     for &radix in plan.factors() {
         let radix = usize::from(radix);
-        if source_is_input {
-            stockham_stage(input, scratch, roots, before, radix);
+        let (source, destination) = if source_is_input {
+            (&*input, &mut *scratch)
         } else {
-            stockham_stage(scratch, input, roots, before, radix);
+            (&*scratch, &mut *input)
+        };
+        if fast_radix4 && radix == 4 {
+            radix4_stage(source, destination, roots, before);
+        } else {
+            stockham_stage(source, destination, roots, before, radix);
         }
         before *= radix;
         source_is_input = !source_is_input;
@@ -421,13 +469,32 @@ mod tests {
     }
 
     #[test]
+    fn radix4_butterflies_match_mixed_radix_on_all_lengths() {
+        let mut workspace = IfftWorkspace::new();
+        for &n in &TRANSFORM_LENGTHS_48 {
+            let length = usize::from(n) / 2;
+            let mut direct = [Complex64::ZERO; MAX_IFFT_LEN];
+            deterministic_signal(&mut direct[..length]);
+            let mut fast = direct;
+            let reference = inverse(&mut direct[..length], &mut workspace, false)
+                .unwrap()
+                .as_slice()
+                .to_vec();
+            let actual = inverse(&mut fast[..length], &mut workspace, true).unwrap();
+            for (a, b) in actual.as_slice().iter().zip(reference) {
+                assert!((a.re - b.re).abs().max((a.im - b.im).abs()) < 1e-11);
+            }
+        }
+    }
+
+    #[test]
     fn inverse_rejects_lengths_outside_the_ac4_table_without_mutating_input() {
         let mut workspace = IfftWorkspace::new();
         for length in [0, 1, 30, 1000, MAX_IFFT_LEN + 1] {
             let mut input = [Complex64::new(7.0, -3.0); MAX_IFFT_LEN + 1];
             let before = input;
             assert_eq!(
-                inverse(&mut input[..length], &mut workspace).unwrap_err(),
+                inverse(&mut input[..length], &mut workspace, false).unwrap_err(),
                 IfftError::UnsupportedLength { length }
             );
             assert_eq!(input, before, "拒绝 M={length} 不得改写输入");
@@ -468,14 +535,16 @@ mod tests {
             let length = usize::from(transform_length) / 2;
             let mut impulse = [Complex64::ZERO; MAX_IFFT_LEN];
             impulse[0] = ONE;
-            let output = inverse(&mut impulse[..length], &mut workspace).expect("支持的长度");
+            let output =
+                inverse(&mut impulse[..length], &mut workspace, false).expect("支持的长度");
             for (index, &value) in output.as_slice().iter().enumerate() {
                 assert_complex_close(value, ONE, &format!("M={length}, impulse n={index}"));
             }
 
             let mut unit_bin = [Complex64::ZERO; MAX_IFFT_LEN];
             unit_bin[1] = ONE;
-            let output = inverse(&mut unit_bin[..length], &mut workspace).expect("支持的长度");
+            let output =
+                inverse(&mut unit_bin[..length], &mut workspace, false).expect("支持的长度");
             let row = row_of_ifft_length(length).expect("有行");
             for (index, (&actual, root)) in output
                 .as_slice()
@@ -512,6 +581,7 @@ mod tests {
                     &mut input[..length],
                     &mut scratch[..length],
                     &roots[..length],
+                    false,
                 );
                 for (index, (&actual, &reference)) in
                     result(location, &input[..length], &scratch[..length])
@@ -551,7 +621,7 @@ mod tests {
                 &mut expected[..length],
             );
 
-            let output = inverse(&mut input[..length], &mut workspace).expect("支持的长度");
+            let output = inverse(&mut input[..length], &mut workspace, false).expect("支持的长度");
             for (&actual, &reference) in output.as_slice().iter().zip(expected.iter()) {
                 let error =
                     Complex64::new(actual.re - reference.re, actual.im - reference.im).abs();
@@ -608,8 +678,13 @@ mod tests {
             let started = std::time::Instant::now();
             for _ in 0..iterations {
                 input[..length].copy_from_slice(&seed[..length]);
-                let location =
-                    stockham_ifft(plan, &mut input[..length], &mut scratch[..length], roots);
+                let location = stockham_ifft(
+                    plan,
+                    &mut input[..length],
+                    &mut scratch[..length],
+                    roots,
+                    false,
+                );
                 std::hint::black_box(result(location, &input[..length], &scratch[..length]));
             }
             total += started.elapsed();

@@ -167,11 +167,22 @@ fn right_window_value(shape: WindowShape, taper: &[f32], position: usize) -> f64
 /// 对一个块执行 IMDCT 与重叠相加，输出 `N` 个 PCM 样本。
 ///
 /// `lines` 是 `5.5.2.1` 的 `s_IMDCT,ch`，其长度即块长 `N`。
+#[cfg(test)]
 pub(crate) fn transform(
     lines: &[f32],
     workspace: &mut ImdctWorkspace,
     overlap: &mut OverlapBuffer,
     pcm: &mut [f32],
+) -> Result<(), ImdctError> {
+    transform_with_dsp(lines, workspace, overlap, pcm, false)
+}
+
+pub(crate) fn transform_with_dsp(
+    lines: &[f32],
+    workspace: &mut ImdctWorkspace,
+    overlap: &mut OverlapBuffer,
+    pcm: &mut [f32],
+    fast_fft: bool,
 ) -> Result<(), ImdctError> {
     let length = lines.len();
     if pcm.len() != length {
@@ -222,7 +233,7 @@ pub(crate) fn transform(
     }
 
     // Step 3：`N/2` 点复数 IFFT，正号且不归一化。
-    let transformed = ifft::inverse(&mut prerotated[..half], ifft)?;
+    let transformed = ifft::inverse(&mut prerotated[..half], ifft, fast_fft)?;
     let transformed = transformed.as_slice();
 
     // Step 4：后旋转并除以 `N`；归一化只在这里出现一次。

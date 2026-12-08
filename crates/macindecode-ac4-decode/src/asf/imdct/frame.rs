@@ -123,6 +123,17 @@ pub fn synthesize(
     workspace: &mut ImdctWorkspace,
     pcm: &mut [f32],
 ) -> Result<(), FrameSynthesisError> {
+    synthesize_with_dsp(state, ungrouped, layout, workspace, pcm, false)
+}
+
+pub(crate) fn synthesize_with_dsp(
+    state: &mut ChannelSynthesis,
+    ungrouped: &[f32],
+    layout: &AsfWindowLayout,
+    workspace: &mut ImdctWorkspace,
+    pcm: &mut [f32],
+    fast_fft: bool,
+) -> Result<(), FrameSynthesisError> {
     let frame = usize::from(state.overlap.frame_length());
     if pcm.len() != frame {
         return Err(FrameSynthesisError::OutputLengthMismatch {
@@ -163,7 +174,7 @@ pub fn synthesize(
         };
         #[cfg(all(test, feature = "audio-decode"))]
         observed_blocks.push((offset, target.len(), state.previous_block_length()));
-        transform::transform(lines, workspace, &mut state.overlap, target)
+        transform::transform_with_dsp(lines, workspace, &mut state.overlap, target, fast_fft)
             .map_err(|error| FrameSynthesisError::Block { window, error })?;
         offset = end;
     }
