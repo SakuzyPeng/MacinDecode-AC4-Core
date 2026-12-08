@@ -327,6 +327,7 @@ dependencies = [
  "clap",
  "macindecode-ac4-bitstream",
  "macindecode-ac4-decode",
+ "macindecode-ac4-metadata",
  "macindecode-ac4-mp4",
  "macindecode-ac4-scene",
  "serde",

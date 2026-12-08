@@ -4,8 +4,10 @@
 //! 以及生成可复核的性能 JSON。容器读取、JSON 和报告整理都不进入计时区。
 
 pub mod compare;
+mod frame_clock;
+use frame_clock::FrameClock;
 
-use macindecode_ac4_bitstream::{Ac4Toc, SyncFrameIter};
+use macindecode_ac4_bitstream::SyncFrameIter;
 use macindecode_ac4_mp4::{Ac4Mp4, Ac4Mp4Error};
 use macindecode_ac4_scene::{
     Ac4DecoderConfig, Ac4DecoderSession, AccessUnit, AccessUnitContext, AjocFullDsp, DecodeMode,
@@ -125,6 +127,7 @@ struct AccessUnitDescriptor {
     range: Range<usize>,
     context: AccessUnitContext,
     codec_samples: u32,
+    output_samples: u32,
 }
 
 #[derive(Debug)]
@@ -134,6 +137,7 @@ pub struct PreparedCase {
     access_units: Vec<AccessUnitDescriptor>,
     sample_rate: u32,
     codec_samples: u64,
+    output_samples: u64,
     presentation: PresentationSelection,
 }
 
@@ -160,8 +164,10 @@ impl PreparedCase {
 
     fn parse(key: String, data: Vec<u8>, presentation: PresentationSelection) -> PerfResult<Self> {
         let (sample_rate, access_units) = match data.as_slice() {
-            [0xac, 0x40 | 0x41, ..] => parse_sync_access_units(&data)?,
-            _ => parse_mp4_access_units(&data)?,
+            [0xac, 0x40 | 0x41, ..] => {
+                parse_sync_access_units(&data, |raw| FrameClock::parse(raw, presentation))?
+            }
+            _ => parse_mp4_access_units(&data, presentation)?,
         };
         if access_units.is_empty() {
             return Err(format!("benchmark input {key:?} has no AC-4 access units"));
@@ -171,12 +177,18 @@ impl PreparedCase {
                 .checked_add(u64::from(access_unit.codec_samples))
                 .ok_or_else(|| format!("codec sample count overflows for {key:?}"))
         })?;
+        let output_samples = access_units.iter().try_fold(0u64, |total, unit| {
+            total
+                .checked_add(u64::from(unit.output_samples))
+                .ok_or_else(|| format!("output sample count overflows for {key:?}"))
+        })?;
         Ok(Self {
             key,
             data,
             access_units,
             sample_rate,
             codec_samples,
+            output_samples,
             presentation,
         })
     }
@@ -199,6 +211,11 @@ impl PreparedCase {
     #[must_use]
     pub const fn codec_samples(&self) -> u64 {
         self.codec_samples
+    }
+
+    #[must_use]
+    pub const fn output_samples(&self) -> u64 {
+        self.output_samples
     }
 
     #[must_use]
@@ -369,6 +386,7 @@ pub struct WorstAccessUnitTiming {
     /// 预解析 MP4 sample table 中从零起的 access-unit 索引。
     pub access_unit_index: u64,
     pub codec_samples: u32,
+    pub output_samples: u32,
     pub latency_ns: u64,
     pub budget_ns: f64,
     pub deadline_ratio: f64,
@@ -395,6 +413,7 @@ pub struct TimingCaseReport {
     pub sample_rate_hz: u32,
     pub access_units: u64,
     pub codec_samples_per_pass: u64,
+    pub output_samples_per_pass: u64,
     pub cold_first_au: LatencySummary,
     pub steady: SteadyTiming,
 }
@@ -405,6 +424,7 @@ struct TimedAccessUnit {
     access_unit_index: u64,
     latency_ns: u64,
     codec_samples: u32,
+    output_samples: u32,
 }
 
 #[derive(Debug)]
@@ -468,6 +488,7 @@ pub fn run_timing_case(
                 access_unit_index: descriptor.context.index(),
                 latency_ns: elapsed,
                 codec_samples: descriptor.codec_samples,
+                output_samples: descriptor.output_samples,
             });
         }
         passes = passes
@@ -489,7 +510,7 @@ pub fn run_timing_case(
         u64::try_from(measured.len()).map_err(|_| "timing call count exceeds u64".to_owned())?;
     let total_decode_ns_u64 = u64::try_from(total_decode_ns)
         .map_err(|_| "total timing duration exceeds u64 nanoseconds".to_owned())?;
-    let decoded_samples = u128::from(prepared.codec_samples)
+    let decoded_samples = u128::from(prepared.output_samples)
         .checked_mul(u128::from(passes))
         .ok_or_else(|| "decoded sample count overflows".to_owned())?;
     let realtime_factor = decoded_samples as f64 * NANOS_PER_SECOND as f64
@@ -506,6 +527,7 @@ pub fn run_timing_case(
         access_units: u64::try_from(prepared.access_unit_count())
             .map_err(|_| "access-unit count exceeds u64".to_owned())?,
         codec_samples_per_pass: prepared.codec_samples,
+        output_samples_per_pass: prepared.output_samples,
         cold_first_au: latency_summary(&mut cold)?,
         steady: SteadyTiming {
             passes,
@@ -533,10 +555,10 @@ fn deadline_summary(measured: &[TimedAccessUnit], sample_rate: u32) -> PerfResul
     let mut worst_ratio = 0.0f64;
     let mut worst_access_units = Vec::with_capacity(measured.len());
     for item in measured {
-        if item.codec_samples == 0 {
-            return Err("cannot summarize an AU with zero codec samples".to_owned());
+        if item.output_samples == 0 {
+            return Err("cannot summarize an AU with zero output samples".to_owned());
         }
-        let budget_numerator = u128::from(item.codec_samples)
+        let budget_numerator = u128::from(item.output_samples)
             .checked_mul(NANOS_PER_SECOND)
             .ok_or_else(|| "AU deadline numerator overflows".to_owned())?;
         let elapsed_scaled = u128::from(item.latency_ns)
@@ -549,7 +571,7 @@ fn deadline_summary(measured: &[TimedAccessUnit], sample_rate: u32) -> PerfResul
                 .ok_or_else(|| "deadline miss count overflows u64".to_owned())?;
         }
         let budget_ns =
-            item.codec_samples as f64 * NANOS_PER_SECOND as f64 / f64::from(sample_rate);
+            item.output_samples as f64 * NANOS_PER_SECOND as f64 / f64::from(sample_rate);
         let deadline_ratio = item.latency_ns as f64 / budget_ns;
         validate_finite("AU budget_ns", budget_ns)?;
         validate_finite("AU deadline_ratio", deadline_ratio)?;
@@ -558,6 +580,7 @@ fn deadline_summary(measured: &[TimedAccessUnit], sample_rate: u32) -> PerfResul
             pass_index: item.pass_index,
             access_unit_index: item.access_unit_index,
             codec_samples: item.codec_samples,
+            output_samples: item.output_samples,
             latency_ns: item.latency_ns,
             budget_ns,
             deadline_ratio,
@@ -727,6 +750,7 @@ pub struct AllocationCaseReport {
     pub sample_rate_hz: u32,
     pub access_units: u64,
     pub codec_samples: u64,
+    pub output_samples: u64,
     pub stats: AllocationStatsReport,
     pub allocation_free: bool,
     pub heap_operation_free: bool,
@@ -789,6 +813,7 @@ pub struct ProfileResult {
     pub sample_rate_hz: u32,
     pub access_units_per_pass: u64,
     pub codec_samples_per_pass: u64,
+    pub output_samples_per_pass: u64,
     pub duration_ns: u64,
     pub passes: u64,
     pub access_unit_calls: u64,
@@ -1059,25 +1084,23 @@ fn command_output(program: &str, args: &[&str]) -> Option<String> {
     (!trimmed.is_empty()).then(|| trimmed.to_owned())
 }
 
-fn parse_sync_access_units(data: &[u8]) -> PerfResult<(u32, Vec<AccessUnitDescriptor>)> {
+fn parse_sync_access_units(
+    data: &[u8],
+    frame_clock: impl Fn(&[u8]) -> PerfResult<FrameClock>,
+) -> PerfResult<(u32, Vec<AccessUnitDescriptor>)> {
     let mut sample_rate = None;
     let mut start_sample = 0i64;
     let mut units = Vec::new();
     for item in SyncFrameIter::new(data) {
         let frame = item.map_err(|error| error.to_string())?;
-        let toc = Ac4Toc::parse(frame.raw_frame).map_err(|error| error.to_string())?;
-        let rate = toc
-            .base_sampling_frequency_hz()
-            .ok_or("unsupported sample rate")?;
+        let clock = frame_clock(frame.raw_frame)?;
+        let rate = clock.rate;
         if sample_rate
             .replace(rate)
             .is_some_and(|previous| previous != rate)
         {
             return Err("benchmark input changes sample rate".into());
         }
-        let samples = toc
-            .codec_frame_len_base(1)
-            .ok_or("unsupported frame length")?;
         let range = data
             .subslice_range(frame.raw_frame)
             .ok_or("invalid sync frame range")?;
@@ -1088,16 +1111,20 @@ fn parse_sync_access_units(data: &[u8]) -> PerfResult<(u32, Vec<AccessUnitDescri
         units.push(AccessUnitDescriptor {
             range: range.into(),
             context,
-            codec_samples: u32::from(samples),
+            codec_samples: u32::from(clock.codec),
+            output_samples: u32::from(clock.output),
         });
         start_sample = start_sample
-            .checked_add(i64::from(samples))
+            .checked_add(i64::from(clock.output))
             .ok_or("sync frame timeline overflow")?;
     }
     Ok((sample_rate.ok_or("empty sync stream")?, units))
 }
 
-fn parse_mp4_access_units(data: &[u8]) -> PerfResult<(u32, Vec<AccessUnitDescriptor>)> {
+fn parse_mp4_access_units(
+    data: &[u8],
+    presentation: PresentationSelection,
+) -> PerfResult<(u32, Vec<AccessUnitDescriptor>)> {
     let source = Ac4Mp4::parse(data).map_err(|error| match error {
         Ac4Mp4Error::MissingBox { box_type } if box_type == *b"moov" => {
             "MP4 has no moov box".to_owned()
@@ -1124,14 +1151,7 @@ fn parse_mp4_access_units(data: &[u8]) -> PerfResult<(u32, Vec<AccessUnitDescrip
         return Err("benchmark input has multiple discontiguous media edits".to_owned());
     }
 
-    let sample_rate = source.dsi().base_sampling_frequency.hz();
-    let priming = timeline
-        .priming_samples(sample_rate)
-        .map_err(|error| error.to_string())?;
-    let presentation_shift = timeline
-        .presentation_sample_shift(sample_rate)
-        .map_err(|error| error.to_string())?;
-
+    let mut media_clock = None;
     let capacity = usize::try_from(source.sample_count())
         .map_err(|_| "MP4 sample count exceeds usize".to_owned())?;
     let mut access_units = Vec::with_capacity(capacity);
@@ -1141,16 +1161,25 @@ fn parse_mp4_access_units(data: &[u8]) -> PerfResult<(u32, Vec<AccessUnitDescrip
             other => format!("invalid MP4 sample: {other}"),
         })?;
         let info = access_unit.info;
-        let toc = Ac4Toc::parse(access_unit.payload)
-            .map_err(|error| format!("cannot parse AC-4 TOC for sample {}: {error}", info.index))?;
-        let codec_samples = toc.codec_frame_len_base(1).ok_or_else(|| {
-            format!(
-                "cannot derive codec frame length for MP4 sample {}",
-                info.index
-            )
-        })?;
+        let clock = FrameClock::parse(access_unit.payload, presentation)
+            .map_err(|e| format!("MP4 sample {}: {e}", info.index))?;
+        let (rate, priming, presentation_shift) = match media_clock {
+            Some(previous) => previous,
+            None => *media_clock.insert((
+                clock.rate,
+                timeline
+                    .priming_samples(clock.rate)
+                    .map_err(|e| e.to_string())?,
+                timeline
+                    .presentation_sample_shift(clock.rate)
+                    .map_err(|e| e.to_string())?,
+            )),
+        };
+        if rate != clock.rate {
+            return Err("benchmark input changes sample rate".into());
+        }
         let source_start = timeline
-            .media_time_samples(info.composition_time, sample_rate)
+            .media_time_samples(info.composition_time, clock.rate)
             .map_err(|error| error.to_string())?;
         let mut context = AccessUnitContext::new(u64::from(info.index))
             .with_source_sample_start(source_start)
@@ -1165,15 +1194,24 @@ fn parse_mp4_access_units(data: &[u8]) -> PerfResult<(u32, Vec<AccessUnitDescrip
         access_units.push(AccessUnitDescriptor {
             range: access_unit.range,
             context,
-            codec_samples: u32::from(codec_samples),
+            codec_samples: u32::from(clock.codec),
+            output_samples: u32::from(clock.output),
         });
     }
-    Ok((sample_rate, access_units))
+    Ok((media_clock.ok_or("empty MP4 stream")?.0, access_units))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn header_clock(raw: &[u8]) -> PerfResult<FrameClock> {
+        FrameClock::from_toc(
+            &macindecode_ac4_bitstream::Ac4Toc::parse(raw).map_err(|e| e.to_string())?,
+            false,
+            1,
+        )
+    }
 
     #[test]
     fn sync_inputs_preserve_payload_ranges_and_integer_sample_starts() {
@@ -1182,7 +1220,7 @@ mod tests {
             0xac, 0x40, 0, 3, 0x80, 0x04, 0xb0, 0xac, 0x41, 0xff, 0xff, 0, 0, 3, 0x80, 0x04, 0xb0,
             0, 0,
         ];
-        let (rate, units) = parse_sync_access_units(&data).unwrap();
+        let (rate, units) = parse_sync_access_units(&data, header_clock).unwrap();
         let [first, second] = units.as_slice() else {
             panic!("expected two AUs")
         };
@@ -1193,18 +1231,62 @@ mod tests {
         assert_eq!(second.context.index(), 1);
         assert_eq!(second.context.source_sample_start(), Some(2_048));
         assert_eq!(second.context.presentation_sample_start(), Some(2_048));
-        assert!(parse_sync_access_units(data.get(..18).unwrap()).is_err());
+        assert!(parse_sync_access_units(data.get(..18).unwrap(), header_clock).is_err());
     }
 
     #[test]
     fn sync_inputs_reject_reserved_frame_rate_and_rate_changes() {
-        assert!(parse_sync_access_units(&[0xac, 0x40, 0, 3, 0x80, 0x07, 0xb0]).is_err());
+        assert!(
+            parse_sync_access_units(&[0xac, 0x40, 0, 3, 0x80, 0x07, 0xb0], header_clock).is_err()
+        );
         let data = [
             0xac, 0x40, 0, 3, 0x80, 0x07, 0x70, 0xac, 0x40, 0, 3, 0x80, 0x03, 0x70,
         ];
         assert_eq!(
-            parse_sync_access_units(&data).unwrap_err(),
+            parse_sync_access_units(&data, header_clock).unwrap_err(),
             "benchmark input changes sample rate"
+        );
+    }
+
+    #[test]
+    fn selected_24_fps_native_and_ajoc_presentations_use_their_output_clock() {
+        // 48 kHz，两个 presentation 分别引用 group 0 (A-JOC) 和 group 1 (stereo)。
+        // 三个空的 substream 只用于 TOC 预读。第二个 AU 检查累积时钟。
+        let raw = [
+            0x80, 0x04, 0x68, 0x20, 0, 0, 0x24, 0, 0, 0x44, 0xa4, 8, 0x25, 0x5c, 0x66, 0, 0, 0, 0,
+        ];
+        let sync = [[0xac, 0x40, 0, 19].as_slice(), &raw].concat();
+        let data = sync.repeat(2);
+        for (index, output) in [(0, 1920u32), (1, 2000)] {
+            let case = PreparedCase::parse(
+                "24fps".into(),
+                data.clone(),
+                PresentationSelection::Index(index),
+            )
+            .unwrap();
+            let unit = case.access_units.last().unwrap();
+            assert_eq!(unit.context.source_sample_start(), Some(i64::from(output)));
+            assert_eq!(
+                unit.context.presentation_sample_start(),
+                Some(i64::from(output))
+            );
+            assert_eq!(
+                (case.codec_samples(), case.output_samples()),
+                (3840, 2 * u64::from(output))
+            );
+            let measured = [TimedAccessUnit {
+                pass_index: 0,
+                access_unit_index: 1,
+                latency_ns: 41_000_000,
+                codec_samples: unit.codec_samples,
+                output_samples: unit.output_samples,
+            }];
+            let budget = deadline_summary(&measured, case.sample_rate()).unwrap();
+            assert_eq!(budget.misses, u64::from(index == 0));
+        }
+        assert!(
+            PreparedCase::parse("ambiguous".into(), data, PresentationSelection::AutoUnique)
+                .is_err()
         );
     }
 
@@ -1275,6 +1357,7 @@ mod tests {
                 access_unit_index: u64::from(100 + index),
                 latency_ns: u64::from(index + 1) * 1_000_000,
                 codec_samples: 1,
+                output_samples: 1,
             })
             .collect();
         let summary = deadline_summary(&measured, 1_000).expect("valid deadline samples");
@@ -1309,6 +1392,7 @@ mod tests {
             access_unit_index: 0,
             latency_ns: 1,
             codec_samples: 0,
+            output_samples: 0,
         }];
         assert!(deadline_summary(&zero_samples, 48_000).is_err());
     }
@@ -1429,6 +1513,7 @@ Total number in stack (recursive counted multiple, when >=5):
             sample_rate_hz: 48_000,
             access_units_per_pass: 143,
             codec_samples_per_pass: 292_864,
+            output_samples_per_pass: 292_864,
             duration_ns: 30_000_000_000,
             passes: 24,
             access_unit_calls: 3_432,
@@ -1506,6 +1591,7 @@ Total number in stack (recursive counted multiple, when >=5):
                 pass_index: 0,
                 access_unit_index: 7,
                 codec_samples: 2_048,
+                output_samples: 2_048,
                 latency_ns: 1,
                 budget_ns: 42_666_666.666_666_664,
                 deadline_ratio: 0.5,

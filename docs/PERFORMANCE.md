@@ -87,6 +87,8 @@ timing 对每个组合执行 20 次全新 Session 的首 AU 测量；随后完�
 AU 使用固定常数。每个案例另按预算占用保存最差的 8 个 AU，包含零基 pass/AU 索引、延迟、
 预算、占用比和 miss 标志；排序与 JSON 整理均在计时区外。
 
+当前计时报告保留内部帧长 `codec_samples`，另列 Scene 实际输出的 `output_samples`。原生声道与 IMS 的同步帧起点、实时倍数、每样本耗时和超时预算均按外部输出时钟计算。例如 48 kHz、24 fps 时，每 AU 的内部帧长为 1,920，输出为 2,000 个样本。
+
 allocation 使用 `stats_alloc 0.1.10` 的独立构建。每个组合先完整预热并 `reset`，再统计一个完整
 pass；统计构建的执行时间不作为 timing 数据。所有 Session 都关闭 core-band diagnostics。
 

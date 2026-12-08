@@ -55,6 +55,7 @@ pub mod huffman;
 pub mod native;
 #[cfg(feature = "audio-decode")]
 mod native_syntax;
+pub mod output_rate;
 #[cfg(feature = "metadata-decode")]
 pub mod substream_audio;
 #[cfg(all(test, feature = "metadata-decode"))]

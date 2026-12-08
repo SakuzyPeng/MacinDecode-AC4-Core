@@ -424,6 +424,7 @@ fn measure_allocations(
         access_units: u64::try_from(prepared.access_unit_count())
             .map_err(|_| "access-unit count exceeds u64".to_owned())?,
         codec_samples: prepared.codec_samples(),
+        output_samples: prepared.output_samples(),
         allocation_free: stats.allocation_free(),
         heap_operation_free: stats.heap_operation_free(),
         stats,
@@ -499,6 +500,7 @@ fn run_profile(args: ProfileArgs) -> PerfResult<()> {
         access_units_per_pass: u64::try_from(prepared.access_unit_count())
             .map_err(|_| "profile access-unit count exceeds u64".to_owned())?,
         codec_samples_per_pass: prepared.codec_samples(),
+        output_samples_per_pass: prepared.output_samples(),
         duration_ns: u64::try_from(elapsed.as_nanos())
             .map_err(|_| "profile duration exceeds u64 nanoseconds".to_owned())?,
         passes,
