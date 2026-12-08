@@ -14,7 +14,7 @@ struct Energy {
     error: f64,
     reference_peak: f64,
     peak: f64,
-    peak_sample: usize,
+    peak_sample: u64,
 }
 
 #[allow(
@@ -41,10 +41,21 @@ impl Energy {
             energy.reference_peak = energy.reference_peak.max(a.abs());
             if delta > energy.peak {
                 energy.peak = delta;
-                energy.peak_sample = index;
+                energy.peak_sample = index as u64;
             }
         }
         Ok(energy)
+    }
+
+    fn append(&mut self, frame: Self) {
+        if frame.peak > self.peak {
+            self.peak = frame.peak;
+            self.peak_sample = self.count + frame.peak_sample;
+        }
+        self.count += frame.count;
+        self.reference += frame.reference;
+        self.error += frame.error;
+        self.reference_peak = self.reference_peak.max(frame.reference_peak);
     }
 
     fn rms_limit_ratio(&self) -> f64 {
@@ -69,11 +80,14 @@ pub struct PlaneReport {
     relative_rms: Option<f64>,
     peak_error: f64,
     peak_au: u64,
-    peak_sample_in_frame: usize,
+    peak_sample_in_au: u64,
     worst_rms_limit_ratio: f64,
     worst_rms_au: u64,
     worst_peak_limit_ratio: f64,
-    failed_frames: u64,
+    worst_peak_au: u64,
+    failed_access_units: u64,
+    #[serde(skip)]
+    pending: Energy,
 }
 
 #[allow(
@@ -81,7 +95,12 @@ pub struct PlaneReport {
     reason = "按有限输入累计 f64 能量并输出归一化 RMS"
 )]
 impl PlaneReport {
-    fn update(&mut self, au: u64, block: Energy) {
+    fn finish_au(&mut self, au: u64) {
+        let block = core::mem::take(&mut self.pending);
+        if block.count == 0 {
+            return;
+        }
+
         self.samples += block.count;
         self.reference_energy += block.reference;
         self.error_energy += block.error;
@@ -91,7 +110,7 @@ impl PlaneReport {
         if block.peak > self.peak_error {
             self.peak_error = block.peak;
             self.peak_au = au;
-            self.peak_sample_in_frame = block.peak_sample;
+            self.peak_sample_in_au = block.peak_sample;
         }
         let rms = block.rms_limit_ratio();
         let peak = block.peak_limit_ratio();
@@ -99,8 +118,11 @@ impl PlaneReport {
             self.worst_rms_limit_ratio = rms;
             self.worst_rms_au = au;
         }
-        self.worst_peak_limit_ratio = self.worst_peak_limit_ratio.max(peak);
-        self.failed_frames += u64::from(rms > 1.0 || peak > 1.0);
+        if peak > self.worst_peak_limit_ratio {
+            self.worst_peak_limit_ratio = peak;
+            self.worst_peak_au = au;
+        }
+        self.failed_access_units += u64::from(rms > 1.0 || peak > 1.0);
     }
 }
 
@@ -137,7 +159,7 @@ impl Accumulator {
                 source: format!("{source:?}"),
                 ..PlaneReport::default()
             });
-        report.update(au, energy);
+        report.pending.append(energy);
         Ok(())
     }
 
@@ -147,6 +169,7 @@ impl Accumulator {
             || a.timeline() != b.timeline()
             || a.presentation() != b.presentation()
             || a.diagnostics() != b.diagnostics()
+            || a.ims_metadata() != b.ims_metadata()
             || a.metadata_updates() != b.metadata_updates()
             || a.oamd_common_states() != b.oamd_common_states()
             || a.objects().len() != b.objects().len()
@@ -242,9 +265,12 @@ pub fn compare(
                 .frame(a, b)
                 .map_err(|error| format!("{}: {error}", prepared.key()))?;
         }
+        for report in accumulator.0.values_mut() {
+            report.finish_au(unit.context.index());
+        }
     }
     let planes: Vec<_> = accumulator.0.into_values().collect();
-    let passed = !planes.is_empty() && planes.iter().all(|p| p.failed_frames == 0);
+    let passed = !planes.is_empty() && planes.iter().all(|p| p.failed_access_units == 0);
     Ok(Comparison {
         ajoc_full_dsp: candidate.config().ajoc_full_dsp().as_str(),
         input: prepared.key.clone(),
@@ -257,6 +283,24 @@ pub fn compare(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn multiple_frames_in_one_au_share_the_sample_axis_and_error_budget() {
+        let mut plane = PlaneReport::default();
+        plane
+            .pending
+            .append(Energy::measure(&[0.0, 0.0], &[0.0, 0.0]).unwrap());
+        plane
+            .pending
+            .append(Energy::measure(&[0.0, 0.0], &[0.0, 0.001]).unwrap());
+        plane.finish_au(19);
+        plane.finish_au(20);
+        assert_eq!(plane.samples, 4);
+        assert_eq!(plane.failed_access_units, 1);
+        assert_eq!((plane.peak_au, plane.peak_sample_in_au), (19, 3));
+        assert_eq!(plane.worst_rms_au, 19);
+        assert_eq!(plane.relative_rms, None);
+    }
 
     #[test]
     fn checks_quiet_planes_at_the_original_gain_and_sample_index() {

@@ -12,7 +12,7 @@ pub(crate) struct ImsInput<'a> {
     pub payloads: &'a [EmdfPayload],
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq)]
 struct Descriptor {
     id: u32,
     config: EmdfPayloadConfig,
@@ -24,7 +24,7 @@ struct Descriptor {
 
 /// 当前源 AU 传输的 IMS 载荷，按物理子流内的码流顺序排列。
 /// 事件在收到时即可读取，包括时间戳落在后续帧的事件与流末 AU。
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq, Eq)]
 pub struct ImsMetadata {
     content: ImsSourceContent,
     source_au: u64,
