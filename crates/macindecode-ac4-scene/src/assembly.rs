@@ -1502,9 +1502,7 @@ fn copy_element_pcm(
                     .planes
                     .first_mut()
                     .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/objects/pcm"))?;
-                item.has_signal = plane
-                    .copy_normalized_from(channel.samples())
-                    .map_err(|_| assembly_error(input, "Ac4SceneFrame/pcm/non_finite"))?;
+                item.has_signal = plane.copy_finite_normalized_from(channel.samples());
                 item.samples_per_plane = expected_samples;
                 object_position = object_position.saturating_add(1);
             }
@@ -1519,8 +1517,7 @@ fn copy_element_pcm(
                     .ok_or_else(|| assembly_error(input, "Ac4SceneFrame/beds/pcm"))?;
                 component.has_signal = component
                     .plane
-                    .copy_normalized_from(channel.samples())
-                    .map_err(|_| assembly_error(input, "Ac4SceneFrame/pcm/non_finite"))?;
+                    .copy_finite_normalized_from(channel.samples());
                 bed_position = bed_position.saturating_add(1);
             }
             (DecodeMode::Core, FullAjocPcmSource::AjocObject(_))

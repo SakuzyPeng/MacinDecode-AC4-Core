@@ -594,11 +594,17 @@ impl PcmPlane {
         if let Some(sample_index) = source.iter().position(|sample| !sample.is_finite()) {
             return Err(NonFinitePcm { sample_index });
         }
+        Ok(self.copy_finite_normalized_from(source))
+    }
+
+    /// 调用方已经验证同一借用切片的全部样本有限。
+    #[cfg(any(feature = "audio-decode", test))]
+    pub(crate) fn copy_finite_normalized_from(&mut self, source: &[f32]) -> bool {
         const INTERNAL_TO_NORMALIZED: f32 = f32::from_bits(0x3800_0000);
         self.samples.clear();
         self.samples
             .extend(source.iter().map(|sample| *sample * INTERNAL_TO_NORMALIZED));
-        Ok(self.samples.iter().any(|sample| *sample != 0.0))
+        self.samples.iter().any(|sample| *sample != 0.0)
     }
 
     /// 当前帧的有效样本。
