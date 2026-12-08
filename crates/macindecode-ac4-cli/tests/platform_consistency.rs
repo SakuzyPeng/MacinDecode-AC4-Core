@@ -571,3 +571,37 @@ fn assert_close_plane(reference: &[f32], candidate: &[f32]) -> bool {
     assert!(delta_peak <= 1e-4 * peak.max(1.0));
     delta_peak > 0.0
 }
+
+#[test]
+fn fast_full_setting_keeps_core_pcm_bit_exact() {
+    let mut strict = FullAjocDecoder::with_full_diagnostics(false);
+    let mut fast = FullAjocDecoder::with_fast_full_dsp();
+    for case in CASES {
+        strict.reset();
+        fast.reset();
+        for index in 0..FRAMES {
+            let frame = fixture::frame(case, index);
+            let core_input = || {
+                let mut au = input(&frame, case, index);
+                au.mode = FullAjocDecodeMode::RequireCore;
+                au
+            };
+            let a = strict.decode_complete_audio_frame(core_input()).unwrap();
+            let b = fast.decode_complete_audio_frame(core_input()).unwrap();
+            let (a, b) = (a.output(), b.output());
+            assert_eq!(a.diagnostic_channels(), 1 + usize::from(case.lfe));
+            assert_eq!(a.diagnostic_channels(), b.diagnostic_channels());
+            for channel in 0..a.diagnostic_channels() {
+                let x = a.diagnostic_channel(channel).unwrap();
+                let y = b.diagnostic_channel(channel).unwrap();
+                assert_eq!(x.source(), y.source());
+                assert!(
+                    x.samples()
+                        .iter()
+                        .map(|v| v.to_bits())
+                        .eq(y.samples().iter().map(|v| v.to_bits()))
+                );
+            }
+        }
+    }
+}

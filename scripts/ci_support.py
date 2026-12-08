@@ -18,6 +18,7 @@ CONSISTENCY_TESTS = {
     "synthetic_pcm_matches_frozen_bits",
     "require_full_objects_match_and_skip_diagnostic",
     "fast_full_preserves_scene_and_per_plane_precision_after_reset",
+    "fast_full_setting_keeps_core_pcm_bit_exact",
     "cli_pcm_matches_engine_and_tracks",
     "fixture_registry_is_complete",
     "history_is_exercised_and_reset_is_exact",
