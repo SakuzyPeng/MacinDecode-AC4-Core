@@ -1,7 +1,6 @@
 //! A-JOC 量化矩阵侧信息的 trace 语料 census。
 //!
-//! 这里记录的是逐物理 substream 的编码分支分布，不参与 DSP。它回答「M6 的真实
-//! 基线究竟覆盖了什么」，不能把未出现的分支解释为规范不允许。
+//! 按物理 substream 记录真实输入覆盖的编码分支。未出现的分支仍可能符合规范。
 
 use super::{Ajoc, AjocObjectControl, AjocObjectMatrix};
 
@@ -91,7 +90,7 @@ impl MatrixPathCensus {
     }
 }
 
-/// `ajoc()` 矩阵语法与 M6 full 支持边界的累积统计。
+/// `ajoc()` 矩阵语法与 Full 解码支持边界的累积统计。
 #[derive(Debug, Default)]
 pub(in crate::trace) struct AjocMatrixCensus {
     substreams: u64,

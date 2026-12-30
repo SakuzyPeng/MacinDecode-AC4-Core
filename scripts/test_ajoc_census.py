@@ -131,7 +131,7 @@ class AjocCensusTests(unittest.TestCase):
             else ("ajoc", sample()),
         )
         self.assertEqual(code, 1)
-        self.assertIn("不允许作为 M6 具名跳过", err)
+        self.assertIn("不允许按名称跳过此编码路径", err)
 
     def test_direct_object_can_never_be_registered_as_a_skip(self):
         code, _, err, _ = self._run_gate(
@@ -144,7 +144,7 @@ class AjocCensusTests(unittest.TestCase):
             update=True,
         )
         self.assertEqual(code, 1)
-        self.assertIn("不允许作为 M6 具名跳过", err)
+        self.assertIn("不允许按名称跳过此编码路径", err)
 
     def test_any_census_difference_fails(self):
         changed = copy.deepcopy(sample())

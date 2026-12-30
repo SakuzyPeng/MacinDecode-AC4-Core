@@ -4,7 +4,7 @@
 //! 最外层，把 `var_channel_element()`、`ajoc()`、`ajoc_dmx_de_data()` 与两处
 //! `oamd_dyndata_single()` 串起来，走完即落到 `audio_size`。
 //!
-//! 这里也是 M3 逐对象位置的出口：按 P2 表 7，`b_ajoc` 为真时逐对象动态数据
+//! 按 P2 表 7，`b_ajoc` 为真时逐对象动态数据
 //! 位于本元素内，排在 `var_channel_element()` 与 `ajoc()` 之后，因此取到它
 //! 必须先具备频谱前端的比特解析能力。
 //!
@@ -61,8 +61,7 @@ pub enum AudioDataError {
     Oamd(OamdError),
     /// `b_static_dmx` 为真，需要 `audio_data_chan()`。
     ///
-    /// 该分支走声道编码的下混，与 A-JOC 的可变声道元素是两条完全不同的路径；
-    /// M2 的探针判定本编码链恒为 `b_static_dmx == 0`，故显式拒绝而非猜测。
+    /// 静态下混使用声道编码，当前仅支持含可变声道元素的动态下混。
     StaticDownmixUnsupported,
     /// 指定解码模式没有可用的 `num_obj_info_blocks`。
     TimingUnavailable {
@@ -1307,7 +1306,7 @@ mod tests {
 
     /// 解出的块可直接交给 `OamdState`，位置在帧内逐块推进。
     ///
-    /// 这是 M3「帧内多次更新」与「逐对象位置」的接口：`oamd_substream()` 与
+    /// `oamd_substream()` 与
     /// `audio_data_ajoc()` 两条路径共用同一套状态延续规则，只是入口不同。
     /// 差分位置必须相对**同一帧内的前一块**推进，若误相对帧首解算，第三块的
     /// 结果就会错。

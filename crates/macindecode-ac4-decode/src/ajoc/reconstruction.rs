@@ -44,7 +44,7 @@ use crate::element_drive::{QmfChannelFrame, empty_channel_frame};
 use alloc::{boxed::Box, vec};
 use core::fmt;
 
-/// M6 标量重建支持的对象数上界。
+/// A-JOC 标量重建支持的对象数上界。
 ///
 /// A-JOC 语法可以声明更多对象；20 是当前真实编码链、CLI full 支持凭证与验证
 /// 矩阵共同冻结的产品边界，不冒充规范上限。

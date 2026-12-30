@@ -221,7 +221,7 @@ impl Ac4SubstreamGroupInfo {
 
             for _ in 0..n_lf_substreams {
                 let position = out.written;
-                // 这一位是整个 M2 的判定点：A-JOC 还是 direct-coded object
+                // b_ajoc 区分 A-JOC 与直接编码对象。
                 let info = if reader.read_flag()? {
                     SubstreamInfo::Ajoc(SubstreamInfoAjoc::parse(
                         reader,

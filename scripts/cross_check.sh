@@ -4,7 +4,7 @@
 #
 #   ./scripts/cross_check.sh <file.m4a>
 #
-# M1/M2/M3/M4 退出门禁要求 ffprobe、Bento4 mp4info 与 MediaInfo 全部可用
+# 交叉检查要求 ffprobe、Bento4 mp4info 与 MediaInfo 全部可用
 # 且关键字段一致。GPAC MP4Box 属于额外核对：安装后同样必须通过。
 #
 # 注意帧数存在两种口径：容器中的 sample 总数，与应用 edit list 后落在
@@ -257,7 +257,7 @@ check "stss/I-frame 不一致" "0" "${OURS_STSS_MISMATCHES}"
 check "sequence 来源变化" "0" "${OURS_SEQUENCE_CHANGES}"
 echo
 
-echo "拓扑自检（M2）："
+echo "拓扑自检"
 row "编码路径" "${OURS_SCENE_PATH}"
 row "对象总数" "${OURS_OBJECTS}"
 check "拓扑解析帧数" "${OURS_FRAMES}" "${OURS_TOPO_PARSED}"
@@ -279,7 +279,7 @@ row "等待随机访问帧" "${OURS_WAITING_RA}"
 check "结束时仍等待随机访问" "0" "${OURS_AWAITING_RA}"
 echo
 
-echo "OAMD 载荷（M3）："
+echo "OAMD 载荷"
 # channel-coded group 按 P2 6.2.1.6 不携带 OAMD substream；对象路径才要求
 # 每帧都能按索引表定位并解析。把 channel-based IMS 强制对齐到总帧数会制造误报。
 if [[ "${OURS_SCENE_PATH}" == "channel_based" ]]; then
@@ -310,7 +310,7 @@ row "ramp_duration 上界" "${OURS_OAMD_MAX_RAMP}"
 row "dyndata_multi 块数" "${OURS_OAMD_DYNDATA}" "依赖前序 ${OURS_OAMD_HISTORY}"
 echo
 
-echo "音频 substream 框架（M4）："
+echo "音频 substream 框架"
 # 按 4.3.4.1 用 audio_size 跳过音频数据直达 metadata，不解码音频。
 # 判定条件是解析后恰好落在 substream 末尾——错一个可变长字段即失败。
 check "音频 substream 定位帧数" "${OURS_FRAMES}" "${OURS_AUD_LOCATED}"
@@ -428,4 +428,4 @@ if (( mismatch > 0 )); then
     echo "结果：${mismatch} 项失败"
     exit 1
 fi
-echo "结果：M1/M2/M3/M4 必需字段全部一致"
+echo "容器、拓扑、OAMD 与音频子流的必需字段全部一致"

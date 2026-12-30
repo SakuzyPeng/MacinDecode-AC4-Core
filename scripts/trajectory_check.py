@@ -4,8 +4,7 @@
     ./scripts/trajectory_check.py vectors/probe_axes_single_object [...]
 
 `case.json` 用 DAMF 约定的有符号归一化坐标声明每个对象的分段位置，码流里
-则是 OAMD 的量化码值。两者之间的轴映射由 `probe_axes_single_object` 标定
-（见实施路线图 M3）：
+则是 OAMD 的量化码值。两者之间的轴映射由 `probe_axes_single_object` 标定，换算如下。
 
     x_code = (x + 1) × 31        x = −1 → 0，  x = +1 → 62
     y_code = (1 − y) × 31        y = +1 → 0，  y = −1 → 62      轴向相反

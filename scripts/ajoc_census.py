@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""冻结真实 A-JOC 媒体的矩阵侧信息覆盖与 M6 full-path 支持凭证。
+"""记录真实 A-JOC 媒体的矩阵语法覆盖范围和 Full 重建支持情况。
 
     ./scripts/ajoc_census.py              # 校验全部已登记和本地发现的媒体
     ./scripts/ajoc_census.py FILE [...]   # 校验指定媒体（仍要求它已登记）
@@ -33,7 +33,7 @@ ALLOWED_NAMED_SKIP_PATHS = frozenset({"channel_based"})
 COMMENT = [
     "A-JOC 矩阵侧信息覆盖基线，由 scripts/ajoc_census.py 维护。",
     "逐媒体冻结数据点、起点/渐变、参数带、粗细量化、稀疏矩阵、频率/时间差分、去相关器和原始码值范围。",
-    "full_support 是进入 M6 full DSP 的唯一支持凭证计数；任一未支持 substream 都使门禁失败。",
+    "full_support 统计支持 Full 重建的音频子流数量。任一子流不受支持时检查失败。",
     "基线只证明现有语料覆盖未意外改变；未出现的分支不因此成为受支持路径。",
     "两条 IMS channel-based 媒体必须按名称和 scene_path 精确跳过，不能以通配规则放行。",
     "编码媒体不入库；默认校验基线声明与本地发现集合的并集，缺失媒体时不运行子集。",
@@ -294,7 +294,7 @@ def main() -> int:
         if actual is None:
             if scene_path not in ALLOWED_NAMED_SKIP_PATHS:
                 print(
-                    f"{name}：scene_path={scene_path} 不允许作为 M6 具名跳过",
+                    f"{name}：scene_path={scene_path} 不允许按名称跳过此编码路径",
                     file=sys.stderr,
                 )
                 failed = True

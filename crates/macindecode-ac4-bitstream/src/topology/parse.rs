@@ -208,8 +208,6 @@ impl SubstreamIndexTable {
 }
 
 /// 一帧内所有 group 共同确定的编码路径。
-///
-/// 这是 M2 要回答的问题：整条编码链究竟产生了什么。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ScenePath {
     /// 全部 group 都是声道编码。
