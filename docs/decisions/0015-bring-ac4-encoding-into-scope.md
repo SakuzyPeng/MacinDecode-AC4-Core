@@ -8,6 +8,12 @@
   [ADR-0007](0007-preprocessed-scene-rust-api-boundary.md) 决策 1 的边界模式；不触动
   ADR-0002–0010 的数值决策，不改变 [ADR-0012](0012-defer-direct-object.md) 的搁置结论
 
+## 实现位置
+
+实验性编码器已在 [MacinEncode-AC4-Core](https://github.com/SakuzyPeng/MacinEncode-AC4-Core) 独立开发。
+编码前的可选对象聚类见 [MacinCluster-Audio-Core](https://github.com/SakuzyPeng/MacinCluster-Audio-Core)。
+下文保留决策时的设计讨论，当前解码工作区不包含编码器。
+
 ## 背景
 
 `docs/ROADMAP.md` 的「不属于当前路线图的事项」第 3 条写着「AC-4 编码器」，README 首屏写着

@@ -9,7 +9,9 @@ Dolby AC-4 object audio decoding core · Rust 2024 · MSRV 1.98 · `unsafe` forb
 AC-4 is Dolby's next-generation audio codec supporting object-based immersive audio (Dolby Atmos). MacinDecode-AC4-Core aims to reconstruct AC-4 bitstreams as **pre-render audio scenes** — containing beds, object PCM, Object Audio Metadata (OAMD), and sample-accurate timelines — for consumption by an external renderer without performing the final render itself.
 
 This project does **not** handle speaker/headphone rendering, loudness management, or Dolby product certification.
-AC-4 encoding is **not available today**: it is within project scope per [ADR-0015](docs/decisions/0015-bring-ac4-encoding-into-scope.md), but implementation has not started, and that scope reaches only an experimental bitstream generator that a reference decoder can decode correctly — not certification or compliance claims.
+
+To create AC-4 bitstreams, use the separate experimental encoder [MacinEncode-AC4-Core](https://github.com/SakuzyPeng/MacinEncode-AC4-Core).
+If a master exceeds the encoder’s object budget, [MacinCluster-Audio-Core](https://github.com/SakuzyPeng/MacinCluster-Audio-Core) can merge objects before encoding.
 
 This is an independent open-source implementation and is not affiliated with, sponsored by,
 or endorsed by Dolby Laboratories. Dolby, Dolby Atmos, and AC-4 are trademarks of their
@@ -157,7 +159,7 @@ MP4 / raw AC-4
     → A-SPX spectral extension (QMF)
     → A-JOC full object reconstruction
     → OAMD timeline
-    → [M5] Ac4SceneFrame     ← Borrowed Core/Full PCM/OAMD scene entry available
+    → Ac4SceneFrame (borrowed PCM and metadata views)
     → External renderer
 ```
 
@@ -206,10 +208,12 @@ For detailed progress, known limitations, and the audio reconstruction support m
 
 ## Related Projects
 
-This project stops at the pre-render scene. Actually rendering its objects and OAMD for listening is left to a downstream player:
+These projects cover master preparation, encoding, playback, and rendering. Clustering and encoding are optional and distributed separately.
 
-| Project | Relationship |
+| Project | Purpose |
 |---|---|
+| [MacinCluster-Audio-Core](https://github.com/SakuzyPeng/MacinCluster-Audio-Core) | Merges objects in ADM BWF or DAMF masters to fit a target count, writes the resulting PCM and metadata, and measures spatial error. |
+| [MacinEncode-AC4-Core](https://github.com/SakuzyPeng/MacinEncode-AC4-Core) | Encodes 48 kHz PCM and object metadata into AC-4, including A-JOC object encoding and `.ac4` or MP4 output. |
 | [MacinDecode Spatial Player](https://github.com/SakuzyPeng/MacinDecode-Spatial-Player) | Downstream desktop player: decodes AC-4 through this repository's Scene API, hands the result to MacinRender ADM Core for loudspeaker / binaural rendering, and shows the objects live in 3D |
 | [MacinRender ADM Core](https://github.com/SakuzyPeng/MacinRender-ADM-Core) | ADM spatial-audio rendering core (loudspeakers, HOA, HRTF binaural); the rendering layer of the player above |
 

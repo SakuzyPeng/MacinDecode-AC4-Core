@@ -681,7 +681,7 @@ direct-object 仍属于 M5，当前没有真实输入与公共场景出口。
 | Channel-based Full | 12 份原生声道共 1,434 AU，11 份 IMS 共 1,381 AU | 原生 ASF/SIMPLE、A-SPX、逆压扩、A-CPL、S-CPL，以及 IMS Lo/Ro 与空间控制头 | 原生低复杂度 Core、其余 codec mode 与 IMS 空间系数仍待验证。部分低码率高频压力向量有数值残差 | [原生声道](NATIVE_CHANNEL_PCM.md) · [IMS](IMS_PCM.md) |
 
 详细证据和规范原因分别保留在[规范可追踪性](SPEC_TRACEABILITY.md)、[测试向量策略](TEST_VECTOR_STRATEGY.md)与
-[core 布局实验记录](experiments/core_decode_layout_observation.json)中。MDCT 声道矩阵修复前后的
+[core 布局实验记录](experiments/core_decode_layout_observation.json)中。
 
 ## 不属于当前路线图的事项
 
@@ -690,8 +690,9 @@ direct-object 仍属于 M5，当前没有真实输入与公共场景出口。
 - 未经验证的所有 profile/version 全覆盖承诺。
 - 把产出码流声称为合规 AC-4。
 
-**AC-4 编码器已按 [ADR-0015](decisions/0015-bring-ac4-encoding-into-scope.md) 从本清单移入
-项目范围，但尚未开始实现。** 范围只到「能被参考解码器正确解出的码流生成器」。语法写侧
-（round-trip：parse → write → 与原始码流逐字节相同）不设前置；音频段须等规范可追踪性第 7 节
-的差分裁决完成，否则未裁决判读会被编解码两侧同时继承。bit writer 与语法写侧、正向 MDCT、
-参数估计层与编码器输入类型的四处归属见该 ADR。自建编码器不进入测试向量生产链。
+## 配套项目
+
+[ADR-0015](decisions/0015-bring-ac4-encoding-into-scope.md) 记录了实验性编码的原始设计。
+编码实现现由独立仓库 [MacinEncode-AC4-Core](https://github.com/SakuzyPeng/MacinEncode-AC4-Core) 维护。
+需要减少母版对象数时，可在编码前使用 [MacinCluster-Audio-Core](https://github.com/SakuzyPeng/MacinCluster-Audio-Core)。
+本仓库继续负责解码、检视和导出，保留独立的测试向量生产链。

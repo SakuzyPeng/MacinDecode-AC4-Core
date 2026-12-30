@@ -9,7 +9,9 @@ Dolby AC-4 原生声道与对象音频解码核心 · Rust 2024 · MSRV 1.98 · 
 AC-4 是 Dolby 的下一代音频编解码器，支持基于对象的沉浸式音频（Dolby Atmos）。MacinDecode-AC4-Core 的目标是在不执行最终渲染的前提下，将 AC-4 码流还原为**渲染前音频场景**——包含 bed、对象 PCM、对象音频元数据（OAMD）和采样级时间线——交给外部渲染器使用。
 
 本项目**不负责**扬声器/耳机渲染、响度管理或 Dolby 产品认证。
-AC-4 编码**当前不提供**：它已按 [ADR-0015](docs/decisions/0015-bring-ac4-encoding-into-scope.md) 纳入项目范围，但尚未开始实现，且范围只到「能被参考解码器正确解出的实验性码流生成器」，不含认证或合规声明。
+
+需要生成 AC-4 码流时，可使用独立的实验性编码器 [MacinEncode-AC4-Core](https://github.com/SakuzyPeng/MacinEncode-AC4-Core)。
+如果母版的对象数超过编码预算，可先用 [MacinCluster-Audio-Core](https://github.com/SakuzyPeng/MacinCluster-Audio-Core) 合并对象，再将精简后的场景交给编码器。
 
 本项目是独立的开源实现，与 Dolby Laboratories 不存在隶属、赞助或认可关系。
 Dolby、Dolby Atmos 与 AC-4 是其各自权利人的商标；文中名称仅用于兼容性说明。
@@ -155,7 +157,7 @@ MP4 / raw AC-4
     → A-SPX 频谱扩展 (QMF)
     → A-JOC full 对象重建
     → OAMD 时间线
-    → [M5] Ac4SceneFrame     ← Core/Full PCM/OAMD 借用场景入口已接入
+    → Ac4SceneFrame（借用的 PCM 与元数据视图）
     → 外部渲染器
 ```
 
@@ -204,10 +206,12 @@ MP4 / raw AC-4
 
 ## 相关项目
 
-本项目止于渲染前场景。把它解出的对象与 OAMD 实际渲染出来、放给人听的，是下游播放器：
+下列项目分别用于母版处理、编码、播放和渲染。聚类和编码工具独立发布，均为可选工具。
 
-| 项目 | 关系 |
+| 项目 | 用途 |
 |---|---|
+| [MacinCluster-Audio-Core](https://github.com/SakuzyPeng/MacinCluster-Audio-Core) | 按目标对象数精简 ADM BWF 或 DAMF 母版，输出合并后的 PCM 与对象元数据，并评估空间误差。 |
+| [MacinEncode-AC4-Core](https://github.com/SakuzyPeng/MacinEncode-AC4-Core) | 将 48 kHz PCM 与对象元数据编码为 AC-4，支持 A-JOC 对象编码及 `.ac4`、MP4 输出。 |
 | [MacinDecode Spatial Player](https://github.com/SakuzyPeng/MacinDecode-Spatial-Player) | 下游桌面播放器：经本仓库 Scene API 解码 AC-4，交给 MacinRender ADM Core 做扬声器／双耳渲染，并实时显示 3D 对象 |
 | [MacinRender ADM Core](https://github.com/SakuzyPeng/MacinRender-ADM-Core) | ADM 空间音频渲染核心（扬声器、HOA、HRTF 双耳），是上述播放器的渲染层 |
 
