@@ -1,0 +1,16 @@
+[package]
+name = "macindecode-ac4-bitstream"
+description = "no_std AC-4 bitstream syntax, topology and metadata parsing"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+documentation = "https://docs.rs/macindecode-ac4-bitstream"
+readme = "README.md"
+keywords = ["ac-4", "audio", "bitstream", "decoder", "no-std"]
+categories = ["multimedia::audio", "parser-implementations", "no-std"]
+include = ["src/**", "README.md", "LICENSE"]
+
+[lints]
+workspace = true

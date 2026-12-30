@@ -1,0 +1,233 @@
+{
+  "comment": [
+    "带宽扩展 PCM 的逐位回归基线，由 scripts/decode_check.py 维护。",
+    "摘要取自 export-aspx-pcm 写出的 WAVE_FORMAT_EXTENSIBLE 32 位浮点 WAVE；",
+    "内容是补上 A-SPX 高频后的下混信号，尚未执行 A-JOC 上混。",
+    "Core PCM 的 2 倍接口因子在 QMF 分析后撤销、终端合成后补回。",
+    "逐路顺序是 Pseudocode 14a 的 A-JOC 输入，LFE 带 role=lfe 单独排在最后；",
+    "来源串因此含 role，LFE 被错标成 A-JOC 输入下标会直接顶出基线。",
+    "PCM 已执行 P1 5.6 表 188 的 d_pcm，QMF 控制按同表 d_ctrl 延后到对应信号；",
+    "与核心带那份各自冻结：共用一个文件会让一次 --update 把两层一起重冻。",
+    "多 presentation 向量必须由 presentation_overrides 显式选择，禁止依赖默认第一项。",
+    "data 块直接写 f32::to_bits()，整个文件的摘要覆盖呈现 PCM 与容器形状。",
+    "MP4 输入已应用 edit list；编码媒体不入库，因此这是 fail-closed 的本地门禁。",
+    "它证明「没有意外改变」，不证明「正确」；参考解码器不暴露 A-JOC 前的中间 PCM，输出层级不可比。"
+  ],
+  "presentation_overrides": {
+    "probe_axes_single_object/master_ac4_ims_legacy_256K.m4a": 0
+  },
+  "entries": {
+    "probe_axes_single_object/master_ac4_1500K.m4a": {
+      "sha256": "7f265f248b794abb6acee90d85c54924788c0b7ad52a4fc816d4d95d723bbec2",
+      "sample_rate": 48000,
+      "channels": 12,
+      "frames": 288000,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:ajoc_input:5",
+        "2:ajoc_input:6",
+        "2:ajoc_input:7",
+        "2:ajoc_input:8",
+        "2:ajoc_input:9",
+        "2:ajoc_input:10",
+        "2:lfe"
+      ]
+    },
+    "probe_axes_single_object/master_ac4_768K.m4a": {
+      "sha256": "324adfa578b4914d1960853730c8fe3e9ed0dfe7601182983e67853c767e7bea",
+      "sample_rate": 48000,
+      "channels": 10,
+      "frames": 288000,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:ajoc_input:5",
+        "2:ajoc_input:6",
+        "2:ajoc_input:7",
+        "2:ajoc_input:8",
+        "2:lfe"
+      ]
+    },
+    "probe_axes_single_object/master_ac4_dme_l3_768K.m4a": {
+      "sha256": "9c22b5dc7845e4eb750f15ffff2eadd350fbf2d25607560327b035e350f022ec",
+      "sample_rate": 48000,
+      "channels": 8,
+      "frames": 288000,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:ajoc_input:5",
+        "2:ajoc_input:6",
+        "2:lfe"
+      ]
+    },
+    "probe_axes_single_object/master_ac4_dme_l4_1500K.m4a": {
+      "sha256": "f7f00aeb5014bbf2f6769d887f2de9a6579428e53eca2214e89fb3f53da50a1b",
+      "sample_rate": 48000,
+      "channels": 12,
+      "frames": 288000,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:ajoc_input:5",
+        "2:ajoc_input:6",
+        "2:ajoc_input:7",
+        "2:ajoc_input:8",
+        "2:ajoc_input:9",
+        "2:ajoc_input:10",
+        "2:lfe"
+      ]
+    },
+    "probe_axes_single_object/master_ac4_dme_l4_768K_3dof.m4a": {
+      "sha256": "021d1d445e4ebe2ea37bd436d0a1d05f118dc67fbb9681d907dfc4695b883ac7",
+      "sample_rate": 48000,
+      "channels": 10,
+      "frames": 288000,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:ajoc_input:5",
+        "2:ajoc_input:6",
+        "2:ajoc_input:7",
+        "2:ajoc_input:8",
+        "2:lfe"
+      ]
+    },
+    "probe_bed_only/master_ac4_256K.m4a": {
+      "sha256": "c14431b56c0ab91dd736a9116d34265adb3845284ddfdf7d6796109e25f455cc",
+      "sample_rate": 48000,
+      "channels": 6,
+      "frames": 96000,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:lfe"
+      ]
+    },
+    "probe_bed_only/master_ac4_448K.m4a": {
+      "sha256": "dca3c3b3657e1e3fc40e39df39ef96df3e373f9137c665a2d557a8d2adbd3116",
+      "sample_rate": 48000,
+      "channels": 8,
+      "frames": 96000,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:ajoc_input:5",
+        "2:ajoc_input:6",
+        "2:lfe"
+      ]
+    },
+    "probe_delayed_onset/master_ac4_768K.m4a": {
+      "sha256": "3c564600e887703a61419f242ea7cd2e277f80f52321eb8f5238abb7e4c3a8fa",
+      "sample_rate": 48000,
+      "channels": 10,
+      "frames": 288000,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:ajoc_input:5",
+        "2:ajoc_input:6",
+        "2:ajoc_input:7",
+        "2:ajoc_input:8",
+        "2:lfe"
+      ]
+    },
+    "probe_ramp_control/master_ac4_768K.m4a": {
+      "sha256": "9ccd47c1290264db302e2f792f2a8c8c8eba82b786e2293ff8b7313b87685940",
+      "sample_rate": 48000,
+      "channels": 10,
+      "frames": 81920,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:ajoc_input:5",
+        "2:ajoc_input:6",
+        "2:ajoc_input:7",
+        "2:ajoc_input:8",
+        "2:lfe"
+      ]
+    },
+    "probe_ramp_lengths/master_ac4_768K.m4a": {
+      "sha256": "9ccd47c1290264db302e2f792f2a8c8c8eba82b786e2293ff8b7313b87685940",
+      "sample_rate": 48000,
+      "channels": 10,
+      "frames": 81920,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:ajoc_input:5",
+        "2:ajoc_input:6",
+        "2:ajoc_input:7",
+        "2:ajoc_input:8",
+        "2:lfe"
+      ]
+    },
+    "probe_subframe_control/master_ac4_768K.m4a": {
+      "sha256": "2fa337aa5fe1e4798d038b30f8bd4df81ca3e3e83ef9a3ee2f044de61f078c3d",
+      "sample_rate": 48000,
+      "channels": 10,
+      "frames": 98304,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:ajoc_input:5",
+        "2:ajoc_input:6",
+        "2:ajoc_input:7",
+        "2:ajoc_input:8",
+        "2:lfe"
+      ]
+    },
+    "probe_subframe_updates/master_ac4_768K.m4a": {
+      "sha256": "927cc529442b60114ef69781ece6653667fd8fc54a82a526b5e9b9375e3c61c8",
+      "sample_rate": 48000,
+      "channels": 10,
+      "frames": 98304,
+      "tracks": [
+        "2:ajoc_input:0",
+        "2:ajoc_input:1",
+        "2:ajoc_input:2",
+        "2:ajoc_input:3",
+        "2:ajoc_input:4",
+        "2:ajoc_input:5",
+        "2:ajoc_input:6",
+        "2:ajoc_input:7",
+        "2:ajoc_input:8",
+        "2:lfe"
+      ]
+    }
+  }
+}
