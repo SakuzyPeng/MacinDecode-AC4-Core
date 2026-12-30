@@ -130,7 +130,7 @@ cargo run -p macindecode-ac4-cli --features audio-decode --bin macinac4 -- \
 
 ### `export-channel-pcm`
 
-`export-channel-pcm` 在 v0.2.0 发布后加入。请从当前源码启用 `audio-decode` 运行，
+v0.3.0 起，预编译 CLI 包含 `export-channel-pcm`。从源码构建时请启用 `audio-decode`。
 可从原生 2.0、5.1、5.1.4 或 IMS presentation 导出 Full 声道 PCM。IMS 写 Lo/Ro。
 用 `--presentation N` 选择零基下标，带 legacy 的双 presentation 文件须显式选择。
 输出是带真实扬声器掩码的 Float32 WAVE，幅度与 Rust Scene 一致，MP4 的 edit list 在写出前应用一次。
@@ -156,6 +156,7 @@ cargo run -p macindecode-ac4-cli --features audio-decode --bin macinac4 -- \
 | `<INPUT>` | 是 | — | MP4/M4A 或裸 AC-4 输入。 |
 | `--presentation <INDEX>` | 否 | 唯一 eligible presentation | 按零基下标选择；省略时若不唯一则拒绝。 |
 | `-o, --output <FILE>` | 是 | — | 新建的 WAVE_FORMAT_EXTENSIBLE Float32 文件；不会覆盖已有路径。 |
+| `--ajoc-full-dsp <MODE>` | 否 | `bit-exact` | `fast` 启用单线程快速重建，保留对象、LFE 和采样时序，允许 PCM 舍入差异。 |
 
 ### `export-damf`
 生成指定对象的粉红噪声 DAMF 试听探针。

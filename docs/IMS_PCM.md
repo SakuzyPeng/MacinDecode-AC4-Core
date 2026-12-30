@@ -1,6 +1,6 @@
 # IMS 兼容立体声与空间控制
 
-IMS Full 解码和 `export-channel-pcm` 在 v0.2.0 发布后加入。从当前源码启用 `audio-decode` 后，`Ac4DecoderSession` 的 Full 模式将 IMS 交付为一个 `BedKind::NativeChannels`，包含 L、R 两个归一化 Float32 平面。CLI 将这两路写为带掩码 `0x3` 的 Lo/Ro WAVE。
+v0.3.0 的预编译 CLI 可用 `export-channel-pcm` 导出 IMS 兼容立体声。Rust 用户启用 `audio-decode` 后，`Ac4DecoderSession` 的 Full 模式将 IMS 交付为一个 `BedKind::NativeChannels`，包含 L、R 两个归一化 Float32 平面。CLI 将这两路写为带掩码 `0x3` 的 Lo/Ro WAVE。
 
 ```sh
 cargo run --release --locked -p macindecode-ac4-cli --features audio-decode --bin macinac4 -- \

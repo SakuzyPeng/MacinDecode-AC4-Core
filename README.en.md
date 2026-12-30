@@ -35,9 +35,14 @@ respective owners and are referenced only to describe compatibility.
 
 ## Quick Start
 
-Build with `audio-decode` for native channels, IMS Full decoding and `export-channel-pcm`. See the [channel export example](docs/CLI_USAGE.md#export-channel-pcm).
+Download `macinac4` for your platform from [GitHub Release v0.3.0](https://github.com/SakuzyPeng/MacinDecode-AC4-Core/releases/tag/v0.3.0). The binaries include `audio-decode`. Extract the archive to inspect a stream or [export channel PCM](docs/CLI_USAGE.md#export-channel-pcm).
 
-### Prerequisites
+```bash
+macinac4 inspect input.m4a
+macinac4 export-channel-pcm channels.m4a -o speakers.wav
+```
+
+### Source Build Requirements
 
 - Rust ≥ 1.98 ([install](https://rustup.rs/))
 

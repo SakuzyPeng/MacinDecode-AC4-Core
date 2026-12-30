@@ -34,9 +34,14 @@ Dolby、Dolby Atmos 与 AC-4 是其各自权利人的商标；文中名称仅用
 
 ## 快速开始
 
-原生声道和 IMS 的 Full 解码及 `export-channel-pcm` 需要启用 `audio-decode`。[声道 PCM 导出示例](docs/CLI_USAGE.md#export-channel-pcm)
+从 [GitHub Release v0.3.0](https://github.com/SakuzyPeng/MacinDecode-AC4-Core/releases/tag/v0.3.0) 下载适合本机的 `macinac4`。预编译包已启用 `audio-decode`，解压后即可检视码流或[导出声道 PCM](docs/CLI_USAGE.md#export-channel-pcm)。
 
-### 前置条件
+```bash
+macinac4 inspect input.m4a
+macinac4 export-channel-pcm channels.m4a -o speakers.wav
+```
+
+### 从源码构建的前置条件
 
 - Rust ≥ 1.98（[安装](https://rustup.rs/)）
 

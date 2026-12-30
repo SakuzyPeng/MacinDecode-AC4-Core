@@ -265,11 +265,11 @@ source = "git+https://github.com/SakuzyPeng/MacinFormat-ADM-Core?rev=c7ec09002ef
 
 [[package]]
 name = "macindecode-ac4-bitstream"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "macindecode-ac4-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "clap",
  "macin-atmos",
@@ -288,7 +288,7 @@ dependencies = [
 
 [[package]]
 name = "macindecode-ac4-decode"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "libm",
  "macindecode-ac4-bitstream",
@@ -296,7 +296,7 @@ dependencies = [
 
 [[package]]
 name = "macindecode-ac4-inspect"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "macindecode-ac4-bitstream",
  "macindecode-ac4-metadata",
@@ -307,7 +307,7 @@ dependencies = [
 
 [[package]]
 name = "macindecode-ac4-metadata"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "macindecode-ac4-bitstream",
  "macindecode-ac4-decode",
@@ -315,14 +315,14 @@ dependencies = [
 
 [[package]]
 name = "macindecode-ac4-mp4"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "macindecode-ac4-bitstream",
 ]
 
 [[package]]
 name = "macindecode-ac4-perf"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "clap",
  "macindecode-ac4-bitstream",
@@ -338,7 +338,7 @@ dependencies = [
 
 [[package]]
 name = "macindecode-ac4-scene"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "macindecode-ac4-bitstream",
  "macindecode-ac4-decode",
